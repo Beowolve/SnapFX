@@ -2006,6 +2006,40 @@ class SnapFXTest {
     }
 
     @Test
+    void testDropOverlaysSurviveLayoutRebuildWhenLayoutIsSceneRoot() {
+        AtomicReference<Scene> sceneRef = new AtomicReference<>();
+        AtomicReference<List<Node>> overlaysRef = new AtomicReference<>();
+
+        runOnFxThreadAndWait(() -> {
+            DockNode left = snapFX.dock(new Label("Left"), "Left");
+            DockNode right = snapFX.dock(new Label("Right"), "Right");
+            Scene scene = new Scene(snapFX.buildLayout());
+            Stage stage = new Stage();
+            stage.setScene(scene);
+            snapFX.initialize(stage);
+
+            List<Node> overlays = scene.getRoot().getChildrenUnmodifiable().stream()
+                .filter(child -> !child.isManaged() && child.isMouseTransparent())
+                .toList();
+            assertEquals(2, overlays.size(), "Expected drop zones and the active drop indicator");
+            sceneRef.set(scene);
+            overlaysRef.set(overlays);
+
+            invokeResolvedDropRequest(snapFX, new DockDragService.DropRequest(right, left, DockPosition.LEFT, null));
+            DockSplitPane split = assertInstanceOf(DockSplitPane.class, snapFX.getDockGraph().getRoot());
+            assertSame(right, split.getChildren().getFirst());
+        });
+
+        // The layout rebuild is queued on the JavaFX thread by the graph change.
+        runOnFxThreadAndWait(() -> {
+            Scene scene = sceneRef.get();
+            for (Node overlay : overlaysRef.get()) {
+                assertSame(scene.getRoot(), overlay.getParent(), "Drop overlay was detached during the rebuild");
+            }
+        });
+    }
+
+    @Test
     void testResolvedDropRequestUnpinsSidebarNodeBeforeDockingToMainLayout() {
         DockNode left = new DockNode("left", new Label("Left"), "Left");
         DockNode right = new DockNode("right", new Label("Right"), "Right");

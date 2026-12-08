@@ -351,6 +351,8 @@ DockDragService {
    → perform dockGraph.move()
 ```
 
+`SnapFX.buildLayout()` returns a stable root with a dedicated child for rebuilt dock and sidebar content. The drag service attaches its drop-zone and active-target overlays to the scene root. When the SnapFX root is also the scene root, those overlays sit alongside the layout content host and stay attached across rebuilds. The sidebar insertion preview likewise stays attached to the SnapFX root and is hidden when rebuilt strip geometry invalidates its position. See [ADR 0009](docs/adr/0009-persistent-dock-layout-content-host.md).
+
 ### DockDragData
 **Purpose**: Transfer object for D&D.
 

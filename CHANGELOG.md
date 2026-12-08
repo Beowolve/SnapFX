@@ -16,6 +16,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Fixes
+- Preserve drag-and-drop indicators after docking or rebuilding a layout used directly as the scene root. ([#9](https://github.com/Beowolve/SnapFX/issues/9))
+
 ## v0.8.0 - 2026-04-29
 
 ### Features

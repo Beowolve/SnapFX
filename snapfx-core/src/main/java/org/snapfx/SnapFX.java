@@ -173,6 +173,7 @@ public class SnapFX {
     private DockUserAgentThemeMode userAgentThemeMode = DockUserAgentThemeMode.AUTO;
 
     private Pane rootContainer; // Container that holds the buildLayout() result
+    private StackPane layoutContentHost;
 
     private final class FxThreadObjectProperty<T> extends SimpleObjectProperty<T> {
         private final String propertyName;
@@ -512,14 +513,15 @@ public class SnapFX {
 
     /**
      * Builds the visual representation of the current dock layout.
-     * The returned Parent will automatically update when the model changes.
+     * The returned root can be used directly as a scene root or embedded in another container.
+     * Model changes replace the contents of an internal layout host, preserving the root and its overlay layers.
      *
      * @return root layout container node
      */
     public Parent buildLayout() {
-        // Wrap in a container that we can update
         if (rootContainer == null) {
-            rootContainer = new StackPane();
+            layoutContentHost = new StackPane();
+            rootContainer = new StackPane(layoutContentHost);
             rootContainer.sceneProperty().addListener(rootContainerSceneListener);
         }
 
@@ -591,28 +593,13 @@ public class SnapFX {
         if (rootContainer == null) {
             return;
         }
-        // Detach old content first so DockNode content can be re-hosted by the rebuilt layout or sidebar panel.
-        rootContainer.getChildren().clear();
-        Node layout = layoutEngine.buildSceneGraph();
-        replaceRootContainerContent(layout);
-        reattachSideBarDropInsertLine();
-    }
-
-    /**
-     * Replaces the current root content with a composed layout that includes sidebar stripes, overlay panels, and
-     * pinned sidebar panels.
-     *
-     * <p>Callers clear the root container before composition so JavaFX content nodes can safely move between the
-     * main layout and sidebar panel hosts during pin/restore transitions.</p>
-     */
-    private void replaceRootContainerContent(Node layout) {
-        if (rootContainer == null) {
-            return;
-        }
-        Node composedLayout = buildSideBarDecoratedLayout(layout);
+        // Detach the old layout before re-hosting DockNode content in the rebuilt layout or sidebar.
+        layoutContentHost.getChildren().clear();
+        Node composedLayout = buildSideBarDecoratedLayout(layoutEngine.buildSceneGraph());
         if (composedLayout != null) {
-            rootContainer.getChildren().add(composedLayout);
+            layoutContentHost.getChildren().add(composedLayout);
         }
+        clearSideBarDropPreview();
     }
 
     /**
@@ -2349,16 +2336,6 @@ public class SnapFX {
             rootContainer.getChildren().add(sideBarDropInsertLine);
         }
         return sideBarDropInsertLine;
-    }
-
-    private void reattachSideBarDropInsertLine() {
-        if (sideBarDropInsertLine == null || rootContainer == null) {
-            return;
-        }
-        sideBarDropInsertLine.setVisible(false);
-        if (!rootContainer.getChildren().contains(sideBarDropInsertLine)) {
-            rootContainer.getChildren().add(sideBarDropInsertLine);
-        }
     }
 
     private void clearSideBarDropPreview() {
