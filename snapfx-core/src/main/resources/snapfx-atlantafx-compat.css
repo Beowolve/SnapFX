@@ -1,6 +1,7 @@
 /* SnapFX optional compatibility layer for AtlantaFX user-agent themes.
    The stylesheet is additive and intentionally minimal so SnapFX can stay
-   dependency-free while adapting common chrome contrasts. */
+   dependency-free while adapting common chrome contrasts.
+   Keep theme lookups scoped to SnapFX selectors. */
 
 .dock-node-header,
 .dock-floating-title-bar,
@@ -10,13 +11,38 @@
 }
 
 .dock-node-view,
+.dock-node-content,
 .dock-floating-window,
 .dock-sidebar-panel,
-.dock-tab-pane .tab-header-area {
+.dock-sidebar-panel-content,
+.dock-split-pane,
+.dock-tab-pane,
+.dock-tab-pane .tab-header-area,
+.dock-tab-pane .tab:selected {
     -fx-background-color: -color-bg-default;
 }
 
+.dock-sidebar-strip,
+.dock-tab-pane .tab {
+    -fx-background-color: -color-bg-subtle;
+}
+
+.dock-node-view,
+.dock-floating-window,
+.dock-sidebar-panel,
+.dock-sidebar-strip-left,
+.dock-sidebar-strip-right,
+.dock-sidebar-resize-handle {
+    -fx-border-color: -color-border-default;
+}
+
+.dock-split-pane > .split-pane-divider,
+.dock-split-pane .split-pane-divider {
+    -fx-background-color: -color-border-default;
+}
+
 .dock-node-title-label,
+.dock-sidebar-icon-fallback,
 .dock-sidebar-panel-title-label,
 .dock-tab-pane .tab .tab-label {
     -fx-text-fill: -color-fg-default;
@@ -30,8 +56,28 @@
 }
 
 .dock-node-close-button:hover,
-.dock-tab-pane .tab-close-button:hover,
-.dock-sidebar-icon-button:hover {
+.dock-sidebar-panel-button:hover,
+.dock-sidebar-icon-button:hover,
+.dock-tab-pane .tab:hover {
+    -fx-background-color: -color-neutral-subtle;
+}
+
+.dock-node-close-button:pressed,
+.dock-sidebar-panel-button:pressed,
+.dock-sidebar-icon-button-active,
+.dock-sidebar-icon-button-active:hover {
+    -fx-background-color: -color-neutral-muted;
+}
+
+.dock-node-close-button:hover .dock-control-icon,
+.dock-node-close-button:pressed .dock-control-icon,
+.dock-sidebar-panel-button:hover .dock-control-icon,
+.dock-sidebar-panel-button:pressed .dock-control-icon {
+    -fx-background-color: -color-fg-default;
+}
+
+.dock-tab-pane .tab .tab-close-button:hover,
+.dock-tab-pane .tab .tab-close-button:pressed {
     -fx-background-color: -color-neutral-emphasis;
 }
 

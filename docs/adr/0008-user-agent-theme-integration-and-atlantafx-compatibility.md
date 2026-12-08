@@ -52,6 +52,7 @@ Implemented behavior:
    - `refreshUserAgentThemeIntegration()`
 3. `AUTO` mode inspects `Application.getUserAgentStylesheet()` and enables compatibility when an AtlantaFX marker is detected.
 4. Compatibility is applied via additive stylesheet (`/snapfx-atlantafx-compat.css`) across primary and floating managed scenes.
+   Rules resolve AtlantaFX colors on SnapFX selectors and preserve the host application's scene-level color lookups.
 5. MainDemo ships with AtlantaFX (`snapfx-demo` dependency scope) and exposes a simplified `Theme Source` flow:
    - `Internal`: SnapFX built-in themes (`Light`, `Dark`)
    - `AtlantaFX`: bundled AtlantaFX theme list

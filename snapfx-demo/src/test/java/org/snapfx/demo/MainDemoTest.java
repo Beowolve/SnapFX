@@ -5,14 +5,19 @@ import org.snapfx.DockUserAgentThemeMode;
 import org.snapfx.dnd.DockDragService;
 import org.snapfx.floating.DockFloatingSnapTarget;
 import org.snapfx.model.DockNode;
+import org.snapfx.model.DockPosition;
 import org.snapfx.persistence.DockLayoutLoadException;
 import org.snapfx.sidebar.DockSideBarMode;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.css.CssParser;
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.geometry.Side;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -49,8 +54,10 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
@@ -396,6 +403,58 @@ class MainDemoTest {
                 assertEquals(Application.STYLESHEET_MODENA, Application.getUserAgentStylesheet());
                 assertEquals(DockUserAgentThemeMode.MODENA, framework.getUserAgentThemeMode());
                 assertFalse(scene.getStylesheets().contains(compatStylesheetUrl));
+            } finally {
+                Application.setUserAgentStylesheet(previousUserAgentStylesheet);
+                stage.close();
+                closeGhostStage(framework);
+            }
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Primer Light", "Primer Dark"})
+    void testAtlantaFxStylesDockChromeWithoutCssErrors(String theme) {
+        runOnFxThreadAndWait(() -> {
+            String previousUserAgentStylesheet = Application.getUserAgentStylesheet();
+            var cssErrors = CssParser.errorsProperty();
+            int previousErrorCount = cssErrors.size();
+            SnapFX framework = new SnapFX();
+            Stage stage = new Stage();
+            try {
+                Application.setUserAgentStylesheet(MainDemo.getAtlantaFxThemeStylesheets().get(theme));
+                DockNode editor = framework.dock(new Label("Editor"), "Editor");
+                DockNode output = framework.dock(new Label("Output"), "Output", editor, DockPosition.RIGHT);
+                framework.dock(new Label("Tasks"), "Tasks", output, DockPosition.CENTER);
+                DockNode tools = new DockNode(new Label("Tools"), "Tools");
+                framework.pinToSideBar(tools, Side.LEFT);
+                framework.pinOpenSideBar(Side.LEFT);
+
+                Parent layout = framework.buildLayout();
+                stage.setScene(new Scene(layout, 800, 600));
+                framework.initialize(stage);
+                layout.applyCss();
+                layout.layout();
+                layout.applyCss();
+
+                Region closeButton = assertInstanceOf(Region.class, layout.lookup(".dock-node-view .dock-node-close-button"));
+                closeButton.pseudoClassStateChanged(PseudoClass.getPseudoClass("hover"), true);
+                layout.applyCss();
+
+                List<String> snapFxCssErrors = cssErrors.subList(previousErrorCount, cssErrors.size()).stream()
+                    .map(CssParser.ParseError::getMessage)
+                    .filter(message -> message.contains("snapfx.css") || message.contains("snapfx-atlantafx-compat.css"))
+                    .toList();
+                assertTrue(snapFxCssErrors.isEmpty(), () -> String.join(System.lineSeparator(), snapFxCssErrors));
+
+                for (String selector : List.of(
+                    ".dock-split-pane", ".dock-split-pane .split-pane-divider", ".dock-node-content",
+                    ".dock-sidebar-panel-content", ".dock-node-close-button:hover .dock-control-icon"
+                )) {
+                    Region region = assertInstanceOf(Region.class, layout.lookup(selector), selector);
+                    assertNotNull(region.getBackground(), selector);
+                    Color fill = assertInstanceOf(Color.class, region.getBackground().getFills().getFirst().getFill(), selector);
+                    assertTrue(fill.getOpacity() > 0, selector);
+                }
             } finally {
                 Application.setUserAgentStylesheet(previousUserAgentStylesheet);
                 stage.close();

@@ -519,7 +519,7 @@ User-agent theme compatibility behavior is coordinated by `SnapFX`:
 - `MODENA`: forces compatibility layer off
 - `ATLANTAFX_COMPAT`: forces compatibility layer on
 - `refreshUserAgentThemeIntegration()`: reapplies compatibility state to primary/floating managed scenes (for runtime user-agent stylesheet changes)
-- Compatibility styling is additive (`/snapfx-atlantafx-compat.css`) and keeps `snapfx-core` free of hard AtlantaFX module dependencies
+- Compatibility styling is additive (`/snapfx-atlantafx-compat.css`) and keeps `snapfx-core` free of hard AtlantaFX module dependencies. AtlantaFX color lookups are scoped to SnapFX selectors so the host application's scene root retains its own styling.
 
 Localization internals are split between public extension API and internal resolver service:
 
