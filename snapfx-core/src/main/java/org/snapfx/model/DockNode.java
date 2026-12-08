@@ -33,6 +33,7 @@ public class DockNode implements DockElement {
     private final ObjectProperty<Node> content;
     private final ObjectProperty<Image> icon;
     private final BooleanProperty closeable;
+    private final BooleanProperty floatable;
     private DockContainer parent;
 
     // Store last known position for restore
@@ -74,6 +75,7 @@ public class DockNode implements DockElement {
         this.title = new SimpleStringProperty(title);
         this.icon = new SimpleObjectProperty<>(null);
         this.closeable = new SimpleBooleanProperty(true);
+        this.floatable = new SimpleBooleanProperty(true);
     }
 
     // Getters
@@ -156,6 +158,37 @@ public class DockNode implements DockElement {
 
     public void setIcon(Image icon) {
         this.icon.set(icon);
+    }
+
+    /**
+     * Returns whether user interaction can detach this node into a new floating window.
+     * Nodes are floatable by default.
+     *
+     * @return {@code true} when the user can detach this node into a new floating window
+     */
+    public boolean isFloatable() {
+        return floatable.get();
+    }
+
+    /**
+     * Returns the observable property that controls user-initiated floating-window creation.
+     *
+     * @return floatable property
+     * @see #setFloatable(boolean)
+     */
+    public BooleanProperty floatableProperty() {
+        return floatable;
+    }
+
+    /**
+     * Controls whether the user can detach this node into a new floating window using a float control
+     * or by dragging it away from existing drop targets. Existing drop targets, layout restoration,
+     * and explicit {@link org.snapfx.SnapFX#floatNode(DockNode)} calls remain available.
+     *
+     * @param floatable {@code true} to enable user-initiated detaching into a new floating window
+     */
+    public void setFloatable(boolean floatable) {
+        this.floatable.set(floatable);
     }
 
     public boolean isCloseable() {

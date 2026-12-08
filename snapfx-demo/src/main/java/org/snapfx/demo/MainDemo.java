@@ -683,6 +683,7 @@ public class MainDemo extends Application {
         for (DockNode node : nodes) {
             MenuItem item = new MenuItem(node.getTitle());
             item.setGraphic(createMenuItemIcon(node));
+            item.disableProperty().bind(node.floatableProperty().not());
             item.setOnAction(e -> snapFX.floatNode(node));
             floatNodeMenu.getItems().add(item);
         }
@@ -1468,6 +1469,7 @@ public class MainDemo extends Application {
         snapTargetsBox.setAlignment(Pos.CENTER_LEFT);
         configureSettingsValueNode(snapTargetsBox);
         addLocalizedSettingsRow(floatingGrid, 6, "demo.settings.label.snapTargets", snapTargetsBox);
+        addLocalizedSettingsRow(floatingGrid, 7, "demo.settings.label.floatableNodes", createFloatableNodesMenu());
         VBox floatingSection = createLocalizedSettingsSection("demo.settings.section.floating", floatingGrid);
 
         GridPane editorGrid = createSettingsGrid();
@@ -1493,6 +1495,37 @@ public class MainDemo extends Application {
         settingsScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         settingsScrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         return settingsScrollPane;
+    }
+
+    private MenuButton createFloatableNodesMenu() {
+        MenuButton menu = new MenuButton();
+        demoTextLocalization.bind(menu.textProperty(), "demo.settings.value.chooseNodes");
+        configureSettingsValueNode(menu);
+        menu.setOnShowing(event -> populateFloatableNodesMenu(menu));
+        return menu;
+    }
+
+    private void populateFloatableNodesMenu(MenuButton menu) {
+        List<DockNode> nodes = new ArrayList<>();
+        collectDockNodes(snapFX.getDockGraph().getRoot(), nodes);
+        nodes.addAll(snapFX.getSideBarNodes(Side.LEFT));
+        nodes.addAll(snapFX.getSideBarNodes(Side.RIGHT));
+        for (DockFloatingWindow window : snapFX.getFloatingWindows()) {
+            nodes.addAll(window.getDockNodes());
+        }
+
+        menu.getItems().clear();
+        if (nodes.isEmpty()) {
+            MenuItem emptyItem = new MenuItem(tr("demo.settings.value.noNodes"));
+            emptyItem.setDisable(true);
+            menu.getItems().add(emptyItem);
+        }
+        for (DockNode node : nodes) {
+            CheckMenuItem item = new CheckMenuItem(formatDockNodeListLabel(node));
+            item.setSelected(node.isFloatable());
+            item.setOnAction(event -> node.setFloatable(item.isSelected()));
+            menu.getItems().add(item);
+        }
     }
 
     private VBox createSettingsSection(String sectionTitle, Node sectionContent) {

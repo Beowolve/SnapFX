@@ -197,6 +197,7 @@ DockNode {
     - title: StringProperty
     - content: ObjectProperty<Node>
     - closeable: BooleanProperty
+    - floatable: BooleanProperty
     - parent: DockContainer
 }
 ```
@@ -312,11 +313,14 @@ DockNodeView extends VBox {
 ```
 
 **Behavior**:
-- Header with title and close button
+- Header with title, float button, and close button
+- Float button reacts to `floatable` and `locked`
 - Close button reacts to `closeable` and `locked`
 - Content is bound from DockNode
 
 ## 3. Drag & Drop Layer
+
+`DockNode.floatable` controls user-initiated creation of a new floating window. Float controls reflect the property, and the unresolved-drop handler checks it before detaching a node after trying existing targets. The layout serializer restores explicit values and preserves the node's configured value when an older layout omits the field. See [ADR 0010](docs/adr/0010-per-node-floating-availability.md).
 
 ### DockDragService
 **Purpose**: Central service for D&D operations.
@@ -409,7 +413,8 @@ DockLayoutSerializer {
         "id": "uuid-456",
         "type": "DockNode",
         "title": "Editor",
-        "closeable": true
+        "closeable": true,
+        "floatable": true
       },
       {
         "id": "uuid-789",

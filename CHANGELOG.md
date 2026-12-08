@@ -16,6 +16,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Features
+- Let applications disable user-initiated floating-window creation per dock node. Save and restore that setting in layouts and try it directly in MainDemo. ([#10](https://github.com/Beowolve/SnapFX/pull/10))
+
 ### Fixes
 - Preserve drag-and-drop indicators after docking or rebuilding a layout used directly as the scene root. ([#9](https://github.com/Beowolve/SnapFX/issues/9))
 

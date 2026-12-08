@@ -2079,6 +2079,56 @@ class SnapFXTest {
     }
 
     @Test
+    void testNonFloatableNodeCanStillBeDraggedToSidebar() {
+        runOnFxThreadAndWait(() -> {
+            DockNode node = snapFX.dock(new Label("Main"), "Main");
+            node.setFloatable(false);
+            snapFX.setSideBarMode(DockSideBarMode.ALWAYS);
+            Stage stage = new Stage();
+            Scene scene = new Scene(snapFX.buildLayout(), 800, 600);
+            stage.setScene(scene);
+            stage.show();
+            try {
+                scene.getRoot().applyCss();
+                scene.getRoot().layout();
+                Node strip = findSideBarStrip(scene.getRoot(), Side.LEFT);
+                assertNotNull(strip);
+                Bounds bounds = strip.localToScreen(strip.getBoundsInLocal());
+                assertNotNull(bounds);
+
+                assertTrue(requestFloatDetach(snapFX, node, bounds.getCenterX(), bounds.getCenterY()));
+                assertEquals(List.of(node), List.copyOf(snapFX.getSideBarNodes(Side.LEFT)));
+                assertTrue(snapFX.getFloatingWindows().isEmpty());
+            } finally {
+                stage.close();
+            }
+        });
+    }
+
+    @Test
+    void testNonFloatableNodeCannotOpenNewWindowByDragging() {
+        DockNode node = snapFX.dock(new Label("Main"), "Main");
+        node.setFloatable(false);
+
+        requestFloatDetach(snapFX, node, -10_000.0, -10_000.0);
+
+        assertSame(node, snapFX.getDockGraph().getRoot());
+        assertTrue(snapFX.getFloatingWindows().isEmpty());
+    }
+
+    @Test
+    void testExplicitFloatCanStillOpenWindowForNonFloatableNode() {
+        DockNode node = snapFX.dock(new Label("Main"), "Main");
+        node.setFloatable(false);
+
+        DockFloatingWindow window = snapFX.floatNode(node);
+
+        assertNotNull(window);
+        assertTrue(window.containsNode(node));
+        assertFalse(node.isFloatable());
+    }
+
+    @Test
     void testUnresolvedDropRequestCanFloatPinnedSidebarNode() {
         DockNode main = new DockNode("main", new Label("Main"), "Main");
         DockNode tool = new DockNode("tool", new Label("Tool"), "Tool");

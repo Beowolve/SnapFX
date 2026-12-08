@@ -1844,6 +1844,7 @@ public class SnapFX {
 
     /**
      * Moves an existing DockNode into an external floating window.
+     * Explicit calls can float nodes regardless of {@link DockNode#isFloatable()}.
      *
      * @param node node to float
      * @return created or reused floating window, or {@code null} when node is {@code null}
@@ -1855,6 +1856,7 @@ public class SnapFX {
     /**
      * Moves an existing DockNode into an external floating window at a screen position.
      * The screen coordinates can be on any monitor.
+     * Explicit calls can float nodes regardless of {@link DockNode#isFloatable()}.
      *
      * <p>Before detaching a node from its current host (main layout or another floating window),
      * SnapFX captures placement anchors so {@link #attachFloatingWindow(DockFloatingWindow)} can
@@ -2033,21 +2035,19 @@ public class SnapFX {
         if (request == null || request.draggedNode() == null) {
             return;
         }
-        if (tryDropIntoSideBar(request.draggedNode(), request.screenX(), request.screenY())) {
+        DockNode node = request.draggedNode();
+        if (tryDropIntoSideBar(node, request.screenX(), request.screenY())) {
             return;
         }
-        if (tryDropIntoFloatingWindow(request.draggedNode(), request.screenX(), request.screenY())) {
+        if (tryDropIntoFloatingWindow(node, request.screenX(), request.screenY()) || !node.isFloatable()) {
             return;
         }
-        DockFloatingWindow sourceWindow = floatingController.findFloatingWindowContainingNode(
-            floatingWindows,
-            request.draggedNode()
-        );
+        DockFloatingWindow sourceWindow = floatingController.findFloatingWindowContainingNode(floatingWindows, node);
         if (sourceWindow != null && sourceWindow.getDockNodes().size() > 1) {
-            floatNodeFromFloatingLayout(request.draggedNode(), request.screenX(), request.screenY());
+            floatNodeFromFloatingLayout(node, request.screenX(), request.screenY());
             return;
         }
-        floatNode(request.draggedNode(), request.screenX(), request.screenY());
+        floatNode(node, request.screenX(), request.screenY());
     }
 
     private void handleDragHover(DockDragService.DragHoverEvent hoverEvent) {

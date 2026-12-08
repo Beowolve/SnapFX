@@ -9,6 +9,7 @@ import org.snapfx.persistence.DockLayoutLoadException;
 import org.snapfx.sidebar.DockSideBarMode;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.event.Event;
 import javafx.geometry.Side;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
@@ -34,9 +35,11 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToolBar;
@@ -269,6 +272,27 @@ class MainDemoTest {
 
             sideBarModeComboBox.setValue(DockSideBarMode.NEVER);
             assertEquals(DockSideBarMode.NEVER, framework.getSideBarMode());
+        });
+    }
+
+    @Test
+    void testFloatableNodesSettingsChangeTheSelectedNode() {
+        runOnFxThreadAndWait(() -> {
+            MainDemo demo = new MainDemo();
+            SnapFX framework = new SnapFX();
+            setPrivateField(demo, "snapFX", framework);
+            DockNode node = framework.dock(new Label("Editor"), "Editor");
+            MenuButton menu = invokePrivateMethodWithResult(demo, "createFloatableNodesMenu", MenuButton.class);
+
+            menu.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            CheckMenuItem item = assertInstanceOf(CheckMenuItem.class, menu.getItems().getFirst());
+            assertTrue(item.isSelected());
+            item.setSelected(false);
+            item.fire();
+
+            assertFalse(node.isFloatable());
+            menu.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            assertFalse(assertInstanceOf(CheckMenuItem.class, menu.getItems().getFirst()).isSelected());
         });
     }
 
