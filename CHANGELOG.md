@@ -24,6 +24,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 - Resolve AtlantaFX colors for split panes, tabs, sidebars, and hovered dock controls without changing the host application's root styles. ([#6](https://github.com/Beowolve/SnapFX/issues/6))
 - Fix AtlantaFX color lookups for the debug view and refresh MainDemo ComboBox popups when switching themes. ([#6](https://github.com/Beowolve/SnapFX/issues/6))
 
+### Build and Tooling
+- Update the Gradle wrapper to 9.9.3 and verify the distribution's release age and checksum in CI before installation.
+
 ## v0.8.0 - 2026-04-29
 
 ### Features

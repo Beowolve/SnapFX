@@ -116,10 +116,7 @@ For GUI tests with TestFX:
 ```
 
 ### Gradle wrapper missing
-If `gradlew.bat` is missing:
-```bash
-gradle wrapper --gradle-version 9.0
-```
+Restore the committed wrapper files from Git. To update the wrapper, select a release published at least seven full days ago and use the command with its published distribution checksum from the [Gradle releases page](https://gradle.org/releases/).
 
 ## Development
 

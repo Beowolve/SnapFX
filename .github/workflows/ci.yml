@@ -24,6 +24,41 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify Gradle distribution age and checksum
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          from urllib.request import urlopen
+
+          properties = dict(
+              line.split("=", 1)
+              for line in Path("gradle/wrapper/gradle-wrapper.properties").read_text().splitlines()
+              if line and not line.startswith("#")
+          )
+          distribution = properties["distributionUrl"].replace(r"\:", ":")
+          match = re.fullmatch(
+              r"https://services\.gradle\.org/distributions/gradle-(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)-(?:bin|all)\.zip",
+              distribution,
+          )
+          if match is None:
+              raise SystemExit("Expected an official Gradle distribution URL")
+          version = match.group(1)
+          with urlopen(f"https://api.github.com/repos/gradle/gradle/releases/tags/v{version}", timeout=30) as response:
+              release = json.load(response)
+          published = datetime.fromisoformat(release["published_at"].replace("Z", "+00:00"))
+          if datetime.now(timezone.utc) - published < timedelta(days=7):
+              raise SystemExit(f"Gradle {version} was published fewer than seven days ago")
+          with urlopen(f"{distribution}.sha256", timeout=30) as response:
+              published_checksum = response.read().decode().strip()
+          if properties.get("distributionSha256Sum", "").lower() != published_checksum.lower():
+              raise SystemExit(f"Gradle {version} distribution checksum does not match the official checksum")
+          print(f"Verified the publication date and distribution checksum for Gradle {version}")
+          PY
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
