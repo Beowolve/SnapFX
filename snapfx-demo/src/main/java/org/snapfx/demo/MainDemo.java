@@ -52,6 +52,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -74,6 +75,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -137,6 +139,7 @@ public class MainDemo extends Application {
     private ComboBox<DemoThemeSource> themeSourceComboBox;
     private ComboBox<String> themeComboBox;
     private boolean updatingThemeSettingsControls;
+    private boolean themeSelectionPending;
     private CheckBox collapsePinnedOnActiveIconClickCheckBox;
     private boolean updatingSideBarSettingsControls;
     private ComboBox<Locale> localeComboBox;
@@ -1009,6 +1012,11 @@ public class MainDemo extends Application {
         if (snapFX == null || themeSourceComboBox == null || themeComboBox == null) {
             return;
         }
+        if (themeSourceComboBox.isShowing() || themeComboBox.isShowing()) {
+            themeSelectionPending = true;
+            return;
+        }
+        themeSelectionPending = false;
         DemoThemeSource source = themeSourceComboBox.getValue();
         String selectedTheme = themeComboBox.getValue();
         if (source == null || selectedTheme == null || selectedTheme.isBlank()) {
@@ -1020,7 +1028,7 @@ public class MainDemo extends Application {
                 return;
             }
             snapFX.setThemeStylesheet(stylesheetPath);
-            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            applyDemoUserAgentStylesheet(Application.STYLESHEET_MODENA);
             snapFX.setUserAgentThemeMode(DockUserAgentThemeMode.MODENA);
             snapFX.refreshUserAgentThemeIntegration();
             return;
@@ -1033,9 +1041,33 @@ public class MainDemo extends Application {
         if (defaultThemeStylesheet != null && !defaultThemeStylesheet.isBlank()) {
             snapFX.setThemeStylesheet(defaultThemeStylesheet);
         }
-        Application.setUserAgentStylesheet(atlantaFxTheme.getUserAgentStylesheet());
+        applyDemoUserAgentStylesheet(atlantaFxTheme.getUserAgentStylesheet());
         snapFX.setUserAgentThemeMode(DockUserAgentThemeMode.ATLANTAFX_COMPAT);
         snapFX.refreshUserAgentThemeIntegration();
+    }
+
+    private void onThemePopupHidden() {
+        if (themeSelectionPending) {
+            themeSelectionPending = false;
+            Platform.runLater(this::applyThemeSelection);
+        }
+    }
+
+    private void applyDemoUserAgentStylesheet(String stylesheet) {
+        if (Objects.equals(stylesheet, Application.getUserAgentStylesheet())) {
+            return;
+        }
+
+        Scene scene = themeComboBox.getScene();
+        if (scene != null) {
+            // JavaFX 21 ComboBox popups can retain color lookups from the previous theme.
+            for (Node node : scene.getRoot().lookupAll(".combo-box")) {
+                if (node instanceof ComboBox<?> comboBox && comboBox.getSkin() instanceof ComboBoxListViewSkin<?>) {
+                    comboBox.setSkin(null);
+                }
+            }
+        }
+        Application.setUserAgentStylesheet(stylesheet);
     }
 
     private String resolveInternalThemeSelection() {
@@ -1333,11 +1365,13 @@ public class MainDemo extends Application {
         themeSourceComboBox.setConverter(createThemeSourceDisplayConverter());
         configureSettingsValueNode(themeSourceComboBox);
         themeSourceComboBox.valueProperty().addListener((obs, oldVal, newVal) -> onThemeSourceChanged(newVal));
+        themeSourceComboBox.setOnHidden(event -> onThemePopupHidden());
         addLocalizedSettingsRow(appearanceGrid, 0, "demo.settings.label.themeSource", themeSourceComboBox);
 
         themeComboBox = new ComboBox<>();
         configureSettingsValueNode(themeComboBox);
         themeComboBox.valueProperty().addListener((obs, oldVal, newVal) -> onThemeChanged(newVal));
+        themeComboBox.setOnHidden(event -> onThemePopupHidden());
         addLocalizedSettingsRow(appearanceGrid, 1, "demo.settings.label.theme", themeComboBox);
 
         localeComboBox = new ComboBox<>();

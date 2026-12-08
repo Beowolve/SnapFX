@@ -22,6 +22,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 ### Fixes
 - Preserve drag-and-drop indicators after docking or rebuilding a layout used directly as the scene root. ([#9](https://github.com/Beowolve/SnapFX/issues/9))
 - Resolve AtlantaFX colors for split panes, tabs, sidebars, and hovered dock controls without changing the host application's root styles. ([#6](https://github.com/Beowolve/SnapFX/issues/6))
+- Fix AtlantaFX color lookups for the debug view and refresh MainDemo ComboBox popups when switching themes. ([#6](https://github.com/Beowolve/SnapFX/issues/6))
 
 ## v0.8.0 - 2026-04-29
 

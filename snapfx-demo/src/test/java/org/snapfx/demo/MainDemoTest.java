@@ -2,6 +2,7 @@ package org.snapfx.demo;
 
 import org.snapfx.SnapFX;
 import org.snapfx.DockUserAgentThemeMode;
+import org.snapfx.debug.DockGraphDebugView;
 import org.snapfx.dnd.DockDragService;
 import org.snapfx.floating.DockFloatingSnapTarget;
 import org.snapfx.model.DockNode;
@@ -59,7 +60,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
+import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -429,7 +432,10 @@ class MainDemoTest {
                 framework.pinToSideBar(tools, Side.LEFT);
                 framework.pinOpenSideBar(Side.LEFT);
 
-                Parent layout = framework.buildLayout();
+                Parent layout = new VBox(
+                    framework.buildLayout(),
+                    new DockGraphDebugView(framework.getDockGraph(), framework.getDragService())
+                );
                 stage.setScene(new Scene(layout, 800, 600));
                 framework.initialize(stage);
                 layout.applyCss();
@@ -448,7 +454,7 @@ class MainDemoTest {
 
                 for (String selector : List.of(
                     ".dock-split-pane", ".dock-split-pane .split-pane-divider", ".dock-node-content",
-                    ".dock-sidebar-panel-content", ".dock-node-close-button:hover .dock-control-icon"
+                    ".dock-sidebar-panel-content", ".dock-node-close-button:hover .dock-control-icon", ".dock-debug-panel"
                 )) {
                     Region region = assertInstanceOf(Region.class, layout.lookup(selector), selector);
                     assertNotNull(region.getBackground(), selector);
@@ -461,6 +467,68 @@ class MainDemoTest {
                 closeGhostStage(framework);
             }
         });
+    }
+
+    @Test
+    void testThemePopupCanReopenAfterSwitchingToAtlantaFx() {
+        MainDemo demo = new MainDemo();
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<String> previousStylesheet = new AtomicReference<>();
+        AtomicInteger previousErrorCount = new AtomicInteger();
+        try {
+            runOnFxThreadAndWait(() -> {
+                previousStylesheet.set(Application.getUserAgentStylesheet());
+                previousErrorCount.set(CssParser.errorsProperty().size());
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+                setPrivateField(demo, "snapFX", new SnapFX());
+                Parent settings = invokePrivateMethodWithResult(demo, "createSettingsPanel", Parent.class);
+                Stage stage = new Stage();
+                stageRef.set(stage);
+                stage.setScene(new Scene(settings, 500, 640));
+                stage.show();
+                ComboBox<?> source = readPrivateField(demo, "themeSourceComboBox", ComboBox.class);
+                ComboBox<?> theme = readPrivateField(demo, "themeComboBox", ComboBox.class);
+                theme.show();
+                theme.hide();
+                source.show();
+                source.getSelectionModel().select(1);
+                source.hide();
+            });
+            runOnFxThreadAndWait(() -> {
+                Stage stage = stageRef.get();
+                stage.getScene().getRoot().applyCss();
+                ComboBox<String> theme = readPrivateField(demo, "themeComboBox", ComboBox.class);
+                theme.show();
+                theme.getSelectionModel().select("Primer Dark");
+                theme.hide();
+            });
+            runOnFxThreadAndWait(() -> {
+                Stage stage = stageRef.get();
+                assertEquals(MainDemo.getAtlantaFxThemeStylesheets().get("Primer Dark"), Application.getUserAgentStylesheet());
+                stage.getScene().getRoot().applyCss();
+                readPrivateField(demo, "themeComboBox", ComboBox.class).show();
+                PopupWindow popup = Window.getWindows().stream()
+                    .filter(PopupWindow.class::isInstance)
+                    .map(PopupWindow.class::cast)
+                    .filter(window -> window.isShowing() && window.getOwnerWindow() == stage)
+                    .findFirst()
+                    .orElseThrow();
+                popup.getScene().getRoot().applyCss();
+                var cssErrors = CssParser.errorsProperty();
+                List<String> popupCssErrors = cssErrors.subList(previousErrorCount.get(), cssErrors.size()).stream()
+                    .map(CssParser.ParseError::getMessage)
+                    .filter(message -> message.contains("atlantafx") && message.contains(".bss"))
+                    .toList();
+                assertTrue(popupCssErrors.isEmpty(), () -> String.join(System.lineSeparator(), popupCssErrors));
+            });
+        } finally {
+            runOnFxThreadAndWait(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().close();
+                }
+                Application.setUserAgentStylesheet(previousStylesheet.get());
+            });
+        }
     }
 
     @Test

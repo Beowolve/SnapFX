@@ -57,6 +57,7 @@ Implemented behavior:
    - `Internal`: SnapFX built-in themes (`Light`, `Dark`)
    - `AtlantaFX`: bundled AtlantaFX theme list
 6. Theme-source switching applies the corresponding global user-agent stylesheet and SnapFX integration mode automatically, without extra manual refresh controls.
+   MainDemo waits for the theme selection popup to close, then invalidates the standard ComboBox skins in its scene when the user-agent stylesheet changes. This rebuilds their cached popups using the selected theme and addresses the JavaFX lookup warnings documented in [AtlantaFX #65](https://github.com/mkpaz/atlantafx/issues/65).
 
 ## Consequences
 

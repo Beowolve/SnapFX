@@ -10,6 +10,7 @@
     -fx-border-color: -color-border-default;
 }
 
+.dock-debug-panel,
 .dock-node-view,
 .dock-node-content,
 .dock-floating-window,
@@ -27,6 +28,7 @@
     -fx-background-color: -color-bg-subtle;
 }
 
+.dock-debug-panel,
 .dock-node-view,
 .dock-floating-window,
 .dock-sidebar-panel,
