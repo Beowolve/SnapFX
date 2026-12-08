@@ -16,17 +16,18 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+## v0.9.0 - 2026-12-09
+
 ### Features
 - Let applications disable user-initiated floating-window creation per dock node. Save and restore that setting in layouts and try it directly in MainDemo. ([#10](https://github.com/Beowolve/SnapFX/pull/10))
 
 ### Fixes
 - Preserve drag-and-drop indicators after docking or rebuilding a layout used directly as the scene root. ([#9](https://github.com/Beowolve/SnapFX/issues/9))
-- Resolve AtlantaFX colors for split panes, tabs, sidebars, and hovered dock controls without changing the host application's root styles. ([#6](https://github.com/Beowolve/SnapFX/issues/6))
-- Fix AtlantaFX color lookups for the debug view and refresh MainDemo ComboBox popups when switching themes. ([#6](https://github.com/Beowolve/SnapFX/issues/6))
+- Fix AtlantaFX color lookups in docking controls and the debug view, and prevent stale ComboBox colors when switching MainDemo themes. ([#6](https://github.com/Beowolve/SnapFX/issues/6))
 
 ### Build and Tooling
-- Update the Gradle wrapper to 9.9.3 and verify the distribution's release age and checksum in CI before installation.
-- Update OpenJFX within the 21 release line to 21.0.13.1 and Gson to 2.15.0.
+- Update the Gradle wrapper to 9.9.3, OpenJFX to 21.0.13.1, and Gson to 2.15.0 while retaining the Java 21 and JavaFX 21 baseline.
+- Verify the release age of Gradle and the OpenJFX and Gson dependency chains in CI, along with the Gradle distribution checksum.
 
 ## v0.8.0 - 2026-04-29
 

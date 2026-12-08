@@ -167,7 +167,7 @@ cat artifact.zip.sha256
 Use these commands after unpacking `snapfx-demo-jpackage-image-<os>-<tag>.zip`:
 
 - Windows:
-  - `.\SnapFX-Demo\bin\SnapFX-Demo.exe`
+  - `.\SnapFX-Demo\SnapFX-Demo.exe`
 - macOS:
   - `open ./SnapFX-Demo.app`
 - Linux:

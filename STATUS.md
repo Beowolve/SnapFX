@@ -1,6 +1,6 @@
 # Project Status
 
-**Last Updated**: 2026-04-29
+**Last Updated**: 2026-12-09
 
 ## Current Snapshot
 
@@ -8,7 +8,7 @@
 - ✅ **Test Health**: Full `./gradlew test` suite is green (detailed counts stay in CI output, not in this file)
 - ✅ **Runtime Baseline**: Java 21 + JavaFX 21 + JPMS are in place
 - ✅ **Delivery Baseline**: Demo app, CI workflows, tag-based releases, and release checksums are operational
-- ✅ **Release Readiness Focus**: `v0.8.0` is prepared; active focus moves to `0.9.x` rehearsal/freeze before `v1.0.0`
+- 🚧 **Release Readiness Focus**: The `0.9.x` track focuses on release rehearsal and freezing the public API ahead of `v1.0.0`
 - 🚧 **Maintainability Refactor Track**: `WS-1` is active and focused on decomposing oversized `SnapFX` internals into thematic `Dock...` controllers while keeping public API behavior stable
 
 ## Current Capability Baseline

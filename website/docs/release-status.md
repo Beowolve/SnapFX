@@ -12,9 +12,9 @@ SnapFX follows a release-ready development track before the first stable `1.0.0`
 - `0.9.x`: release rehearsal and API freeze.
 - `1.0.0`: stable cut after all release-readiness gates are green.
 
-## Latest Stable Release
+## Latest GitHub Release
 
-- [v0.6.0 on GitHub Releases](https://github.com/Beowolve/SnapFX/releases/tag/v0.6.0)
+- [Latest SnapFX release on GitHub](https://github.com/Beowolve/SnapFX/releases/latest)
 
 ## Canonical Tracking
 
