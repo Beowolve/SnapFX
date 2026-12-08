@@ -59,6 +59,11 @@ jobs:
           print(f"Verified the publication date and distribution checksum for Gradle {version}")
           PY
 
+      - name: Verify runtime dependency release age
+        run: |
+          python3 -B -m unittest discover -s scripts/tests
+          python3 scripts/verify_runtime_dependency_age.py
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:

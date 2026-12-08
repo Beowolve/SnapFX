@@ -26,6 +26,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ### Build and Tooling
 - Update the Gradle wrapper to 9.9.3 and verify the distribution's release age and checksum in CI before installation.
+- Update OpenJFX within the 21 release line to 21.0.13.1 and Gson to 2.15.0.
 
 ## v0.8.0 - 2026-04-29
 

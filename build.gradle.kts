@@ -7,7 +7,6 @@ plugins {
 group = "org.snapfx"
 val javafxModules = listOf("javafx.controls")
 val javaVersion = JavaVersion.VERSION_21
-val javafxRuntimeVersion = javaVersion.majorVersion
 
 jgitver {
     strategy("CONFIGURABLE")
@@ -42,6 +41,6 @@ java {
 
 // JavaFX Configuration
 javafx {
-    version = javafxRuntimeVersion
+    version = libs.versions.javafx.runtime.get()
     modules(*javafxModules.toTypedArray())
 }

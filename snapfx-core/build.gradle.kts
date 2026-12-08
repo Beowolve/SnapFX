@@ -10,7 +10,6 @@ plugins {
 
 val javafxModules = listOf("javafx.controls")
 val javaVersion = JavaVersion.VERSION_21
-val javafxRuntimeVersion = javaVersion.majorVersion
 val mavenCentralUsernameProvider = providers.gradleProperty("mavenCentralUsername")
     .orElse(providers.environmentVariable("MAVEN_CENTRAL_USERNAME"))
 val mavenCentralPasswordProvider = providers.gradleProperty("mavenCentralPassword")
@@ -32,7 +31,7 @@ java {
 }
 
 javafx {
-    version = javafxRuntimeVersion
+    version = libs.versions.javafx.runtime.get()
     modules(*javafxModules.toTypedArray())
 }
 

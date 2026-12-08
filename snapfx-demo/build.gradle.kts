@@ -6,7 +6,6 @@ plugins {
 
 val javafxModules = listOf("javafx.controls")
 val javaVersion = JavaVersion.VERSION_21
-val javafxRuntimeVersion = javaVersion.majorVersion
 val normalizedJPackageVersion = Regex("""^v?(\d+)\.(\d+)\.(\d+)""")
     .find(project.version.toString())
     ?.destructured
@@ -32,7 +31,7 @@ java {
 }
 
 javafx {
-    version = javafxRuntimeVersion
+    version = libs.versions.javafx.runtime.get()
     modules(*javafxModules.toTypedArray())
 }
 
