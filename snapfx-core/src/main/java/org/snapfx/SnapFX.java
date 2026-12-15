@@ -264,7 +264,9 @@ public class SnapFX {
         if (primaryStage != null) {
             primaryStage.sceneProperty().addListener(primaryStageSceneListener);
         }
-        dragService.initialize(stage);
+        if (rootContainer != null) {
+            dragService.initialize(stage, rootContainer);
+        }
         dragService.setLayoutEngine(layoutEngine);
         cancelPendingManagedThemeStylesheetApply();
         applyManagedThemeStylesheetToManagedScenes(null);
@@ -523,6 +525,9 @@ public class SnapFX {
             layoutContentHost = new StackPane();
             rootContainer = new StackPane(layoutContentHost);
             rootContainer.sceneProperty().addListener(rootContainerSceneListener);
+            if (primaryStage != null) {
+                dragService.initialize(primaryStage, rootContainer);
+            }
         }
 
         rebuildRootContainerContent();

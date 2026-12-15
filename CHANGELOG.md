@@ -16,6 +16,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Fixes
+- Keep drop zones and the active target visible in embedded layouts when the scene is assigned or replaced, without changing the application's scene root. ([#11](https://github.com/Beowolve/SnapFX/issues/11))
+
 ## v0.9.0 - 2026-12-09
 
 ### Features

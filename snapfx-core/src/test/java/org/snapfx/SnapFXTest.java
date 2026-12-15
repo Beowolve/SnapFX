@@ -34,6 +34,23 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.Parent;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TitledPane;
+import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.VBox;
+import org.snapfx.dnd.DockDropVisualizationMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -2003,6 +2020,137 @@ class SnapFXTest {
 
         assertFalse(updateSideBarDropPreviewAtScenePoint(snapFX, main, 400.0, 300.0));
         assertFalse(previewLine.isVisible());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"AnchorPane", "BorderPane", "StackPane", "GridPane", "HBox", "VBox",
+        "FlowPane", "TilePane", "Pane", "ScrollPane", "SplitPane", "TabPane", "TitledPane",
+        "scaled", "repeat", "lateScene", "replaceScene", "replaceRoot", "existingScene"})
+    void testEmbeddedDropZones(String host) {
+        runOnFxThreadAndWait(() -> {
+            Stage stage = new Stage();
+            DockDragService drag = snapFX.getDragService();
+            try {
+                DockNode left = new DockNode(new Label("Left"), "Left");
+                DockNode right = new DockNode(new Label("Right"), "Right");
+                snapFX.getDockGraph().setRoot(left);
+                snapFX.getDockGraph().dock(right, left, DockPosition.RIGHT);
+                if (host.equals("existingScene")) {
+                    DockNode output = new DockNode(new Label("Output"), "Output");
+                    DockNode service = new DockNode(new Label("Service"), "Service");
+                    snapFX.getDockGraph().dock(output, left, DockPosition.BOTTOM);
+                    snapFX.getDockGraph().dock(service, output, DockPosition.RIGHT);
+                    stage.setScene(new Scene(new StackPane(new Label("Loading")), 700, 420));
+                    stage.show();
+                }
+                snapFX.setDropVisualizationMode(DockDropVisualizationMode.ALL_ZONES);
+                if (host.equals("lateScene")) snapFX.initialize(stage);
+                Pane layout = (Pane) snapFX.buildLayout();
+                layout.setPrefSize(540, 320);
+                Parent root = embeddedHost(host, layout);
+                attachEmbeddedLayout(host, stage, root);
+                stage.show();
+                stage.getScene().getRoot().applyCss();
+                stage.getScene().getRoot().layout();
+                assertEmbeddedDrag(layout, left, right, drag);
+            } finally {
+                drag.cancelDrag();
+                stage.close();
+            }
+        });
+    }
+
+    private Parent embeddedHost(String host, Pane layout) {
+        AnchorPane anchor = new AnchorPane(layout);
+        AnchorPane.setTopAnchor(layout, 0.0);
+        AnchorPane.setBottomAnchor(layout, 0.0);
+        AnchorPane.setLeftAnchor(layout, 0.0);
+        AnchorPane.setRightAnchor(layout, 0.0);
+        return switch (host) {
+            case "AnchorPane" -> anchor;
+            case "TabPane" -> new TabPane(new Tab("Dock", anchor));
+            case "TitledPane" -> new TitledPane("Dock", anchor);
+            case "scaled" -> {
+                anchor.setScaleX(0.85);
+                anchor.setTranslateX(24);
+                yield anchor;
+            }
+            case "BorderPane" -> new BorderPane(anchor);
+            case "StackPane" -> new StackPane(anchor);
+            case "GridPane" -> {
+                GridPane grid = new GridPane();
+                grid.add(anchor, 0, 0);
+                yield grid;
+            }
+            case "HBox" -> new HBox(anchor);
+            case "VBox" -> new VBox(anchor);
+            case "FlowPane" -> new FlowPane(anchor);
+            case "TilePane" -> new TilePane(anchor);
+            case "Pane" -> new Pane(anchor);
+            case "ScrollPane" -> new ScrollPane(anchor);
+            case "SplitPane" -> new SplitPane(anchor);
+            default -> new BorderPane(anchor, new Label("Toolbar"), null, null, new Label("Navigation"));
+        };
+    }
+
+    private void attachEmbeddedLayout(String host, Stage stage, Parent root) {
+        switch (host) {
+            case "existingScene" -> {
+                StackPane shell = (StackPane) stage.getScene().getRoot();
+                shell.getChildren().setAll(root);
+                snapFX.initialize(stage);
+                assertSame(shell, stage.getScene().getRoot());
+                return;
+            }
+            case "replaceScene", "replaceRoot" -> {
+                stage.setScene(new Scene(new StackPane(), 700, 420));
+                snapFX.initialize(stage);
+                if (host.equals("replaceRoot")) {
+                    stage.getScene().setRoot(root);
+                } else {
+                    stage.setScene(new Scene(root, 700, 420));
+                }
+            }
+            case "lateScene" -> stage.setScene(new Scene(root, 700, 420));
+            default -> {
+                stage.setScene(new Scene(root, 700, 420));
+                snapFX.initialize(stage);
+                if (host.equals("repeat")) snapFX.initialize(stage);
+            }
+        }
+        assertSame(root, stage.getScene().getRoot());
+    }
+
+    private void assertEmbeddedDrag(Pane layout, DockNode left, DockNode right, DockDragService drag) {
+        Node target = snapFX.getLayoutEngine().getViewForElement(right);
+        Bounds screen = target.localToScreen(target.getLayoutBounds());
+        double x = screen.getCenterX(), y = screen.getCenterY();
+        drag.startDrag(left, createMouseEvent(layout, layout, MouseEvent.MOUSE_PRESSED, 0, 0, x - 100, y));
+        drag.updateDrag(createMouseEvent(layout, layout, MouseEvent.MOUSE_DRAGGED, 100, 0, x, y));
+        assertSame(right, drag.getCurrentDrag().getDropTarget());
+        List<Node> overlays = layout.getChildren().stream()
+            .filter(child -> !child.isManaged() && child.isMouseTransparent() && child.isVisible()).toList();
+        assertEquals(2, overlays.size());
+        for (Node overlay : overlays) {
+            assertTrue(((Parent) overlay).getChildrenUnmodifiable().stream()
+                .anyMatch(shape -> shape.isVisible() && shape.localToScreen(shape.getBoundsInLocal()).contains(x, y)),
+                "Expected a visible drop rectangle at the target");
+        }
+        for (DockDropVisualizationMode mode : DockDropVisualizationMode.values()) {
+            snapFX.setDropVisualizationMode(mode);
+            drag.updateDrag(createMouseEvent(layout, layout, MouseEvent.MOUSE_DRAGGED, 100, 0, x, y));
+            int expected = switch (mode) {
+                case OFF -> 0;
+                case ACTIVE_ONLY -> 1;
+                default -> 2;
+            };
+            assertEquals(expected, overlays.stream().filter(Node::isVisible).count(), mode.name());
+            assertSame(right, drag.getCurrentDrag().getDropTarget());
+        }
+        drag.endDrag(null);
+        assertInstanceOf(DockTabPane.class, right.getParent());
+        assertSame(right.getParent(), left.getParent());
+        assertTrue(overlays.stream().noneMatch(Node::isVisible));
     }
 
     @Test

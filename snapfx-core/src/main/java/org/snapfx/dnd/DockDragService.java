@@ -10,6 +10,8 @@ import org.snapfx.view.DockDropZone;
 import org.snapfx.view.DockDropZoneType;
 import org.snapfx.model.DockPosition;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.scene.Parent;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
@@ -73,6 +75,13 @@ public class DockDragService {
     private DockDropIndicator dropIndicator;
     private DockDropZonesOverlay dropZonesOverlay;
     private Stage mainStage;
+    private Scene trackedScene;
+    private final ChangeListener<Parent> rootListener = (property, previous, root) ->
+        Platform.runLater(() -> {
+            if (trackedScene != null && trackedScene.getRoot() == root) {
+                addOverlaysToPane(ensureSceneRootIsPane(trackedScene));
+            }
+        });
     private DockLayoutEngine layoutEngine;
     private Consumer<FloatDetachRequest> onFloatDetachRequest;
     private Consumer<DropRequest> onDropRequest;
@@ -93,17 +102,21 @@ public class DockDragService {
     }
 
     /**
-     * Initializes the service with the primary stage.
+     * Tracks the current scene root for standalone use. SnapFX uses
+     * {@link #initialize(Stage, Pane)} to keep feedback inside its own layout.
      *
      * @param stage primary stage hosting the main dock scene
      */
     public void initialize(Stage stage) {
-        this.mainStage = stage;
+        stopTrackingSceneRoot();
         Scene scene = stage.getScene();
         if (scene != null) {
             Pane targetPane = ensureSceneRootIsPane(scene);
-            createAndSetupOverlays(scene, targetPane);
-            attachRootChangeListener(scene);
+            initialize(stage, targetPane);
+            trackedScene = scene;
+            scene.rootProperty().addListener(rootListener);
+        } else {
+            mainStage = stage;
         }
     }
 
@@ -122,17 +135,29 @@ public class DockDragService {
     }
 
     /**
-     * Creates overlay components and adds them to the target pane.
+     * Attaches feedback to a stable layout host, independent of the stage's current scene.
+     * Zone bounds remain in scene coordinates until each overlay converts them to local coordinates.
+     *
+     * @param stage primary stage owning the drag ghost
+     * @param targetPane persistent host containing the dock layout
      */
-    private void createAndSetupOverlays(Scene scene, Pane targetPane) {
+    public void initialize(Stage stage, Pane targetPane) {
+        stopTrackingSceneRoot();
+        if (mainStage != stage && ghostStage != null) {
+            ghostStage.close();
+            ghostStage = null;
+            ghostOverlay = null;
+        }
+        mainStage = stage;
         if (ghostOverlay == null) {
             ghostOverlay = new DockGhostOverlay();
         }
-        dropZonesOverlay = new DockDropZonesOverlay();
-        dropIndicator = new DockDropIndicator();
-        configureOverlayProperties();
-        targetPane.getChildren().addAll(dropZonesOverlay, dropIndicator);
-        bindOverlaysToSceneSize(scene);
+        if (dropZonesOverlay == null) {
+            dropZonesOverlay = new DockDropZonesOverlay();
+            dropIndicator = new DockDropIndicator();
+            configureOverlayProperties();
+        }
+        addOverlaysToPane(targetPane);
         initializeGhostStage();
     }
 
@@ -146,45 +171,11 @@ public class DockDragService {
         dropIndicator.setManaged(false);
     }
 
-    /**
-     * Binds overlay dimensions to scene dimensions.
-     */
-    private void bindOverlaysToSceneSize(Scene scene) {
-        dropZonesOverlay.prefWidthProperty().bind(scene.widthProperty());
-        dropZonesOverlay.prefHeightProperty().bind(scene.heightProperty());
-        dropIndicator.prefWidthProperty().bind(scene.widthProperty());
-        dropIndicator.prefHeightProperty().bind(scene.heightProperty());
-    }
-
-    /**
-     * Attaches a listener to re-attach overlays when the scene root changes.
-     */
-    private void attachRootChangeListener(Scene scene) {
-        scene.rootProperty().addListener((obs, oldRoot, newRoot) ->
-            Platform.runLater(() -> reattachOverlaysToNewRoot(scene, newRoot))
-        );
-    }
-
-    /**
-     * Re-attaches overlays to a new scene root.
-     */
-    private void reattachOverlaysToNewRoot(Scene scene, Node newRoot) {
-        if (newRoot == null) return;
-        Pane target = ensureNodeIsPane(scene, newRoot);
-        addOverlaysToPane(target);
-    }
-
-    /**
-     * Ensures a node is a Pane, wrapping it if necessary.
-     */
-    private Pane ensureNodeIsPane(Scene scene, Node node) {
-        if (node instanceof Pane p) {
-            return p;
+    private void stopTrackingSceneRoot() {
+        if (trackedScene != null) {
+            trackedScene.rootProperty().removeListener(rootListener);
+            trackedScene = null;
         }
-        StackPane sp = new StackPane();
-        sp.getChildren().add(node);
-        scene.setRoot(sp);
-        return sp;
     }
 
     /**
@@ -221,7 +212,7 @@ public class DockDragService {
         }
         Node root = mainStage.getScene().getRoot();
         if (root == null) return new Point2D(screenX, screenY);
-        return root.screenToLocal(screenX, screenY);
+        return root.localToScene(root.screenToLocal(screenX, screenY));
     }
 
     /**
