@@ -868,6 +868,8 @@ public class DockGraph {
 
     /**
      * Moves a DockNode from one position to another with optional tab index.
+     * Dropping on a two-panel split that contains the moving node targets the
+     * remaining panel because undocking collapses the split.
      *
      * @param node node to move
      * @param target target element
@@ -893,6 +895,11 @@ public class DockGraph {
         }
 
         DockContainer sourceParent = node.getParent();
+        // Resolve the surviving sibling before undock removes the split from the graph.
+        if (target == sourceParent && target instanceof DockSplitPane split && split.getChildren().size() == 2) {
+            var children = split.getChildren();
+            target = children.getFirst() == node ? children.getLast() : children.getFirst();
+        }
         DockContainer targetParent = target.getParent();
 
         if (position == DockPosition.CENTER) {

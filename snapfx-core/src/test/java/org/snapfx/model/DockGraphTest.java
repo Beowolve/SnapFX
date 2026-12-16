@@ -8,6 +8,8 @@ import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -1320,6 +1322,46 @@ class DockGraphTest {
      * Fix: Detect no-op edge drops on the parent SplitPane and skip the move.
      * Date: 2026-02-14
      */
+    @Test
+    void testMoveToNestedSplitEdgeStaysInsideItsOriginalBranch() {
+        var explorer = new DockNode(new Label("Explorer"), "Explorer");
+        var properties = new DockNode(new Label("Properties"), "Properties");
+        var tasks = new DockNode(new Label("Tasks"), "Tasks");
+        dockGraph.dock(explorer, null, DockPosition.CENTER);
+        dockGraph.dock(properties, explorer, DockPosition.RIGHT);
+        dockGraph.dock(tasks, properties, DockPosition.BOTTOM);
+        var branch = tasks.getParent();
+        assertNotSame(dockGraph.getRoot(), branch);
+
+        dockGraph.move(tasks, branch, DockPosition.LEFT);
+
+        var root = assertInstanceOf(DockSplitPane.class, dockGraph.getRoot());
+        assertEquals(List.of(explorer, tasks, properties), root.getChildren());
+    }
+
+    @ParameterizedTest
+    @EnumSource(DockPosition.class)
+    void testMoveToTwoPanelSplitMatchesDropOnRemainingPanel(DockPosition position) {
+        var properties = new DockNode(new Label("Properties"), "Properties");
+        var tasks = new DockNode(new Label("Tasks"), "Tasks");
+        dockGraph.dock(properties, null, DockPosition.CENTER);
+        dockGraph.dock(tasks, properties, DockPosition.RIGHT);
+        dockGraph.move(tasks, dockGraph.getRoot(), position);
+
+        if (position == DockPosition.CENTER) {
+            var tabs = assertInstanceOf(DockTabPane.class, dockGraph.getRoot());
+            assertEquals(List.of(properties, tasks), tabs.getChildren());
+            return;
+        }
+        var split = assertInstanceOf(DockSplitPane.class, dockGraph.getRoot());
+        boolean vertical = position == DockPosition.TOP || position == DockPosition.BOTTOM;
+        boolean first = position == DockPosition.TOP || position == DockPosition.LEFT;
+        assertEquals(vertical ? Orientation.VERTICAL : Orientation.HORIZONTAL, split.getOrientation());
+        assertEquals(first ? List.of(tasks, properties) : List.of(properties, tasks), split.getChildren());
+        assertSame(split, tasks.getParent());
+        assertSame(split, properties.getParent());
+    }
+
     @Test
     void testMoveToParentSplitEdgeIsNoOp() {
         DockNode left = new DockNode(new Label("Left"), "Left");

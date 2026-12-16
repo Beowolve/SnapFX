@@ -1748,6 +1748,46 @@ class SnapFXTest {
     }
 
     @Test
+    void testFloatingBottomDropOnSplitAndSiblingBothStackPanels() {
+        runOnFxThreadAndWait(() -> {
+            for (boolean wholeSplit : List.of(true, false)) {
+                var framework = new SnapFX();
+                var stage = new Stage();
+                try {
+                    var properties = framework.dock(new Label("Properties"), "Properties");
+                    var tasks = framework.dock(new Label("Tasks"), "Tasks", properties, DockPosition.RIGHT);
+                    var window = framework.floatNode(properties, 100.0, 100.0);
+                    framework.getDockGraph().undock(tasks);
+                    window.dockNode(tasks, properties, DockPosition.RIGHT, null);
+                    stage.setScene(new Scene(framework.buildLayout(), 640, 480));
+                    framework.initialize(stage);
+                    Parent root = window.getScene().getRoot();
+                    root.applyCss();
+                    root.layout();
+                    Node panel = root.lookup(".dock-split-pane");
+                    Bounds bounds = panel.localToScreen(panel.getLayoutBounds());
+                    double x = bounds.getMinX() + bounds.getWidth() * (wholeSplit ? 0.6 : 0.25);
+                    double y = bounds.getMaxY() - bounds.getHeight() * 0.1;
+                    var target = window.resolveDropTarget(x, y, tasks);
+                    assertNotNull(target);
+                    assertSame(wholeSplit ? window.getDockGraph().getRoot() : properties, target.target(),
+                        () -> bounds + " " + target);
+                    assertEquals(DockPosition.BOTTOM, target.position());
+                    assertTrue(requestFloatDetach(framework, tasks, x, y));
+                    var split = assertInstanceOf(DockSplitPane.class, window.getDockGraph().getRoot());
+                    assertEquals(Orientation.VERTICAL, split.getOrientation());
+                    assertEquals(List.of(properties, tasks), split.getChildren());
+                    assertEquals(List.of(window), framework.getFloatingWindows());
+                } finally {
+                    framework.closeFloatingWindows(false);
+                    stage.close();
+                    closeGhostStage(framework);
+                }
+            }
+        });
+    }
+
+    @Test
     void testUnresolvedDropFromFloatingSubLayoutDetachesNodeToNewFloatingWindow() {
         DockNode node1 = new DockNode("node1", new Label("Node 1"), "Node 1");
         DockNode node2 = new DockNode("node2", new Label("Node 2"), "Node 2");
