@@ -16,6 +16,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Build and Tooling
+- Authenticate the Gradle release lookup in CI and retry transient dependency metadata failures while retaining release age and checksum checks.
+
 ## v0.10.0 - 2026-12-16
 
 **Upgrade from v0.9.1:** Applications that access runtime services directly or implement `DockNodeContentSerializer` need source changes. See **Refactoring** below for migration details. Existing layout files remain compatible.

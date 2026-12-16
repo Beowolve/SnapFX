@@ -25,6 +25,8 @@ jobs:
           fetch-depth: 0
 
       - name: Verify Gradle distribution age and checksum
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -32,7 +34,7 @@ jobs:
           import re
           from datetime import datetime, timedelta, timezone
           from pathlib import Path
-          from urllib.request import urlopen
+          from scripts.verify_runtime_dependency_age import open_metadata
 
           properties = dict(
               line.split("=", 1)
@@ -47,12 +49,12 @@ jobs:
           if match is None:
               raise SystemExit("Expected an official Gradle distribution URL")
           version = match.group(1)
-          with urlopen(f"https://api.github.com/repos/gradle/gradle/releases/tags/v{version}", timeout=30) as response:
+          with open_metadata(f"https://api.github.com/repos/gradle/gradle/releases/tags/v{version}") as response:
               release = json.load(response)
           published = datetime.fromisoformat(release["published_at"].replace("Z", "+00:00"))
           if datetime.now(timezone.utc) - published < timedelta(days=7):
               raise SystemExit(f"Gradle {version} was published fewer than seven days ago")
-          with urlopen(f"{distribution}.sha256", timeout=30) as response:
+          with open_metadata(f"{distribution}.sha256") as response:
               published_checksum = response.read().decode().strip()
           if properties.get("distributionSha256Sum", "").lower() != published_checksum.lower():
               raise SystemExit(f"Gradle {version} distribution checksum does not match the official checksum")
