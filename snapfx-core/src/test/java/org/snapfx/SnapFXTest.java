@@ -568,6 +568,9 @@ class SnapFXTest {
             root.applyCss();
             root.layout();
             var docked = assertInstanceOf(TabPane.class, layout.lookup(".dock-tab-pane"));
+            reference.getSelectionModel().select(docked.getSelectionModel().getSelectedIndex());
+            root.applyCss();
+            root.layout();
             assertNotNull(docked.lookup(".dock-tab-float-button"));
             var content = assertInstanceOf(Region.class, docked.getSelectionModel().getSelectedItem().getContent());
             assertEquals(0, content.getInsets().getTop(), "The active tab must join its content without a border");
@@ -2077,49 +2080,53 @@ class SnapFXTest {
 
     @Test
     void testPinnedSideBarActiveIconClickCollapsesPanelByDefault() {
-        DockNode main = new DockNode("main", new Label("Main"), "Main");
-        DockNode tool = new DockNode("tool", new Label("Tool"), "Tool");
+        runOnFxThreadAndWait(() -> {
+            DockNode main = new DockNode("main", new Label("Main"), "Main");
+            DockNode tool = new DockNode("tool", new Label("Tool"), "Tool");
 
-        snapFX.dock(main, null, DockPosition.CENTER);
-        snapFX.dock(tool, main, DockPosition.RIGHT);
-        snapFX.pinToSideBar(tool, Side.LEFT);
-        snapFX.pinOpenSideBar(Side.LEFT);
-        snapFX.buildLayout(); // Seeds sidebar selection state used by the icon-click handler
+            snapFX.dock(main, null, DockPosition.CENTER);
+            snapFX.dock(tool, main, DockPosition.RIGHT);
+            snapFX.pinToSideBar(tool, Side.LEFT);
+            snapFX.pinOpenSideBar(Side.LEFT);
+            snapFX.buildLayout(); // Seeds sidebar selection state used by the icon-click handler
 
-        assertTrue(snapFX.isCollapsePinnedSideBarOnActiveIconClick());
-        assertTrue(snapFX.isSideBarPinnedOpen(Side.LEFT));
+            assertTrue(snapFX.isCollapsePinnedSideBarOnActiveIconClick());
+            assertTrue(snapFX.isSideBarPinnedOpen(Side.LEFT));
 
-        invokeSideBarIconClick(snapFX, Side.LEFT, tool);
+            invokeSideBarIconClick(snapFX, Side.LEFT, tool);
 
-        assertTrue(snapFX.isSideBarPinnedOpen(Side.LEFT), "Pin mode should be preserved while the pinned panel is temporarily collapsed");
-        Node rootAfterCollapse = snapFX.buildLayout();
-        assertEquals(0, countNodesWithStyleClass(rootAfterCollapse, DockThemeStyleClasses.DOCK_SIDEBAR_PANEL_PINNED));
-        assertEquals(0, countNodesWithStyleClass(rootAfterCollapse, DockThemeStyleClasses.DOCK_SIDEBAR_ICON_BUTTON_ACTIVE));
+            assertTrue(snapFX.isSideBarPinnedOpen(Side.LEFT), "Pin mode should be preserved while the pinned panel is temporarily collapsed");
+            Node rootAfterCollapse = snapFX.buildLayout();
+            assertEquals(0, countNodesWithStyleClass(rootAfterCollapse, DockThemeStyleClasses.DOCK_SIDEBAR_PANEL_PINNED));
+            assertEquals(0, countNodesWithStyleClass(rootAfterCollapse, DockThemeStyleClasses.DOCK_SIDEBAR_ICON_BUTTON_ACTIVE));
 
-        invokeSideBarIconClick(snapFX, Side.LEFT, tool);
+            invokeSideBarIconClick(snapFX, Side.LEFT, tool);
 
-        Node rootAfterReopen = snapFX.buildLayout();
-        assertTrue(countNodesWithStyleClass(rootAfterReopen, DockThemeStyleClasses.DOCK_SIDEBAR_PANEL_PINNED) >= 1);
+            Node rootAfterReopen = snapFX.buildLayout();
+            assertTrue(countNodesWithStyleClass(rootAfterReopen, DockThemeStyleClasses.DOCK_SIDEBAR_PANEL_PINNED) >= 1);
+        });
     }
 
     @Test
     void testPinnedSideBarActiveIconClickCanStayOpenWhenConfigured() {
-        DockNode main = new DockNode("main", new Label("Main"), "Main");
-        DockNode tool = new DockNode("tool", new Label("Tool"), "Tool");
+        runOnFxThreadAndWait(() -> {
+            DockNode main = new DockNode("main", new Label("Main"), "Main");
+            DockNode tool = new DockNode("tool", new Label("Tool"), "Tool");
 
-        snapFX.dock(main, null, DockPosition.CENTER);
-        snapFX.dock(tool, main, DockPosition.RIGHT);
-        snapFX.pinToSideBar(tool, Side.LEFT);
-        snapFX.pinOpenSideBar(Side.LEFT);
-        snapFX.setCollapsePinnedSideBarOnActiveIconClick(false);
-        snapFX.buildLayout(); // Seeds sidebar selection state used by the icon-click handler
+            snapFX.dock(main, null, DockPosition.CENTER);
+            snapFX.dock(tool, main, DockPosition.RIGHT);
+            snapFX.pinToSideBar(tool, Side.LEFT);
+            snapFX.pinOpenSideBar(Side.LEFT);
+            snapFX.setCollapsePinnedSideBarOnActiveIconClick(false);
+            snapFX.buildLayout(); // Seeds sidebar selection state used by the icon-click handler
 
-        invokeSideBarIconClick(snapFX, Side.LEFT, tool);
+            invokeSideBarIconClick(snapFX, Side.LEFT, tool);
 
-        assertFalse(snapFX.isCollapsePinnedSideBarOnActiveIconClick());
-        assertTrue(snapFX.isSideBarPinnedOpen(Side.LEFT));
-        Node rootAfterClick = snapFX.buildLayout();
-        assertTrue(countNodesWithStyleClass(rootAfterClick, DockThemeStyleClasses.DOCK_SIDEBAR_PANEL_PINNED) >= 1);
+            assertFalse(snapFX.isCollapsePinnedSideBarOnActiveIconClick());
+            assertTrue(snapFX.isSideBarPinnedOpen(Side.LEFT));
+            Node rootAfterClick = snapFX.buildLayout();
+            assertTrue(countNodesWithStyleClass(rootAfterClick, DockThemeStyleClasses.DOCK_SIDEBAR_PANEL_PINNED) >= 1);
+        });
     }
 
     @Test
