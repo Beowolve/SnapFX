@@ -339,6 +339,8 @@ examples of how this can be done.
 ---
 
 ### 6.3 Accessibility
+
+- ✅ **Pre-release audit**: Test guide accessibility, focus and localized action names. See [verification notes](docs/QUALITY.md).
 **Priority**: 🟢 Medium
 
 - 📋 **Screen reader support**: Proper ARIA labels

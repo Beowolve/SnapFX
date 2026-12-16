@@ -835,7 +835,7 @@ public class SnapFX {
         if (active) {
             button.getStyleClass().add(DockThemeStyleClasses.DOCK_SIDEBAR_ICON_BUTTON_ACTIVE);
         }
-        button.setFocusTraversable(false);
+        button.accessibleTextProperty().bind(button.tooltipProperty().flatMap(Tooltip::textProperty));
         button.setMinSize(SIDEBAR_ICON_BUTTON_SIZE, SIDEBAR_ICON_BUTTON_SIZE);
         button.setPrefSize(SIDEBAR_ICON_BUTTON_SIZE, SIDEBAR_ICON_BUTTON_SIZE);
         button.setMaxSize(SIDEBAR_ICON_BUTTON_SIZE, SIDEBAR_ICON_BUTTON_SIZE);
@@ -1158,7 +1158,7 @@ public class SnapFX {
     private Button createSideBarPanelButton(String buttonStyleClass, String iconStyleClass, String tooltipText) {
         Button button = new Button();
         button.getStyleClass().addAll(DockThemeStyleClasses.DOCK_SIDEBAR_PANEL_BUTTON, buttonStyleClass);
-        button.setFocusTraversable(false);
+        button.accessibleTextProperty().bind(button.tooltipProperty().flatMap(Tooltip::textProperty));
         button.setGraphic(createControlIcon(iconStyleClass));
         if (tooltipText != null && !tooltipText.isBlank()) {
             Tooltip tooltip = new Tooltip(tooltipText);

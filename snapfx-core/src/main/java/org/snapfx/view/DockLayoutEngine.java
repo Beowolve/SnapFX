@@ -720,7 +720,7 @@ public class DockLayoutEngine {
         floatButton.getStyleClass().addAll(DockThemeStyleClasses.DOCK_NODE_CLOSE_BUTTON, DockThemeStyleClasses.DOCK_TAB_FLOAT_BUTTON);
         floatButton.setGraphic(createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_FLOAT));
         floatButton.setTooltip(new Tooltip(text("dock.layout.tooltip.floatWindow")));
-        floatButton.setFocusTraversable(false);
+        floatButton.accessibleTextProperty().bind(floatButton.tooltipProperty().flatMap(Tooltip::textProperty));
         floatButton.visibleProperty().bind(
             dockNode.floatableProperty()
                 .and(dockGraph.lockedProperty().not())

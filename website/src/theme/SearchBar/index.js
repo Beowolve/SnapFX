@@ -1,7 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
 import Link from "@docusaurus/Link";
-import pages from "../../../.generated/index.json";
-import archives from "../../../.generated/archives.json";
 import {useLocation} from "@docusaurus/router";
 
 import search from "../../../search.cjs";
@@ -36,10 +34,20 @@ export default function SearchBar() {
   const input = useRef(null);
   const [query, setQuery] = useState("");
   const version = useLocation().pathname.split("/")[1];
-  const guides = Object.hasOwn(archives, version) ? archives[version] : pages;
-  const api = guides === pages ? "/api/" : "/api-versions/" + version + "/";
-  const results = query.trim() ? search.matches(query, guides) : [];
+  const [index, setIndex] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const archived = index && Object.hasOwn(index.archives, version);
+  const guides = archived ? index.archives[version] : index?.pages;
+  const api = archived ? "/api-versions/" + version + "/" : "/api/";
+  const results = guides && query.trim() ? search.matches(query, guides) : [];
+  function loadIndex() {
+    setFailed(false);
+    Promise.all([import("../../../.generated/index.json"), import("../../../.generated/archives.json")])
+      .then(([pages, archives]) => setIndex({pages: pages.default, archives: archives.default}))
+      .catch(() => setFailed(true));
+  }
   function open() {
+    if (!index) loadIndex();
     dialog.current.showModal();
     input.current.focus();
     input.current.select();
@@ -53,7 +61,7 @@ export default function SearchBar() {
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, []);
+  }, [index]);
   return <>
     <button className="search-trigger" onClick={open} aria-label="Search documentation">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>
@@ -63,13 +71,15 @@ export default function SearchBar() {
       <div><input ref={input} type="search" aria-label="Search guides" placeholder="Search guides and code…" value={query}
         onChange={e => setQuery(e.target.value)}/>
       <button onClick={() => dialog.current.close()}>Esc</button></div>
-      <p role="status">{query.trim() ? results.length + " results" : "Try “sidebar”, “setNodeFactory” or “splitter”."}</p>
+      <p role="status">{failed ? "Search unavailable. Close and reopen to retry." :
+        !guides ? "Loading search…" : query.trim() ? results.length + " results" :
+        "Try “sidebar”, “setNodeFactory” or “splitter”."}</p>
       {results.map(item => <Link key={item.url} to={item.url} onClick={() => dialog.current.close()}>
         <strong>{highlighted(item.title, item.hits)}</strong>
         {item.heading && <> › {highlighted(item.heading, item.hits)}</>}
         <small>{highlighted(item.preview, item.hits)}</small>
       </Link>)}
-      {query.trim() && <a href={api + "search.html?q=" + encodeURIComponent(query.trim())}>
+      {guides && query.trim() && <a href={api + "search.html?q=" + encodeURIComponent(query.trim())}>
         Search JavaDoc for “{query.trim()}”
       </a>}
     </dialog>

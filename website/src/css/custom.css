@@ -53,7 +53,10 @@ html[data-theme="dark"] {
 .markdown table { font-size: .94rem; }
 .markdown img, .feature video, .markdown video { display: block; border-radius: 9px; border: 1px solid var(--rule); width: 100%; height: auto; }
 .markdown pre, .feature pre { font-size: .87rem; line-height: 1.65; }
-.markdown a { text-underline-offset: .17em; }
+.markdown a:not(.hash-link, .card) { text-decoration: underline; text-underline-offset: .17em; }
+.markdown .token.tag { color: #ff8296 !important; }
+.markdown table :is(th, td) { overflow-wrap: anywhere; }
+.markdown table code { white-space: normal; }
 .footer.footer--dark { --ifm-footer-background-color: #0c1526; }
 .search-trigger, .docs-search button, .dock-lab button {
   display: inline-flex; align-items: center; justify-content: center; gap: .55rem;

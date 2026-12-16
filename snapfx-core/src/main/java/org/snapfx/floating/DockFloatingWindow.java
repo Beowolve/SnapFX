@@ -1144,7 +1144,7 @@ public final class DockFloatingWindow {
         Button button = new Button();
         button.getStyleClass().addAll(DockThemeStyleClasses.DOCK_NODE_CLOSE_BUTTON, DockThemeStyleClasses.DOCK_WINDOW_CONTROL_BUTTON, styleClass);
         button.setGraphic(createControlIcon(iconStyleClass));
-        button.setFocusTraversable(false);
+        button.accessibleTextProperty().bind(button.tooltipProperty().flatMap(Tooltip::textProperty));
         button.visibleProperty().bind(floatingGraph.lockedProperty().not());
         button.managedProperty().bind(button.visibleProperty());
         button.disableProperty().bind(floatingGraph.lockedProperty());
@@ -1169,7 +1169,7 @@ public final class DockFloatingWindow {
         Button button = new Button();
         pinButton = button;
         button.getStyleClass().addAll(DockThemeStyleClasses.DOCK_NODE_CLOSE_BUTTON, DockThemeStyleClasses.DOCK_WINDOW_CONTROL_BUTTON, DockThemeStyleClasses.DOCK_WINDOW_PIN_BUTTON);
-        button.setFocusTraversable(false);
+        button.accessibleTextProperty().bind(button.tooltipProperty().flatMap(Tooltip::textProperty));
         button.setTooltip(pinTooltip);
         button.setOnAction(this::onPinButtonAction);
         updatePinButtonState();

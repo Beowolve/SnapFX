@@ -72,6 +72,15 @@
     -fx-shape: "m6 1q2.2.1 3.5 2 .4 1.4-1.9 1.2L6.8 6q1.8 4.5-2.1 2.2l-2.4 3.2 1.6-3.7q-3.9-2.2.9-2.9L6 3.2Q4.8 1.3 6.1 1z";
 }
 
+.dock-node-close-button:focus-visible,
+.dock-tab-float-button:focus-visible,
+.dock-sidebar-icon-button:focus-visible,
+.dock-sidebar-panel-button:focus-visible {
+    -fx-border-color: -fx-focus-color;
+    -fx-border-insets: 1;
+    -fx-border-radius: 2;
+}
+
 .dock-node-close-button:hover {
     -fx-background-color: derive(-fx-background, -8%);
 }

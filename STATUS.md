@@ -24,7 +24,7 @@
 
 ## Open Items
 
-- ⚠️ **Performance**: Benchmark trend tracking for large layouts is not implemented
+- ⚠️ **Performance**: [Large-layout and documentation measurements](docs/QUALITY.md) are available. Trend tracking is still open.
 - ⚠️ **Memory**: Automated heap profiling in CI is not implemented
 - ⚠️ **UI**: Global interaction animations are still pending (outside About dialog easter egg)
 - ⚠️ **UI Extensibility**: Custom context-menu item API is not implemented yet

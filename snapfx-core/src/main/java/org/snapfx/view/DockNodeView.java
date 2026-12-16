@@ -114,7 +114,7 @@ public class DockNodeView extends VBox {
         floatButton.getStyleClass().addAll(DockThemeStyleClasses.DOCK_NODE_CLOSE_BUTTON, DockThemeStyleClasses.DOCK_NODE_FLOAT_BUTTON);
         floatButton.setGraphic(createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_FLOAT));
         floatButton.setTooltip(new Tooltip(text("dock.node.tooltip.floatWindow")));
-        floatButton.setFocusTraversable(false);
+        floatButton.accessibleTextProperty().bind(floatButton.tooltipProperty().flatMap(Tooltip::textProperty));
         floatButton.setOnAction(e -> { });
         floatButton.visibleProperty().bind(
             dockNode.floatableProperty()
@@ -126,7 +126,7 @@ public class DockNodeView extends VBox {
         closeButton.getStyleClass().add(DockThemeStyleClasses.DOCK_NODE_CLOSE_BUTTON);
         closeButton.setGraphic(createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_CLOSE));
         closeButton.setTooltip(new Tooltip(text("dock.node.tooltip.closePanel")));
-        closeButton.setFocusTraversable(false);
+        closeButton.accessibleTextProperty().bind(closeButton.tooltipProperty().flatMap(Tooltip::textProperty));
         closeButton.setOnAction(e -> dockGraph.undock(dockNode));
         closeButton.visibleProperty().bind(
             dockNode.closeableProperty()

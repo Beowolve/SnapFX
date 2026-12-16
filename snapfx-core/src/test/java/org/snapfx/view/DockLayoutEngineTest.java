@@ -10,6 +10,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Side;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -83,6 +84,40 @@ class DockLayoutEngineTest extends ApplicationTest {
 
         assertInstanceOf(StackPane.class, first);
         assertSame(first, second);
+    }
+
+    @Test
+    void largeWorkspaceResolvesDragTargetsWithoutGrowingTheViewCache() {
+        interact(() -> {
+            for (int group = 0; group < 6; group++) {
+                var anchor = new DockNode(new Label("Tool"), "Group " + group);
+                if (group == 0) dockGraph.setRoot(anchor);
+                else dockGraph.dock(anchor, dockGraph.getRoot(), DockPosition.RIGHT);
+                for (int tab = 1; tab < 10; tab++) {
+                    dockGraph.dock(new DockNode(new Label("Editor"), "Tab " + tab), anchor, DockPosition.CENTER);
+                }
+            }
+            var scene = new Scene(new StackPane(layoutEngine.buildSceneGraph()), 1440, 900);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            int views = getViewCache().size();
+            assertTrue(views >= 60);
+            var samples = new ArrayList<Long>();
+            for (int i = 0; i < 120; i++) {
+                long start = System.nanoTime();
+                var zones = layoutEngine.collectDropZones();
+                var target = layoutEngine.findBestDropZone(zones, 60 + (i % 12) * 120, 450);
+                long elapsed = System.nanoTime() - start;
+                assertNotNull(target);
+                if (i >= 20) samples.add(elapsed);
+            }
+            samples.sort(Long::compareTo);
+            System.out.printf("60 panels, %d views, 100 drag queries: median %d us, p95 %d us%n",
+                views, samples.get(49) / 1000, samples.get(94) / 1000);
+            assertEquals(views, getViewCache().size());
+            layoutEngine.clearCache();
+            assertTrue(getViewCache().isEmpty());
+        });
     }
 
     @Test
@@ -329,6 +364,21 @@ class DockLayoutEngineTest extends ApplicationTest {
 
         DockNodeView nodeView = (DockNodeView) layoutEngine.buildSceneGraph();
         assertFalse(nodeView.isCloseButtonVisible());
+    }
+
+    @Test
+    void headerActionsExposeLocalizedNamesAndKeyboardFocus() {
+        dockGraph.setRoot(new DockNode(new Label("Content"), "Tool"));
+        var view = assertInstanceOf(DockNodeView.class, layoutEngine.buildSceneGraph());
+        var buttons = view.getHeader().getChildren().stream().filter(Button.class::isInstance)
+            .map(Button.class::cast).toList();
+        assertEquals(2, buttons.size());
+        for (var button : buttons) {
+            assertEquals(button.getTooltip().getText(), button.getAccessibleText());
+            assertTrue(button.isFocusTraversable());
+            button.getTooltip().setText("Translated action");
+            assertEquals("Translated action", button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+        }
     }
 
     @Test

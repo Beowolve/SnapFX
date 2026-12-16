@@ -16,7 +16,13 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### UI and Interaction
+
+- Make docking icon buttons keyboard-focusable and expose their localized actions to assistive technology.
+
 ### Documentation
+
+- Load the guide index when search opens, distinguish inline links and improve code contrast and narrow tables.
 
 - Download runnable modular Gradle, Maven and FXML projects. Follow controller injection, cleanup and restoration in the FXML guide.
 
