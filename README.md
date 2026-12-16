@@ -27,7 +27,7 @@ Until then, use the project source directly and/or the demo assets from GitHub R
 
 ## Public Preview Status
 
-- **Status:** Public Preview (0.6.2)
+- **Status:** Public Preview
 - API considered stable but packaging is still being finalized.
 - Maven Central publishing is not live yet; current work focuses on packaging hardening and publishing readiness.
 - Planned first Maven coordinates remain: `org.snapfx:snapfx-core`.
@@ -35,17 +35,45 @@ Until then, use the project source directly and/or the demo assets from GitHub R
 
 ### Installation
 
-**Gradle**
-```
-implementation("org.snapfx:snapfx-core:<version>")
-```
-
-Temporarily build from source:
+Use JDK 21. Until Maven Central publication, install the tagged core locally:
 
 ```bash
-git clone https://github.com/Beowolve/SnapFX.git
-./gradlew publishToMavenLocal
+git clone --branch v0.11.0 https://github.com/Beowolve/SnapFX.git
+cd SnapFX
+./gradlew :snapfx-core:publishToMavenLocal
 ```
+
+**Gradle Kotlin DSL** — configure OpenJFX to select the platform-specific JavaFX libraries.
+
+```kotlin
+plugins {
+    application
+    id("org.openjfx.javafxplugin") version "0.1.0"
+}
+repositories {
+    mavenLocal { content { includeGroup("org.snapfx") } }
+    mavenCentral()
+}
+javafx {
+    version = "21.0.13.1"
+    modules("javafx.controls")
+}
+dependencies {
+    implementation("org.snapfx:snapfx-core:0.11.0")
+}
+```
+
+**Maven** — add this dependency to your JavaFX application:
+
+```xml
+<dependency>
+    <groupId>org.snapfx</groupId>
+    <artifactId>snapfx-core</artifactId>
+    <version>0.11.0</version>
+</dependency>
+```
+
+For modular applications, add `requires org.snapfx;` to `module-info.java` and export your application package to `javafx.graphics`. Run JavaFX on the module path even if your application uses the classpath.
 
 ### Simple Example
 

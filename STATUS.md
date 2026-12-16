@@ -7,6 +7,7 @@
 - ✅ **Build Health**: `BUILD SUCCESSFUL`
 - ✅ **Test Health**: Full `./gradlew test` suite is green (detailed counts stay in CI output, not in this file)
 - ✅ **Runtime Baseline**: Java 21 + JavaFX 21 + JPMS are in place
+- ✅ **External integration**: The README example builds and runs in separate Gradle and Maven applications on Windows with JDK 21, with and without a module descriptor.
 - ✅ **Delivery Baseline**: Demo app, CI workflows, tag-based releases, and release checksums are operational
 - 🚧 **1.0 feature freeze**: Feature scope is closed. Stabilization and public API review are in progress.
 - 🚧 **Maintainability**: Assess remaining refactoring against concrete stability and compatibility risks before the release rehearsal.
