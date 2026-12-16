@@ -565,6 +565,13 @@ class SnapFXTest {
             root.layout();
             var docked = assertInstanceOf(TabPane.class, layout.lookup(".dock-tab-pane"));
             assertNotNull(docked.lookup(".dock-tab-float-button"));
+            var content = assertInstanceOf(Region.class, docked.getSelectionModel().getSelectedItem().getContent());
+            assertEquals(0, content.getInsets().getTop(), "The active tab must join its content without a border");
+            assertEquals(0, content.getInsets().getLeft(), "Tabbed panels should not add an inner frame");
+            var nativeHeader = assertInstanceOf(Region.class, reference.lookup(".tab-header-background"));
+            var dockHeader = assertInstanceOf(Region.class, docked.lookup(".tab-header-background"));
+            assertEquals(nativeHeader.getBackground(), dockHeader.getBackground());
+            assertEquals(nativeHeader.getBorder(), dockHeader.getBorder());
             assertEquals(reference.lookup(".tab-header-area").getLayoutBounds().getHeight(),
                 docked.lookup(".tab-header-area").getLayoutBounds().getHeight());
             for (boolean selected : List.of(true, false)) {

@@ -291,6 +291,11 @@
     -fx-background-color: rgba(75, 140, 245, 0.18);
 }
 /* ===== DockTabPane ===== */
+/* The selected tab and its panel share a continuous surface. */
+.dock-tab-pane > .tab-content-area > .dock-node-view {
+    -fx-border-width: 0;
+}
+
 .dock-control-icon-close {
     -fx-shape: "M7 8 4 11l1 1L8 9l3 3 1-1L9 8l3-3-1-1L8 7 5 4 4 5z";
     -fx-scale-shape: false;
