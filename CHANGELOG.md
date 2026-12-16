@@ -18,6 +18,8 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ### Documentation
 
+- Download runnable modular Gradle, Maven and FXML projects. Follow controller injection, cleanup and restoration in the FXML guide.
+
 - Jump to matching sections with typo-tolerant search, highlighted results, arrow navigation and version-specific JavaDoc lookup.
 - Explore the layout graph, window transfers, persistence, close decisions and translation fallback with interactive React Flow diagrams.
 - Find installation instructions, feature guides, migration tips and troubleshooting through local search. Explore docking in a responsive light or dark interface with videos and theme comparisons.

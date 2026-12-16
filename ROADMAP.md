@@ -401,7 +401,7 @@ examples of how this can be done.
 - ✅ **2. Discovery** — group guides by task and provide section search with keyboard navigation and matching JavaDoc lookup, a visual landing page and responsive light and dark themes.
 - ✅ **3. Coverage** — explain layout ownership, lifecycle, runtime options, defaults and extension points with links to the API.
 - ✅ **4. Visual learning** — include interactive docking, step-by-step recordings, real theme comparisons and diagrams with text alternatives.
-- ✅ **5. Executable documentation** — compile published snippets, run JavaFX examples and validate generated pages and JavaDoc links in the release build.
+- ✅ **5. Executable documentation** — compile snippets, run modular Gradle, Maven and FXML downloads against the candidate and validate generated pages and JavaDoc links.
 - ✅ **6. Practical support** — provide recipes, troubleshooting, migration guidance and answers to common integration questions.
 - ✅ **7. API and documentation review** — compare the guides with the preview API. Repeat the [release checklist](RELEASING.md#documentation-release-gate) on the published candidate before tagging 1.0.0.
 - ✅ **8. Continuity** — prepare a Docusaurus archive with matched JavaDoc, source downloads and version-specific search. Verify with a local rehearsal.

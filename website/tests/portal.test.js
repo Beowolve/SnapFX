@@ -28,6 +28,16 @@ test("onboarding uses the same preview coordinates as the tested README", () => 
   const guide = read("docs/getting-started.md");
   const coordinates = read("../README.md").match(/org\.snapfx:snapfx-core:([\d.]+)/);
   assert.ok(coordinates);
+  for (const project of ["fxml", "editor"]) {
+    const gradle = read("../examples/" + project + "/build.gradle.kts");
+    assert.ok(gradle.includes('orElse("' + coordinates[1] + '")'));
+    const catalog = read("../gradle/libs.versions.toml");
+    for (const key of ["javafx-runtime", "javafx-plugin"]) {
+      const version = catalog.match(new RegExp(key + ' = "([^"]+)"'))[1];
+      assert.ok(gradle.includes('"' + version + '"'));
+    }
+  }
+  assert.ok(read("../examples/editor/pom.xml").includes("<snapfx.version>" + coordinates[1] + "</snapfx.version>"));
   assert.ok(guide.includes(coordinates[0]));
   assert.ok(guide.includes("<version>" + coordinates[1] + "</version>"));
   assert.ok(guide.includes("v" + coordinates[1]));
@@ -46,6 +56,7 @@ test("search ranks the right guide section for tasks, identifiers and typos", ()
   const {matches} = require("../search.cjs");
   const guides = JSON.parse(read(".generated/index.json"));
   for (const [query, expected] of Object.entries({
+    "FXML": "/fxml",
     "save layout": "/persistence#try-two-sessions",
     "restore workspace": "/persistence",
     "reorder tabs": "/docking#reorder-tabs",

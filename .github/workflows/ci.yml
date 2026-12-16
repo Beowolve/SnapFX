@@ -81,6 +81,11 @@ jobs:
       - name: Run unit tests
         run: xvfb-run -a ./gradlew --no-daemon test
 
+      - name: Run standalone project downloads
+        run: |
+          ./gradlew --no-daemon :snapfx-core:publishToMavenLocal
+          xvfb-run -a python3 -B -m scripts.verify_examples
+
       - name: Run critical interaction suites (stability check x3)
         shell: bash
         run: |

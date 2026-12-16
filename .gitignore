@@ -6,6 +6,7 @@ build/
 !**/src/test/**/build/
 .kotlin
 
+examples/*/target/
 ### IntelliJ IDEA ###
 .idea/
 *.iws

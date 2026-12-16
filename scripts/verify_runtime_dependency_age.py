@@ -112,4 +112,5 @@ if __name__ == "__main__":
         versions = tomllib.load(source)["versions"]
     verify_coverage_tools(versions["jacoco"])
     verify_runtime_dependencies("org.openjfx", "javafx-controls", versions["javafx-runtime"])
+    verify_runtime_dependencies("org.openjfx", "javafx-fxml", versions["javafx-runtime"])
     verify_runtime_dependencies("com.google.code.gson", "gson", versions["gson"])

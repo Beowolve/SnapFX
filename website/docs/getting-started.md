@@ -14,6 +14,18 @@ cd SnapFX
 
 You should see `BUILD SUCCESSFUL`. The wrapper installs the library, POM and Gradle metadata under your local Maven repository. Keep the tag checkout for the [runnable tutorials](/tutorial-first-layout). For the next steps switch to **your own project**.
 
+## Start with a complete project
+
+After installing the preview locally, extract one ZIP into a new directory. Set `JAVA_HOME` to JDK 21. Run the command from the directory containing the build file.
+
+| Project | Windows | macOS and Linux |
+| --- | --- | --- |
+| [Gradle editor](/downloads/gradle.zip) | `.\gradlew.bat run` | `./gradlew run` |
+| [Maven editor](/downloads/maven.zip) | `mvn compile javafx:run` | `mvn compile javafx:run` |
+| [FXML counter](/downloads/fxml.zip) | `.\gradlew.bat run` | `./gradlew run` |
+
+Both editors put Console below Editor. Drag its header to the right edge to check docking. The Gradle projects include the wrapper. The Maven project needs Maven 3.9. The [FXML guide](/fxml) walks through controller injection and restoration.
+
 ## Gradle Kotlin DSL
 
 Use this in `build.gradle.kts`. The OpenJFX plugin selects native libraries for your platform. Limit local resolution to the SnapFX group so that unrelated local artifacts cannot shadow Central.

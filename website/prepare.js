@@ -6,12 +6,15 @@ const recordings = require("./recordings.json");
 const out = path.join(__dirname, ".generated");
 const source = path.resolve(__dirname, "../snapfx-core/src/test/java/org/snapfx/documentation/examples");
 fs.mkdirSync(path.join(out, "assets/downloads"), {recursive: true});
+require("node:child_process").execFileSync(process.platform === "win32" ? "python" : "python3",
+  ["-B", "scripts/package_examples.py"], {cwd: path.resolve(__dirname, ".."), stdio: "inherit"});
 const samples = {};
 const intro = fs.readFileSync(path.join(__dirname, "docs/intro.md"), "utf8");
 samples.quickStart = intro.match(/```java\r?\n([\s\S]*?)```/)[1].trim();
-for (const name of ["FirstLayout", "Dashboard", "Workspace"]) {
+const fxml = path.resolve(__dirname, "../examples/fxml/src/main/java/example");
+for (const name of ["FirstLayout", "Dashboard", "Workspace", "CounterApp", "CounterController"]) {
   const file = name + ".java";
-  samples[name] = fs.readFileSync(path.join(source, file), "utf8");
+  samples[name] = fs.readFileSync(path.join(name.startsWith("Counter") ? fxml : source, file), "utf8");
   fs.writeFileSync(path.join(out, "assets/downloads", file), samples[name]);
 }
 fs.writeFileSync(path.join(out, "samples.json"), JSON.stringify(samples));

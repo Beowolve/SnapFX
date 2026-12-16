@@ -20,7 +20,7 @@ From the current checkout run `./gradlew :snapfx-core:runDocsExample -Pexample=W
 
 <Example name="Workspace"/>
 
-## Design the factory
+## Register panels with setNodeFactory
 
 <Flow story="persistence"/>
 

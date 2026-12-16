@@ -13,6 +13,11 @@ test("archives keep guide, API, source and download references together", () => 
   assert.ok(page.includes("/downloads/1.2.0/Demo.java"));
 });
 
+test("archived guides link to the matching starter ZIP", () => {
+  assert.equal(freezeGuide("[ZIP](/downloads/gradle.zip)", "1.2.0", {}),
+    "[ZIP](/downloads/1.2.0/gradle.zip)");
+});
+
 test("rejects unsafe archive names before writing", () => {
   assert.throws(() => archive(".", "../invalid", "."), /numeric release version/);
 });

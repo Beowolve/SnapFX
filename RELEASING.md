@@ -162,6 +162,8 @@ cat artifact.zip.sha256
 
 ## Documentation release gate
 
+Use Python 3.11+, JDK 21 and Maven 3.9 on PATH. Run `./gradlew :snapfx-core:publishToMavenLocal` and `python -B -m scripts.verify_examples` at the repository root with a display. The check extracts the public ZIPs into fresh directories and overrides the preview version with the candidate from its generated POM. Maven downloads pass through a temporary loopback mirror that checks publication dates. The website build also uses Python to package the downloads.
+
 Documentation is a release criterion for 1.0.0. Review the published candidate before creating the stable tag. Record the results in the release checklist or candidate issue. A green build alone does not establish that the walkthroughs match the product.
 
 1. Run `./gradlew test :snapfx-core:javadoc` on JDK 21. This runs the applications, verifies restore across sessions, compiles the consumer module and compiles short Java snippets against the demo dependencies.

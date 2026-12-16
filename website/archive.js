@@ -6,7 +6,8 @@ const {execFileSync} = require("node:child_process");
 function freezeGuide(markdown, version, samples) {
   return markdown
     .replace(/https:\/\/snapfx\.org\/api\//g, "https://snapfx.org/api-versions/" + version + "/")
-    .replace(/\]\(\/(?!img\/|main-demo\.png)/g, "](/" + version + "/")
+    .replace(/\]\(\/(?!img\/|downloads\/|main-demo\.png)/g, "](/" + version + "/")
+    .replace(/\]\(\/downloads\//g, "](/downloads/" + version + "/")
     .replace(/^import Example from .*$/gm, "")
     .replace(/<Example name="(\w+)"\s*\/>/g, (_, name) => {
       if (!samples[name]) throw new Error("Unknown sample " + name);
