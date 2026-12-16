@@ -22,6 +22,12 @@ repositories {
     mavenCentral()
 }
 
+providers.gradleProperty("releaseTag").orNull?.let { tag ->
+    check(tag == "v${project.version}") {
+        "Release tag $tag does not match Gradle version ${project.version}. Check annotated tags and Git history."
+    }
+}
+
 allprojects {
     group = rootProject.group
     version = rootProject.version

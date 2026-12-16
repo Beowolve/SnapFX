@@ -23,6 +23,7 @@ permissions:
 
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  ORG_GRADLE_PROJECT_releaseTag: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build-release-assets:

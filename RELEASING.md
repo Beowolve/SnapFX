@@ -5,7 +5,7 @@ This guide describes the maintainer release flow for SnapFX.
 ## Versioning Model
 
 - Versioning is Git-driven via `gradle-jgitver` (configured in `build.gradle.kts`).
-- Release tags are the source of truth and must follow `vX.Y.Z`.
+- Use annotated tags for releases and RCs. Lightweight tags can add a distance suffix such as `-0` to the artifact version. The release workflow checks the resolved Gradle version against the requested tag before building.
 - Without matching tags in local history, builds derive from `0.0.0`.
 
 Inspect the resolved version:
@@ -34,6 +34,7 @@ Inspect the resolved version:
 - Ensure working tree is clean.
 - Run full test suite:
   - `./gradlew test`
+  - `python -B scripts/test_release_version.py` (matching and mismatched tags)
 - Verify documentation updates for user-visible changes.
 - Ensure [CHANGELOG.md](CHANGELOG.md) contains an up-to-date `Unreleased` section for the release scope.
 
@@ -42,8 +43,9 @@ Inspect the resolved version:
 Create and push release tag:
 
 ```bash
-git tag vX.Y.Z
-git push origin main --tags
+git tag -a vX.Y.Z -m "Release vX.Y.Z"
+./gradlew version "-PreleaseTag=vX.Y.Z"
+git push --atomic origin main refs/tags/vX.Y.Z
 ```
 
 Milestone helper script:

@@ -30,6 +30,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 - Use the active JavaFX theme's tab sizing, typography, backgrounds and close buttons for docking tabs while retaining docking controls.
 
 ### Build and Tooling
+- Reject release builds when the Gradle version differs from the requested tag.
 - Omit version preparation commits from generated release notes.
 - Authenticate the Gradle release lookup in CI and retry transient dependency metadata failures while retaining release age and checksum checks.
 
