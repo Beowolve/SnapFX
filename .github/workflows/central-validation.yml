@@ -2,6 +2,19 @@ name: Maven Central Validation
 
 on:
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Test an existing deployment or upload a new validation bundle
+        type: choice
+        options: [test-existing, upload-new]
+        required: true
+        default: test-existing
+      deployment_id:
+        description: Existing Central deployment UUID (test-existing only)
+        type: string
+      version:
+        description: Existing snapfx-core version (test-existing only)
+        type: string
 
 permissions:
   contents: read
@@ -17,6 +30,9 @@ jobs:
     timeout-minutes: 45
     env:
       SIGNER: AABF6D2B6C8623DB70368814404AECD454CCDD81
+      DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+      CORE_VERSION: ${{ inputs.version }}
+      OPERATION: ${{ inputs.operation }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -33,15 +49,21 @@ jobs:
           TOKEN_READY: ${{ secrets.MAVEN_CENTRAL_USERNAME != '' && secrets.MAVEN_CENTRAL_PASSWORD != '' }}
           SIGNING_READY: ${{ secrets.SIGNING_KEY != '' && secrets.SIGNING_PASSWORD != '' }}
         run: |
-          if [[ "$TOKEN_READY" != true || "$SIGNING_READY" != true ]]; then
-            echo "::error::Check the four Maven Central repository secrets in RELEASING.md"
-            exit 1
-          fi
+          case "$OPERATION" in
+            test-existing) [[ -n "$DEPLOYMENT_ID" && -n "$CORE_VERSION" ]] ;;
+            upload-new) [[ -z "$DEPLOYMENT_ID" && -z "$CORE_VERSION" && "$SIGNING_READY" == true ]] ;;
+            *) exit 1 ;;
+          esac
+          [[ "$TOKEN_READY" == true ]]
 
-      - name: Verify the build before signing
+      - name: Check tooling and dependency ages
         run: |
           python3 -B -m unittest discover -s scripts/tests
           python3 scripts/verify_runtime_dependency_age.py
+
+      - name: Verify the build before signing
+        if: inputs.operation == 'upload-new'
+        run: |
           xvfb-run -a ./gradlew --no-daemon test :snapfx-core:javadoc
           python3 -B scripts/public_api.py
 
@@ -54,6 +76,7 @@ jobs:
           gpg --homedir "$RUNNER_TEMP/verify" --batch --list-keys "$SIGNER"
 
       - name: Sign into an isolated repository
+        if: inputs.operation == 'upload-new'
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
@@ -62,14 +85,31 @@ jobs:
             :snapfx-core:publishMavenJavaPublicationToMavenLocal
 
       - name: Verify signatures, submit for manual validation and compare downloads
+        if: inputs.operation == 'upload-new'
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           GNUPGHOME: ${{ runner.temp }}/verify
         run: |
-          python3 -I scripts/central_validation.py "$RUNNER_TEMP/signed" "$SIGNER" "$RUNNER_TEMP/downloaded"
+          python3 -I scripts/central_validation.py "$SIGNER" "$RUNNER_TEMP/downloaded" --repository "$RUNNER_TEMP/signed"
+
+      - name: Retrieve and verify the existing deployment without uploading
+        if: inputs.operation == 'test-existing'
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          GNUPGHOME: ${{ runner.temp }}/verify
+        run: |
+          python3 -I scripts/central_validation.py "$SIGNER" "$RUNNER_TEMP/downloaded" \
+            --existing "$DEPLOYMENT_ID" "$CORE_VERSION"
+
+      - name: Launch MainDemo and SimpleExample and run the complete demo suite
+        run: |
+          xvfb-run -a ./gradlew --no-daemon :snapfx-demo:test --rerun-tasks "-PvalidatedCoreJar=$VALIDATED_CORE_JAR"
+          echo "MainDemo and SimpleExample passed with $(basename "$VALIDATED_CORE_JAR")." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run the example ZIPs against the validated files
+        if: inputs.operation == 'upload-new'
         env:
           JAVA_TOOL_OPTIONS: -Dmaven.repo.local=${{ runner.temp }}/downloaded
         run: xvfb-run -a python3 -B -m scripts.verify_examples

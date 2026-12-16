@@ -36,6 +36,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 - Run the editor, dashboard and persistent workspace examples directly from Gradle or download their Java sources.
 
 ### Build and Tooling
+- Launch MainDemo and SimpleExample against the signed Central JAR and retest an existing validation without uploading again.
 - Rehearse Maven Central validation on demand and run the downloadable examples against the validated artifacts before manual review.
 - Check exported signatures and JavaDoc coverage against the public module surface. Exclude internal implementation types from API search.
 - Generate walkthrough videos and screenshots on demand for the gallery and task guides.

@@ -116,9 +116,33 @@ class CentralValidationTest(unittest.TestCase):
             central.validate(self.version, {"core.jar": b"jar"}, self.root)
         self.assertFalse((self.root / "core.jar").exists())
 
+    @patch.object(central, "report")
+    @patch.object(central, "verify_signature")
+    @patch.object(central, "request")
+    def test_existing_deployment_only_checks_status_and_downloads_signed_jar(self, request, verify, report):
+        request.side_effect = [status("VALIDATED"), b"jar", b"asc"]
+        central.fetch_existing(DEPLOYMENT, self.version, self.root, "key")
+        jar = self.path / f"snapfx-core-{self.version}.jar"
+        url = f"deployment/{DEPLOYMENT}/download/{jar.relative_to(self.root).as_posix()}"
+        self.assertEqual([call.args for call in request.call_args_list], [
+            ("POST", "status?id=" + DEPLOYMENT), ("GET", url), ("GET", url + ".asc")])
+        verify.assert_called_once_with(jar, "key")
+        self.assertEqual(jar.read_bytes(), b"jar")
+        self.assertEqual(Path(str(jar) + ".asc").read_bytes(), b"asc")
+
+    @patch.object(central, "request")
+    def test_invalid_existing_coordinates_never_contact_central(self, request):
+        for deployment, version in [(DEPLOYMENT, "../bad"), ("invalid", self.version)]:
+            with self.assertRaises(ValueError):
+                central.fetch_existing(deployment, version, self.root, "key")
+        request.assert_not_called()
+
     def test_workflow_is_manual_and_separates_signing_from_upload(self):
         workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/central-validation.yml").read_text()
-        self.assertIn("on:\n  workflow_dispatch:\n\npermissions:", workflow)
+        self.assertIn("on:\n  workflow_dispatch:\n    inputs:", workflow)
+        self.assertIn("default: test-existing", workflow)
+        self.assertIn("if: inputs.operation == 'upload-new'", workflow)
+        self.assertIn("-PvalidatedCoreJar=$VALIDATED_CORE_JAR", workflow)
         self.assertIn("refs/heads/main", workflow)
         self.assertIn("publishMavenJavaPublicationToMavenLocal", workflow)
         self.assertNotIn("ToSonatypeCentralRepository", workflow)

@@ -1,5 +1,6 @@
 package org.snapfx.demo;
 
+import org.snapfx.BuildInfo;
 import org.snapfx.SnapFX;
 import org.snapfx.DockSplitterStyleMode;
 import javafx.scene.paint.LinearGradient;
@@ -22,11 +23,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -85,6 +88,48 @@ class MainDemoTest {
             // JavaFX is already running.
         }
         Platform.setImplicitExit(false);
+    }
+
+    @Test
+    void testDemoCoreOrigin() throws Exception {
+        String candidate = System.getProperty("validatedCoreJar");
+        if (candidate != null) {
+            Path jar = Path.of(SnapFX.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            assertTrue(Files.isSameFile(Path.of(candidate), jar), "Unexpected SnapFX origin: " + jar);
+            assertEquals("snapfx-core-" + BuildInfo.getVersion() + ".jar", jar.getFileName().toString());
+        }
+        assertEquals(1, Collections.list(SnapFX.class.getClassLoader()
+            .getResources("org/snapfx/SnapFX.class")).size(), "Ambiguous SnapFX classpath");
+    }
+
+    @Test
+    void testMainDemoLaunchesWithDockedPanels() {
+        verifyDemoStage(stage -> new MainDemo().start(stage));
+    }
+
+    @Test
+    void testSimpleExampleLaunchesWithDockedPanels() {
+        verifyDemoStage(stage -> new SimpleExample().start(stage));
+    }
+
+    private void verifyDemoStage(Consumer<Stage> launch) {
+        runOnFxThreadAndWait(() -> {
+            Stage stage = new Stage();
+            try {
+                launch.accept(stage);
+                assertTrue(stage.isShowing());
+                Parent root = stage.getScene().getRoot();
+                root.applyCss();
+                root.layout();
+                long panels = root.lookupAll(".dock-node-view").stream()
+                    .filter(Node::isVisible)
+                    .filter(view -> view.getBoundsInParent().getWidth() > 0 && view.getBoundsInParent().getHeight() > 0)
+                    .count();
+                assertTrue(panels >= 2, "Expected visible docked panels in " + stage.getTitle());
+            } finally {
+                stage.hide();
+            }
+        });
     }
 
     @Test

@@ -30,14 +30,18 @@ def verify_signature(file, fingerprint):
         raise ValueError(f"Unexpected or expired signer for {file.name}")
 
 
+def check_version(version):
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)*", version) or version.endswith("-SNAPSHOT"):
+        raise ValueError("Expected a non-snapshot jgitver version")
+
+
 def build_bundle(repo, fingerprint):
     poms = list((repo / ARTIFACT).glob("*/*.pom"))
     if len(poms) != 1:
         raise ValueError("Expected one isolated snapfx-core publication")
     pom = ElementTree.parse(poms[0])
     version = poms[0].parent.name
-    if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)*", version) or version.endswith("-SNAPSHOT"):
-        raise ValueError("Expected a non-snapshot jgitver version")
+    check_version(version)
     if [pom.findtext("{*}" + key) for key in ("groupId", "artifactId", "version")] != [
             "org.snapfx", "snapfx-core", version]:
         raise ValueError("Unexpected publication coordinates")
@@ -124,6 +128,21 @@ def report(message):
             summary.write(message + "\n\n")
 
 
+def fetch_existing(deployment, version, destination, fingerprint):
+    """Fetch only the signed runtime JAR from an already validated deployment."""
+    deployment = str(UUID(deployment))
+    check_version(version)
+    wait_for_validation(deployment)
+    path = ARTIFACT / version / f"snapfx-core-{version}.jar"
+    jar = destination / path
+    jar.parent.mkdir(parents=True, exist_ok=True)
+    for suffix in ("", ".asc"):
+        content = request("GET", f"deployment/{deployment}/download/{path.as_posix()}{suffix}")
+        Path(str(jar) + suffix).write_bytes(content)
+    verify_signature(jar, fingerprint)
+    report(f"Verified the signed {jar.name} from deployment {deployment}. No upload requested.")
+
+
 def validate(version, entries, destination):
     deployment = upload(version, entries)
     report(f"**org.snapfx:snapfx-core:{version}** — deployment \x60{deployment}\x60. "
@@ -144,8 +163,19 @@ def validate(version, entries, destination):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("repository", type=Path)
     parser.add_argument("fingerprint")
     parser.add_argument("destination", type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--repository", type=Path)
+    source.add_argument("--existing", nargs=2, metavar=("DEPLOYMENT", "VERSION"))
     args = parser.parse_args()
-    validate(*build_bundle(args.repository, args.fingerprint), args.destination)
+    if args.existing:
+        deployment, version = args.existing
+        fetch_existing(deployment, version, args.destination, args.fingerprint)
+    else:
+        version, entries = build_bundle(args.repository, args.fingerprint)
+        validate(version, entries, args.destination)
+    if os.getenv("GITHUB_ENV"):
+        jar = args.destination / ARTIFACT / version / f"snapfx-core-{version}.jar"
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+            env.write(f"VALIDATED_CORE_JAR={jar}\n")

@@ -35,8 +35,16 @@ javafx {
     modules(*javafxModules.toTypedArray())
 }
 
+val validatedCoreJar = providers.gradleProperty("validatedCoreJar")
+
 dependencies {
-    implementation(project(":snapfx-core"))
+    if (validatedCoreJar.isPresent) {
+        val candidate = file(validatedCoreJar.get())
+        check(candidate.isFile) { "Missing validated core JAR: $candidate" }
+        implementation(files(candidate))
+    } else {
+        implementation(project(":snapfx-core"))
+    }
     implementation(libs.gson)
     implementation(libs.atlantafx.base)
 
@@ -156,6 +164,9 @@ val guideSnippets = tasks.register("generateGuideSnippets") {
 sourceSets.test { java.srcDir(guideSnippets) }
 
 tasks.test {
+    if (validatedCoreJar.isPresent) {
+        systemProperty("validatedCoreJar", file(validatedCoreJar.get()).canonicalPath)
+    }
     useJUnitPlatform()
 
     // Keep project/tests on classpath, but load JavaFX as named modules to avoid
