@@ -78,10 +78,14 @@ Mutations are JavaFX-thread-only:
 - `setLocale(...)`
 - `setLocalizationProvider(...)`
 - direct mutation of `localeProperty()` / `localizationProviderProperty()`
+- binding and unbinding through either property, including bidirectional bindings
+- updates to bound sources
 
 Violation behavior:
 
 - fail fast with `IllegalStateException`
+
+JavaFX one-way bindings normally read the source directly and bypass the property setter. SnapFX keeps a separate accepted value and observes the source through a weak listener. A background change leaves the accepted value intact. JavaFX routes the listener exception to the notifying thread's uncaught exception handler. The next valid change can still update the property. Applications own their source properties and must dispatch changes to the JavaFX thread.
 
 ## Explicit Non-Scope
 

@@ -40,8 +40,11 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.Property;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.EventHandler;
@@ -182,6 +185,11 @@ public class SnapFX {
 
     private final class FxThreadObjectProperty<T> extends SimpleObjectProperty<T> {
         private final String propertyName;
+        // A direct JavaFX binding reads the source without going through set().
+        private final SimpleObjectProperty<T> acceptedValue = new SimpleObjectProperty<>();
+        private final ChangeListener<T> sourceListener = this::acceptSourceValue;
+        private final WeakChangeListener<T> weakSourceListener = new WeakChangeListener<>(sourceListener);
+        private ObservableValue<? extends T> source;
 
         private FxThreadObjectProperty(String propertyName, T initialValue) {
             super(initialValue);
@@ -192,6 +200,56 @@ public class SnapFX {
         public void set(T newValue) {
             requireFxThreadMutation(propertyName);
             super.set(newValue);
+        }
+
+        private void acceptSourceValue(ObservableValue<? extends T> observable, T previous, T value) {
+            requireFxThreadMutation(propertyName);
+            if (source == observable) {
+                acceptedValue.set(value);
+            }
+        }
+
+        @Override
+        public void bind(ObservableValue<? extends T> observable) {
+            requireFxThreadMutation(propertyName);
+            Objects.requireNonNull(observable);
+            if (source == observable) {
+                return;
+            }
+            T initial = observable.getValue();
+            unbind();
+            acceptedValue.set(initial);
+            super.bind(acceptedValue);
+            // A change listener may already have unbound or replaced this binding.
+            if (isBound() && source == null) {
+                source = observable;
+                source.addListener(weakSourceListener);
+            }
+        }
+
+        @Override
+        public void unbind() {
+            requireFxThreadMutation(propertyName);
+            if (source != null) {
+                source.removeListener(weakSourceListener);
+                source = null;
+            }
+            if (isBound()) {
+                super.unbind();
+                acceptedValue.set(null);
+            }
+        }
+
+        @Override
+        public void bindBidirectional(Property<T> other) {
+            requireFxThreadMutation(propertyName);
+            super.bindBidirectional(other);
+        }
+
+        @Override
+        public void unbindBidirectional(Property<T> other) {
+            requireFxThreadMutation(propertyName);
+            super.unbindBidirectional(other);
         }
     }
 
@@ -340,7 +398,9 @@ public class SnapFX {
     /**
      * Returns the active SnapFX locale property.
      *
-     * <p>Mutations must happen on the JavaFX Application Thread.</p>
+     * <p>Set, bind, unbind and update bound sources on the JavaFX Application Thread.
+     * A background update from a one-way source leaves the last accepted value
+     * intact. JavaFX reports the listener failure to the thread's exception handler.</p>
      *
      * @return active locale property
      */
@@ -372,7 +432,8 @@ public class SnapFX {
     /**
      * Returns the optional user localization provider property.
      *
-     * <p>Mutations must happen on the JavaFX Application Thread.</p>
+     * <p>Set, bind, unbind and update bound sources on the JavaFX Application Thread.
+     * Background source updates follow the same rules as {@link #localeProperty()}.</p>
      *
      * @return user provider property
      */

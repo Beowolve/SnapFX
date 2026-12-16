@@ -36,7 +36,7 @@ Locale changes are applied immediately to currently open SnapFX UI surfaces (mai
 
 `setLocale(...)`, `setLocalizationProvider(...)`, and direct mutation of their properties must run on the JavaFX Application Thread.
 
-If called from a non-FX thread, SnapFX throws `IllegalStateException`.
+Bind and unbind these properties on the same thread. Direct calls from a background thread throw `IllegalStateException`. Dispatch changes to bound sources with `Platform.runLater(...)`. For a one-way binding, an off-thread update leaves the last accepted value intact and JavaFX reports the listener failure to the notifying thread's uncaught exception handler.
 
 ## Extend Missing Languages with `.properties`
 

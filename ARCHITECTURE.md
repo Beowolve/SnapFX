@@ -539,6 +539,8 @@ Localization internals are split between public extension API and internal resol
 
 Runtime localization is coordinated centrally by `SnapFX` and propagated into layout, drag, serializer, floating, and debug surfaces.
 
+Localization properties check the JavaFX thread before binding or unbinding. One-way bindings expose only the last value accepted on that thread, so a background notification cannot refresh controls or change the value returned by the facade. See [ADR 0006](docs/adr/0006-localization-provider-and-runtime-locale-switching.md).
+
 Fallback chain for `text(key, args...)` resolution:
 
 1. User provider (`setLocalizationProvider(...)`)

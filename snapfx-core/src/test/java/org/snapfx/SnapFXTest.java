@@ -30,6 +30,7 @@ import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.event.Event;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Side;
 import javafx.scene.Node;
@@ -500,6 +501,52 @@ class SnapFXTest {
 
             framework.localeProperty().set(Locale.ENGLISH);
             assertEquals(Locale.ENGLISH, framework.getLocale());
+        });
+    }
+
+    @Test
+    void testLocalizationBindingsRequireFxThread() {
+        var source = new SimpleObjectProperty<>(Locale.GERMAN);
+        var provider = new SimpleObjectProperty<DockLocalizationProvider>();
+        assertThrows(IllegalStateException.class, () -> snapFX.localeProperty().bind(source));
+        assertThrows(IllegalStateException.class, () -> snapFX.localizationProviderProperty().bindBidirectional(provider));
+        runOnFxThreadAndWait(() -> {
+            snapFX.localeProperty().bind(source);
+            snapFX.localizationProviderProperty().bindBidirectional(provider);
+        });
+        assertThrows(IllegalStateException.class, () -> snapFX.localeProperty().unbind());
+        assertThrows(IllegalStateException.class, () -> snapFX.localizationProviderProperty().unbindBidirectional(provider));
+        runOnFxThreadAndWait(() -> {
+            assertEquals(Locale.GERMAN, snapFX.getLocale());
+            source.set(Locale.ENGLISH);
+            assertEquals(Locale.ENGLISH, snapFX.getLocale());
+            snapFX.localeProperty().unbind();
+            snapFX.localizationProviderProperty().unbindBidirectional(provider);
+            source.set(Locale.GERMAN);
+            assertEquals(Locale.ENGLISH, snapFX.getLocale());
+        });
+    }
+
+    @Test
+    void testBoundLocaleRejectsBackgroundUpdatesAndRecovers() {
+        var source = new SimpleObjectProperty<>(Locale.ENGLISH);
+        runOnFxThreadAndWait(() -> snapFX.localeProperty().bind(source));
+        Thread thread = Thread.currentThread();
+        var previous = thread.getUncaughtExceptionHandler();
+        var failure = new AtomicReference<Throwable>();
+        try {
+            // JavaFX reports listener failures to the notifying thread's exception handler.
+            thread.setUncaughtExceptionHandler((ignored, error) -> failure.set(error));
+            source.set(Locale.GERMAN);
+        } finally {
+            thread.setUncaughtExceptionHandler(previous);
+        }
+        runOnFxThreadAndWait(() -> {
+            assertEquals(Locale.ENGLISH, snapFX.getLocale());
+            assertInstanceOf(IllegalStateException.class, failure.get());
+            source.set(Locale.FRENCH);
+            assertEquals(Locale.FRENCH, snapFX.getLocale());
+            snapFX.localeProperty().unbind();
         });
     }
 
