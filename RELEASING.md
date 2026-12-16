@@ -96,7 +96,17 @@ Manual runs build only the selected platform from the tag and cannot create rele
 
 ## Maven Central Publishing (`snapfx-core`)
 
-`snapfx-core` is published from the release workflow on stable tags `>= v1.0.0` (for example `v1.0.0`, not `v0.9.5` and not `v1.0.0-rc.1`).
+### Manual validation without publication
+
+1. In GitHub Actions open **Maven Central Validation**, select **Run workflow** and choose `main` in the upstream repository. No tag is needed. The run uses the jgitver version at the selected commit.
+2. The workflow checks secret presence, runs tests, builds the API docs and signs a private local Maven repository. GnuPG checks the binary, sources, JavaDoc, POM and Gradle metadata against the expected primary fingerprint. Review the pinned fingerprint in the workflow when rotating keys.
+3. This run makes a **real upload** to the [Central Portal](https://central.sonatype.com/publishing). Token authentication and namespace permissions are exercised by the upload. The [Publisher API](https://central.sonatype.org/publish/publish-portal-api/) receives `USER_MANAGED`. The workflow never calls a publish or delete endpoint.
+4. The summary records the deployment ID. After `VALIDATED`, the workflow downloads all five files, compares them with the signed originals and launches the example projects using those downloads. Wait for the example step to finish.
+5. In the Portal, match the deployment ID and select **Drop** for this rehearsal. Never click **Publish** on a validation run. After an interrupted upload, a timeout or a failed example, inspect the Portal before retrying. Keep failed deployments if Sonatype support is investigating.
+
+### Stable tags
+
+The separate release workflow targets stable tags `>= v1.0.0`. It still uses the OSSRH compatibility endpoint. Before the first stable release, complete the handoff to Central Portal and verify manual approval. The Gradle upload alone does not complete publication.
 
 ### Required GitHub Secrets
 
@@ -122,11 +132,7 @@ Manual runs build only the selected platform from the tag and cannot create rele
 ./gradlew :snapfx-core:publishToMavenLocal
 ```
 
-- Optional remote publish check (requires credentials/signing env vars):
-
-```bash
-./gradlew :snapfx-core:publishMavenJavaPublicationToSonatypeCentralRepository
-```
+- Use the manual validation workflow above for remote checks.
 
 ### Release Checklist Additions (Central)
 

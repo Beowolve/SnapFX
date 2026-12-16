@@ -1,0 +1,75 @@
+name: Maven Central Validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-validation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Beowolve/SnapFX'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SIGNER: AABF6D2B6C8623DB70368814404AECD454CCDD81
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Check that the release secrets are configured
+        env:
+          TOKEN_READY: ${{ secrets.MAVEN_CENTRAL_USERNAME != '' && secrets.MAVEN_CENTRAL_PASSWORD != '' }}
+          SIGNING_READY: ${{ secrets.SIGNING_KEY != '' && secrets.SIGNING_PASSWORD != '' }}
+        run: |
+          if [[ "$TOKEN_READY" != true || "$SIGNING_READY" != true ]]; then
+            echo "::error::Check the four Maven Central repository secrets in RELEASING.md"
+            exit 1
+          fi
+
+      - name: Verify the build before signing
+        run: |
+          python3 -B -m unittest discover -s scripts/tests
+          python3 scripts/verify_runtime_dependency_age.py
+          xvfb-run -a ./gradlew --no-daemon test :snapfx-core:javadoc
+          python3 -B scripts/public_api.py
+
+      - name: Fetch the public signing key
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/verify"
+          curl --fail --silent --show-error --retry 3 --max-time 30 \
+            "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x$SIGNER" \
+            | gpg --homedir "$RUNNER_TEMP/verify" --batch --import
+          gpg --homedir "$RUNNER_TEMP/verify" --batch --list-keys "$SIGNER"
+
+      - name: Sign into an isolated repository
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon "-Dmaven.repo.local=$RUNNER_TEMP/signed" \
+            :snapfx-core:publishMavenJavaPublicationToMavenLocal
+
+      - name: Verify signatures, submit for manual validation and compare downloads
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          GNUPGHOME: ${{ runner.temp }}/verify
+        run: |
+          python3 -I scripts/central_validation.py "$RUNNER_TEMP/signed" "$SIGNER" "$RUNNER_TEMP/downloaded"
+
+      - name: Run the example ZIPs against the validated files
+        env:
+          JAVA_TOOL_OPTIONS: -Dmaven.repo.local=${{ runner.temp }}/downloaded
+        run: xvfb-run -a python3 -B -m scripts.verify_examples

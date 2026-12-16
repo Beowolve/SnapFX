@@ -1,0 +1,109 @@
+from io import BytesIO
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from scripts import central_validation as central
+
+DEPLOYMENT = "28570f16-da32-4c14-bd2e-c1acc0782365"
+
+
+def status(state):
+    return json.dumps({"deploymentId": DEPLOYMENT, "deploymentState": state}).encode()
+
+
+class CentralValidationTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.version = "0.11.1-3-main"
+        self.path = self.root / central.ARTIFACT / self.version
+        self.path.mkdir(parents=True)
+        for suffix in central.SUFFIXES:
+            file = self.path / ("snapfx-core-" + self.version + suffix)
+            file.write_bytes(b"fixture")
+            Path(str(file) + ".asc").write_bytes(b"signature")
+        self.pom = next(self.path.glob("*.pom"))
+        self.pom.write_text("<project><groupId>org.snapfx</groupId><artifactId>snapfx-core</artifactId>"
+                            f"<version>{self.version}</version></project>")
+
+    @patch.dict(central.os.environ, {"MAVEN_CENTRAL_USERNAME": "test", "MAVEN_CENTRAL_PASSWORD": "token"})
+    @patch.object(central, "HTTPSConnection")
+    def test_authentication_and_errors_do_not_leak_the_token(self, connection):
+        client = connection.return_value
+        response = client.getresponse.return_value
+        response.status = 401
+        with self.assertRaisesRegex(RuntimeError, "HTTP 401") as failure:
+            central.request("POST", "upload")
+        connection.assert_called_once_with("central.sonatype.com", timeout=90)
+        auth = client.request.call_args.args[3]["Authorization"]
+        self.assertEqual("Bearer dGVzdDp0b2tlbg==", auth)
+        self.assertNotIn(auth, str(failure.exception))
+        client.close.assert_called_once()
+
+    @patch.object(central, "verify_signature")
+    def test_exact_signed_files_only(self, verify):
+        (self.path / "private.txt").write_bytes(b"excluded")
+        version, entries = central.build_bundle(self.root, "fingerprint")
+        self.assertEqual(self.version, version)
+        self.assertEqual(5, verify.call_count)
+        self.assertEqual(30, len(entries))
+        self.assertFalse(any("private" in key for key in entries))
+        self.assertTrue(all(name.startswith("org/snapfx/snapfx-core/") for name in entries))
+        self.pom.write_text("<project/>")
+        with self.assertRaises(ValueError):
+            central.build_bundle(self.root, "fingerprint")
+
+    @patch.object(central.subprocess, "run")
+    def test_wrong_or_expired_key_is_rejected(self, run):
+        for output in ("[GNUPG:] VALIDSIG another", "[GNUPG:] EXPKEYSIG key\n[GNUPG:] VALIDSIG key"):
+            run.return_value.stdout = output
+            with self.assertRaises(ValueError):
+                central.verify_signature(self.pom, "key")
+
+    @patch.object(central.time, "sleep")
+    @patch.object(central, "report")
+    @patch.object(central, "request")
+    def test_upload_once_and_only_read_downloads_after_validation(self, request, report, sleep):
+        request.side_effect = [DEPLOYMENT.encode(), status("PENDING"), status("VALIDATING"),
+                               status("VALIDATED"), b"jar"]
+        central.validate(self.version, {"core.jar": b"jar"}, self.root)
+        calls = [call.args for call in request.call_args_list]
+        self.assertEqual("POST", calls[0][0])
+        self.assertTrue(calls[0][1].startswith("upload?publishingType=USER_MANAGED&"))
+        self.assertIn(b'name="bundle"', calls[0][2])
+        with ZipFile(BytesIO(calls[0][2])) as bundle:
+            self.assertEqual(b"jar", bundle.read("core.jar"))
+        self.assertEqual(calls[1:4], [("POST", "status?id=" + DEPLOYMENT)] * 3)
+        self.assertEqual(calls[4:], [("GET", "deployment/" + DEPLOYMENT + "/download/core.jar")])
+        self.assertEqual(b"jar", (self.root / "core.jar").read_bytes())
+
+    @patch.object(central, "request")
+    def test_fail_closed_on_unexpected_states_and_timeout(self, request):
+        for state in ("FAILED", "PUBLISHING", "PUBLISHED", "unknown"):
+            request.return_value = status(state)
+            with self.assertRaises(RuntimeError):
+                central.wait_for_validation(DEPLOYMENT)
+        request.return_value = status("VALIDATING")
+        with self.assertRaises(TimeoutError):
+            central.wait_for_validation(DEPLOYMENT, attempts=1)
+
+    @patch.object(central, "report")
+    @patch.object(central, "request")
+    def test_download_mismatch_fails_before_install(self, request, report):
+        request.side_effect = [DEPLOYMENT.encode(), status("VALIDATED"), b"different"]
+        with self.assertRaises(ValueError):
+            central.validate(self.version, {"core.jar": b"jar"}, self.root)
+        self.assertFalse((self.root / "core.jar").exists())
+
+    def test_workflow_is_manual_and_separates_signing_from_upload(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/central-validation.yml").read_text()
+        self.assertIn("on:\n  workflow_dispatch:\n\npermissions:", workflow)
+        self.assertIn("refs/heads/main", workflow)
+        self.assertIn("publishMavenJavaPublicationToMavenLocal", workflow)
+        self.assertNotIn("ToSonatypeCentralRepository", workflow)
+        self.assertNotIn("contents: write", workflow)
