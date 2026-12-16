@@ -15,6 +15,8 @@ A high-performance, lightweight JavaFX docking framework that behaves like nativ
 * [x] Production-ready architecture
 * [x] Cross-window drag & dock
 
+**[▶ Watch the 36-second SnapFX showcase with music](https://snapfx.org/gallery#showcase)** · [Download the Full HD video](https://raw.githubusercontent.com/Beowolve/SnapFX/main/docs/images/snapfx-showcase.mp4)
+
 ![MainDemo App Screenshot](docs/images/main-demo.png)
 *MainDemo application showing docking and tabbing.*
 

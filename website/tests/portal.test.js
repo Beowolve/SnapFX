@@ -5,6 +5,16 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
+test("the showcase ships both MP4 editions and a widescreen poster", () => {
+  for (const file of ["static/img/snapfx-showcase.mp4", "../docs/images/snapfx-showcase.mp4"]) {
+    const video = fs.readFileSync(path.join(root, file));
+    assert.equal(video.toString("ascii", 4, 8), "ftyp", file);
+    assert.ok(video.indexOf("moov") > 0 && video.indexOf("moov") < video.indexOf("mdat"), file);
+  }
+  const poster = fs.readFileSync(path.join(root, "static/img/snapfx-showcase.png"));
+  assert.equal(poster.readUInt32BE(16) * 9, poster.readUInt32BE(20) * 16);
+});
+
 test("each walkthrough has a guide, a WebM and matching widescreen stills", () => {
   const recordings = require("../recordings.json");
   const docs = fs.readdirSync(path.join(root, "docs")).filter(file => file.endsWith(".md"))
