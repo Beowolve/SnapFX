@@ -110,6 +110,11 @@ public class DockNode implements DockElement {
         this.layoutId = layoutId;
     }
 
+    /**
+     * Returns the title used in tabs and headers.
+     *
+     * @return the current title
+     */
     public String getTitle() {
         return title.get();
     }
@@ -123,10 +128,20 @@ public class DockNode implements DockElement {
         return title;
     }
 
+    /**
+     * Updates the title without changing the persistent type key.
+     *
+     * @param title new display title
+     */
     public void setTitle(String title) {
         this.title.set(title);
     }
 
+    /**
+     * Returns the JavaFX content owned by this panel.
+     *
+     * @return the current content node
+     */
     public Node getContent() {
         return content.get();
     }
@@ -140,10 +155,20 @@ public class DockNode implements DockElement {
         return content;
     }
 
+    /**
+     * Replaces the view. Release any application-owned subscriptions on the old view separately.
+     *
+     * @param content new content, which must not belong to another scene graph
+     */
     public void setContent(Node content) {
         this.content.set(content);
     }
 
+    /**
+     * Returns the optional panel icon.
+     *
+     * @return the current image, or {@code null} if unset
+     */
     public Image getIcon() {
         return icon.get();
     }
@@ -157,6 +182,11 @@ public class DockNode implements DockElement {
         return icon;
     }
 
+    /**
+     * Changes the panel icon.
+     *
+     * @param icon the image to display, or {@code null} to clear the icon
+     */
     public void setIcon(Image icon) {
         this.icon.set(icon);
     }
@@ -192,6 +222,11 @@ public class DockNode implements DockElement {
         this.floatable.set(floatable);
     }
 
+    /**
+     * Returns whether close controls are available for this panel.
+     *
+     * @return {@code true} by default
+     */
     public boolean isCloseable() {
         return closeable.get();
     }
@@ -205,6 +240,11 @@ public class DockNode implements DockElement {
         return closeable;
     }
 
+    /**
+     * Controls interactive closing. Use a close-request callback to decide whether to discard edits.
+     *
+     * @param closeable whether to offer closing in the UI
+     */
     public void setCloseable(boolean closeable) {
         this.closeable.set(closeable);
     }

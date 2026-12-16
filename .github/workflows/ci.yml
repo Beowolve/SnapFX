@@ -79,7 +79,9 @@ jobs:
         run: git fetch --force --tags
 
       - name: Run unit tests
-        run: xvfb-run -a ./gradlew --no-daemon test
+        run: |
+          xvfb-run -a ./gradlew --no-daemon test :snapfx-core:javadoc
+          python3 -B scripts/public_api.py
 
       - name: Run standalone project downloads
         run: |

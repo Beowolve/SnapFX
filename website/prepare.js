@@ -4,6 +4,13 @@ const path = require("node:path");
 const {stories} = require("./src/components/flow-model");
 const recordings = require("./recordings.json");
 const out = path.join(__dirname, ".generated");
+const javaDoc = path.resolve(__dirname, "../snapfx-core/build/docs/javadoc");
+const generatedApi = path.join(out, "assets/api");
+// Never carry removed declarations forward from a previous build.
+fs.rmSync(generatedApi, {recursive: true, force: true});
+if (fs.existsSync(path.join(javaDoc, "index.html"))) {
+  fs.cpSync(javaDoc, generatedApi, {recursive: true});
+}
 const source = path.resolve(__dirname, "../snapfx-core/src/test/java/org/snapfx/documentation/examples");
 fs.mkdirSync(path.join(out, "assets/downloads"), {recursive: true});
 require("node:child_process").execFileSync(process.platform === "win32" ? "python" : "python3",

@@ -1,0 +1,685 @@
+module org.snapfx {
+  requires transitive javafx.base;
+  requires transitive javafx.controls;
+  requires transitive javafx.graphics;
+  exports org.snapfx;
+  exports org.snapfx.close;
+  exports org.snapfx.debug;
+  exports org.snapfx.dnd;
+  exports org.snapfx.floating;
+  exports org.snapfx.localization;
+  exports org.snapfx.model;
+  exports org.snapfx.persistence;
+  exports org.snapfx.shortcuts;
+  exports org.snapfx.sidebar;
+  exports org.snapfx.view;
+}
+
+public final class org.snapfx.BuildInfo {
+  public static java.lang.String getVersion();
+}
+
+public final class org.snapfx.DockSplitterStyleMode extends java.lang.Enum<org.snapfx.DockSplitterStyleMode> {
+  public static final org.snapfx.DockSplitterStyleMode NATIVE;
+  public static final org.snapfx.DockSplitterStyleMode DOCK_ONLY;
+  public static final org.snapfx.DockSplitterStyleMode SCENE_WIDE;
+  public static org.snapfx.DockSplitterStyleMode[] values();
+  public static org.snapfx.DockSplitterStyleMode valueOf(java.lang.String);
+}
+
+public final class org.snapfx.DockUserAgentThemeMode extends java.lang.Enum<org.snapfx.DockUserAgentThemeMode> {
+  public static final org.snapfx.DockUserAgentThemeMode AUTO;
+  public static final org.snapfx.DockUserAgentThemeMode MODENA;
+  public static final org.snapfx.DockUserAgentThemeMode ATLANTAFX_COMPAT;
+  public static org.snapfx.DockUserAgentThemeMode[] values();
+  public static org.snapfx.DockUserAgentThemeMode valueOf(java.lang.String);
+}
+
+public class org.snapfx.SnapFX {
+  public org.snapfx.SnapFX();
+  public void initialize(javafx.stage.Stage);
+  public static java.lang.String getDefaultThemeName();
+  public static java.lang.String getDefaultThemeStylesheetResourcePath();
+  public static java.util.Map<java.lang.String, java.lang.String> getAvailableThemeStylesheets();
+  public static java.util.List<java.lang.String> getAvailableThemeNames();
+  public static java.util.Locale getDefaultLocale();
+  public static java.util.List<java.util.Locale> getAvailableLocales();
+  public javafx.beans.property.ObjectProperty<java.util.Locale> localeProperty();
+  public java.util.Locale getLocale();
+  public void setLocale(java.util.Locale);
+  public javafx.beans.property.ObjectProperty<org.snapfx.localization.DockLocalizationProvider> localizationProviderProperty();
+  public org.snapfx.localization.DockLocalizationProvider getLocalizationProvider();
+  public void setLocalizationProvider(org.snapfx.localization.DockLocalizationProvider);
+  public java.lang.String getThemeStylesheetResourcePath();
+  public void setThemeStylesheet(java.lang.String);
+  public org.snapfx.DockSplitterStyleMode getSplitterStyleMode();
+  public void setSplitterStyleMode(org.snapfx.DockSplitterStyleMode);
+  public org.snapfx.DockUserAgentThemeMode getUserAgentThemeMode();
+  public void setUserAgentThemeMode(org.snapfx.DockUserAgentThemeMode);
+  public void refreshUserAgentThemeIntegration();
+  public org.snapfx.model.DockNode dock(javafx.scene.Node, java.lang.String);
+  public org.snapfx.model.DockNode dock(javafx.scene.Node, java.lang.String, org.snapfx.model.DockElement, org.snapfx.model.DockPosition);
+  public void dock(org.snapfx.model.DockNode, org.snapfx.model.DockElement, org.snapfx.model.DockPosition);
+  public void undock(org.snapfx.model.DockNode);
+  public javafx.scene.Parent buildLayout();
+  public void resetShortcutsToDefaults();
+  public void setShortcut(org.snapfx.shortcuts.DockShortcutAction, javafx.scene.input.KeyCombination);
+  public void clearShortcut(org.snapfx.shortcuts.DockShortcutAction);
+  public javafx.scene.input.KeyCombination getShortcut(org.snapfx.shortcuts.DockShortcutAction);
+  public java.util.Map<org.snapfx.shortcuts.DockShortcutAction, javafx.scene.input.KeyCombination> getShortcuts();
+  public void setLocked(boolean);
+  public boolean isLocked();
+  public void setNodeFactory(org.snapfx.persistence.DockNodeFactory);
+  public java.lang.String saveLayout();
+  public void loadLayout(java.lang.String) throws org.snapfx.persistence.DockLayoutLoadException;
+  public void hide(org.snapfx.model.DockNode);
+  public void remove(org.snapfx.model.DockNode);
+  public void close(org.snapfx.model.DockNode);
+  public void restore(org.snapfx.model.DockNode);
+  public void pinToSideBar(org.snapfx.model.DockNode, javafx.geometry.Side);
+  public void restoreFromSideBar(org.snapfx.model.DockNode);
+  public void pinOpenSideBar(javafx.geometry.Side);
+  public void collapsePinnedSideBar(javafx.geometry.Side);
+  public boolean isSideBarPinnedOpen(javafx.geometry.Side);
+  public boolean isCollapsePinnedSideBarOnActiveIconClick();
+  public void setCollapsePinnedSideBarOnActiveIconClick(boolean);
+  public void setSideBarMode(org.snapfx.sidebar.DockSideBarMode);
+  public org.snapfx.sidebar.DockSideBarMode getSideBarMode();
+  public double getSideBarPanelWidth(javafx.geometry.Side);
+  public void setSideBarPanelWidth(javafx.geometry.Side, double);
+  public javafx.collections.ObservableList<org.snapfx.model.DockNode> getSideBarNodes(javafx.geometry.Side);
+  public boolean isPinnedToSideBar(org.snapfx.model.DockNode);
+  public javafx.geometry.Side getPinnedSide(org.snapfx.model.DockNode);
+  public org.snapfx.floating.DockFloatingWindow floatNode(org.snapfx.model.DockNode);
+  public org.snapfx.floating.DockFloatingWindow floatNode(org.snapfx.model.DockNode, java.lang.Double, java.lang.Double);
+  public void attachFloatingWindow(org.snapfx.floating.DockFloatingWindow);
+  public javafx.collections.ObservableList<org.snapfx.floating.DockFloatingWindow> getFloatingWindows();
+  public void closeFloatingWindows(boolean);
+  public javafx.collections.ObservableList<org.snapfx.model.DockNode> getHiddenNodes();
+  public org.snapfx.model.DockGraph getDockGraph();
+  public org.snapfx.debug.DockGraphDebugView createGraphDebugView();
+  public org.snapfx.debug.DockDebugOverlay createDebugOverlay();
+  public void setDropVisualizationMode(org.snapfx.dnd.DockDropVisualizationMode);
+  public org.snapfx.dnd.DockDropVisualizationMode getDropVisualizationMode();
+  public void setCloseButtonMode(org.snapfx.view.DockCloseButtonMode);
+  public org.snapfx.view.DockCloseButtonMode getCloseButtonMode();
+  public void setTitleBarMode(org.snapfx.view.DockTitleBarMode);
+  public org.snapfx.view.DockTitleBarMode getTitleBarMode();
+  public javafx.stage.Stage getPrimaryStage();
+  public void setDefaultCloseBehavior(org.snapfx.close.DockCloseBehavior);
+  public org.snapfx.close.DockCloseBehavior getDefaultCloseBehavior();
+  public void setOnCloseRequest(java.util.function.Function<org.snapfx.close.DockCloseRequest, org.snapfx.close.DockCloseDecision>);
+  public void setOnCloseHandled(java.util.function.Consumer<org.snapfx.close.DockCloseResult>);
+  public void setFloatingPinButtonMode(org.snapfx.floating.DockFloatingPinButtonMode);
+  public org.snapfx.floating.DockFloatingPinButtonMode getFloatingPinButtonMode();
+  public void setDefaultFloatingAlwaysOnTop(boolean);
+  public boolean isDefaultFloatingAlwaysOnTop();
+  public void setAllowFloatingPinToggle(boolean);
+  public boolean isAllowFloatingPinToggle();
+  public void setFloatingPinLockedBehavior(org.snapfx.floating.DockFloatingPinLockedBehavior);
+  public org.snapfx.floating.DockFloatingPinLockedBehavior getFloatingPinLockedBehavior();
+  public void setFloatingWindowSnappingEnabled(boolean);
+  public boolean isFloatingWindowSnappingEnabled();
+  public void setFloatingWindowSnapDistance(double);
+  public double getFloatingWindowSnapDistance();
+  public void setFloatingWindowSnapTargets(java.util.Set<org.snapfx.floating.DockFloatingSnapTarget>);
+  public java.util.Set<org.snapfx.floating.DockFloatingSnapTarget> getFloatingWindowSnapTargets();
+  public void setOnFloatingPinChanged(java.util.function.Consumer<org.snapfx.floating.DockFloatingPinChangeEvent>);
+  public void setFloatingWindowAlwaysOnTop(org.snapfx.floating.DockFloatingWindow, boolean);
+  public int getDockNodeCount(java.lang.String);
+  public boolean setRootSplitRatios(double...);
+  public boolean setSplitRatios(org.snapfx.model.DockSplitPane, double...);
+}
+
+public final class org.snapfx.close.DockCloseBehavior extends java.lang.Enum<org.snapfx.close.DockCloseBehavior> {
+  public static final org.snapfx.close.DockCloseBehavior HIDE;
+  public static final org.snapfx.close.DockCloseBehavior REMOVE;
+  public static org.snapfx.close.DockCloseBehavior[] values();
+  public static org.snapfx.close.DockCloseBehavior valueOf(java.lang.String);
+}
+
+public final class org.snapfx.close.DockCloseDecision extends java.lang.Enum<org.snapfx.close.DockCloseDecision> {
+  public static final org.snapfx.close.DockCloseDecision DEFAULT;
+  public static final org.snapfx.close.DockCloseDecision CANCEL;
+  public static final org.snapfx.close.DockCloseDecision HIDE;
+  public static final org.snapfx.close.DockCloseDecision REMOVE;
+  public static org.snapfx.close.DockCloseDecision[] values();
+  public static org.snapfx.close.DockCloseDecision valueOf(java.lang.String);
+}
+
+public final class org.snapfx.close.DockCloseRequest extends java.lang.Record {
+  public org.snapfx.close.DockCloseRequest(org.snapfx.close.DockCloseSource, java.util.List<org.snapfx.model.DockNode>, org.snapfx.floating.DockFloatingWindow, org.snapfx.close.DockCloseBehavior);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public org.snapfx.close.DockCloseSource source();
+  public java.util.List<org.snapfx.model.DockNode> nodes();
+  public org.snapfx.floating.DockFloatingWindow floatingWindow();
+  public org.snapfx.close.DockCloseBehavior defaultBehavior();
+}
+
+public final class org.snapfx.close.DockCloseResult extends java.lang.Record {
+  public org.snapfx.close.DockCloseResult(org.snapfx.close.DockCloseRequest, org.snapfx.close.DockCloseBehavior, boolean);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public org.snapfx.close.DockCloseRequest request();
+  public org.snapfx.close.DockCloseBehavior appliedBehavior();
+  public boolean canceled();
+}
+
+public final class org.snapfx.close.DockCloseSource extends java.lang.Enum<org.snapfx.close.DockCloseSource> {
+  public static final org.snapfx.close.DockCloseSource TAB;
+  public static final org.snapfx.close.DockCloseSource TITLE_BAR;
+  public static final org.snapfx.close.DockCloseSource FLOATING_WINDOW;
+  public static org.snapfx.close.DockCloseSource[] values();
+  public static org.snapfx.close.DockCloseSource valueOf(java.lang.String);
+}
+
+public class org.snapfx.debug.DockDebugOverlay extends javafx.scene.layout.StackPane {
+  public org.snapfx.debug.DockDebugOverlay(org.snapfx.model.DockGraph, org.snapfx.dnd.DockDragService);
+  public void setLocale(java.util.Locale);
+  public void setLocalizationProvider(org.snapfx.localization.DockLocalizationProvider);
+}
+
+public class org.snapfx.debug.DockGraphDebugView extends javafx.scene.layout.BorderPane {
+  public org.snapfx.debug.DockGraphDebugView(org.snapfx.model.DockGraph, org.snapfx.dnd.DockDragService);
+  public void setLocale(java.util.Locale);
+  public void setLocalizationProvider(org.snapfx.localization.DockLocalizationProvider);
+  public void rebuildTree();
+  public void setAutoExportOnDrop(boolean);
+  public void expandAll();
+}
+
+public class org.snapfx.dnd.DockDragData {
+  public org.snapfx.dnd.DockDragData(org.snapfx.model.DockNode);
+  public org.snapfx.model.DockNode getDraggedNode();
+  public org.snapfx.model.DockElement getDropTarget();
+  public void setDropTarget(org.snapfx.model.DockElement);
+  public org.snapfx.model.DockPosition getDropPosition();
+  public void setDropPosition(org.snapfx.model.DockPosition);
+  public java.lang.Integer getDropTabIndex();
+  public void setDropTabIndex(java.lang.Integer);
+  public double getMouseX();
+  public void setMouseX(double);
+  public double getMouseY();
+  public void setMouseY(double);
+}
+
+public class org.snapfx.dnd.DockDragService {
+  public org.snapfx.dnd.DockDragService(org.snapfx.model.DockGraph);
+  public void initialize(javafx.stage.Stage);
+  public void initialize(javafx.stage.Stage, javafx.scene.layout.Pane);
+  public void startDrag(org.snapfx.model.DockNode, javafx.scene.input.MouseEvent);
+  public void updateDrag(javafx.scene.input.MouseEvent);
+  public void endDrag(javafx.scene.input.MouseEvent);
+  public void cancelDrag();
+  public boolean isDragging();
+  public org.snapfx.dnd.DockDragData getCurrentDrag();
+  public void setLayoutEngine(org.snapfx.view.DockLayoutEngine);
+  public void setTextResolver(java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
+  public void setOnFloatDetachRequest(java.util.function.Consumer<org.snapfx.dnd.DockDragService$FloatDetachRequest>);
+  public void setOnDropRequest(java.util.function.Consumer<org.snapfx.dnd.DockDragService$DropRequest>);
+  public void setOnDragHover(java.util.function.Consumer<org.snapfx.dnd.DockDragService$DragHoverEvent>);
+  public void setOnDragFinished(java.lang.Runnable);
+  public void setSuppressMainDropAtScreenPoint(java.util.function.BiPredicate<java.lang.Double, java.lang.Double>);
+  public javafx.beans.property.ReadOnlyObjectProperty<org.snapfx.dnd.DockDragData> currentDragProperty();
+  public org.snapfx.dnd.DockDropVisualizationMode getDropVisualizationMode();
+  public void setDropVisualizationMode(org.snapfx.dnd.DockDropVisualizationMode);
+}
+
+public final class org.snapfx.dnd.DockDragService$DragHoverEvent extends java.lang.Record {
+  public org.snapfx.dnd.DockDragService$DragHoverEvent(org.snapfx.model.DockNode, double, double);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public org.snapfx.model.DockNode draggedNode();
+  public double screenX();
+  public double screenY();
+}
+
+public final class org.snapfx.dnd.DockDragService$DropRequest extends java.lang.Record {
+  public org.snapfx.dnd.DockDragService$DropRequest(org.snapfx.model.DockNode, org.snapfx.model.DockElement, org.snapfx.model.DockPosition, java.lang.Integer);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public org.snapfx.model.DockNode draggedNode();
+  public org.snapfx.model.DockElement target();
+  public org.snapfx.model.DockPosition position();
+  public java.lang.Integer tabIndex();
+}
+
+public final class org.snapfx.dnd.DockDragService$FloatDetachRequest extends java.lang.Record {
+  public org.snapfx.dnd.DockDragService$FloatDetachRequest(org.snapfx.model.DockNode, double, double);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public org.snapfx.model.DockNode draggedNode();
+  public double screenX();
+  public double screenY();
+}
+
+public final class org.snapfx.dnd.DockDropVisualizationMode extends java.lang.Enum<org.snapfx.dnd.DockDropVisualizationMode> {
+  public static final org.snapfx.dnd.DockDropVisualizationMode OFF;
+  public static final org.snapfx.dnd.DockDropVisualizationMode DEFAULT;
+  public static final org.snapfx.dnd.DockDropVisualizationMode ALL_ZONES;
+  public static final org.snapfx.dnd.DockDropVisualizationMode SUBTREE;
+  public static final org.snapfx.dnd.DockDropVisualizationMode ACTIVE_ONLY;
+  public static org.snapfx.dnd.DockDropVisualizationMode[] values();
+  public static org.snapfx.dnd.DockDropVisualizationMode valueOf(java.lang.String);
+}
+
+public final class org.snapfx.floating.DockFloatingPinButtonMode extends java.lang.Enum<org.snapfx.floating.DockFloatingPinButtonMode> {
+  public static final org.snapfx.floating.DockFloatingPinButtonMode ALWAYS;
+  public static final org.snapfx.floating.DockFloatingPinButtonMode NEVER;
+  public static final org.snapfx.floating.DockFloatingPinButtonMode AUTO;
+  public static org.snapfx.floating.DockFloatingPinButtonMode[] values();
+  public static org.snapfx.floating.DockFloatingPinButtonMode valueOf(java.lang.String);
+}
+
+public final class org.snapfx.floating.DockFloatingPinChangeEvent extends java.lang.Record {
+  public org.snapfx.floating.DockFloatingPinChangeEvent(org.snapfx.floating.DockFloatingWindow, boolean, org.snapfx.floating.DockFloatingPinSource);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public org.snapfx.floating.DockFloatingWindow window();
+  public boolean alwaysOnTop();
+  public org.snapfx.floating.DockFloatingPinSource source();
+}
+
+public final class org.snapfx.floating.DockFloatingPinLockedBehavior extends java.lang.Enum<org.snapfx.floating.DockFloatingPinLockedBehavior> {
+  public static final org.snapfx.floating.DockFloatingPinLockedBehavior ALLOW;
+  public static final org.snapfx.floating.DockFloatingPinLockedBehavior HIDE_BUTTON;
+  public static org.snapfx.floating.DockFloatingPinLockedBehavior[] values();
+  public static org.snapfx.floating.DockFloatingPinLockedBehavior valueOf(java.lang.String);
+}
+
+public final class org.snapfx.floating.DockFloatingPinSource extends java.lang.Enum<org.snapfx.floating.DockFloatingPinSource> {
+  public static final org.snapfx.floating.DockFloatingPinSource USER;
+  public static final org.snapfx.floating.DockFloatingPinSource API;
+  public static final org.snapfx.floating.DockFloatingPinSource LAYOUT_LOAD;
+  public static final org.snapfx.floating.DockFloatingPinSource WINDOW_CREATE_DEFAULT;
+  public static org.snapfx.floating.DockFloatingPinSource[] values();
+  public static org.snapfx.floating.DockFloatingPinSource valueOf(java.lang.String);
+}
+
+public final class org.snapfx.floating.DockFloatingSnapTarget extends java.lang.Enum<org.snapfx.floating.DockFloatingSnapTarget> {
+  public static final org.snapfx.floating.DockFloatingSnapTarget SCREEN;
+  public static final org.snapfx.floating.DockFloatingSnapTarget MAIN_WINDOW;
+  public static final org.snapfx.floating.DockFloatingSnapTarget FLOATING_WINDOWS;
+  public static org.snapfx.floating.DockFloatingSnapTarget[] values();
+  public static org.snapfx.floating.DockFloatingSnapTarget valueOf(java.lang.String);
+}
+
+public final class org.snapfx.floating.DockFloatingWindow {
+  public org.snapfx.floating.DockFloatingWindow(org.snapfx.model.DockNode);
+  public org.snapfx.floating.DockFloatingWindow(org.snapfx.model.DockNode, org.snapfx.dnd.DockDragService);
+  public org.snapfx.floating.DockFloatingWindow(org.snapfx.model.DockNode, java.lang.String);
+  public org.snapfx.floating.DockFloatingWindow(org.snapfx.model.DockNode, java.lang.String, org.snapfx.dnd.DockDragService);
+  public org.snapfx.floating.DockFloatingWindow(org.snapfx.model.DockElement, org.snapfx.dnd.DockDragService);
+  public org.snapfx.floating.DockFloatingWindow(org.snapfx.model.DockElement, java.lang.String, org.snapfx.dnd.DockDragService);
+  public java.lang.String getId();
+  public org.snapfx.model.DockNode getDockNode();
+  public org.snapfx.model.DockGraph getDockGraph();
+  public java.util.List<org.snapfx.model.DockNode> getDockNodes();
+  public boolean containsNode(org.snapfx.model.DockNode);
+  public boolean isEmpty();
+  public boolean isShowing();
+  public javafx.scene.Scene getScene();
+  public boolean ownsScene(javafx.scene.Scene);
+  public boolean containsScreenPoint(double, double);
+  public void toFront();
+  public void setPreferredPosition(java.lang.Double, java.lang.Double);
+  public void setPreferredSize(double, double);
+  public java.lang.Double getPreferredX();
+  public java.lang.Double getPreferredY();
+  public double getPreferredWidth();
+  public double getPreferredHeight();
+  public void captureCurrentBounds();
+  public void show(javafx.stage.Stage);
+  public void close();
+  public void closeWithoutNotification();
+  public void setOnAttachRequested(java.lang.Runnable);
+  public void setOnWindowClosed(java.util.function.Consumer<org.snapfx.floating.DockFloatingWindow>);
+  public void setOnWindowActivated(java.lang.Runnable);
+  public void setOnCloseRequested(java.util.function.BooleanSupplier);
+  public void setOnNodeCloseRequest(java.util.function.BiConsumer<org.snapfx.model.DockNode, org.snapfx.close.DockCloseSource>);
+  public void setOnNodeFloatRequest(java.util.function.Consumer<org.snapfx.model.DockNode>);
+  public void setOnNodePinToSideBarRequest(java.util.function.BiConsumer<org.snapfx.model.DockNode, javafx.geometry.Side>);
+  public void setTextResolver(java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
+  public void refreshLocalization();
+  public void setSnappingEnabled(boolean);
+  public boolean isSnappingEnabled();
+  public void setSnapDistance(double);
+  public double getSnapDistance();
+  public void setSnapTargets(java.util.Set<org.snapfx.floating.DockFloatingSnapTarget>);
+  public java.util.Set<org.snapfx.floating.DockFloatingSnapTarget> getSnapTargets();
+  public void setSnapPeerWindowsSupplier(java.util.function.Supplier<java.util.List<org.snapfx.floating.DockFloatingWindow>>);
+  public boolean isAlwaysOnTop();
+  public void setAlwaysOnTop(boolean);
+  public void setAlwaysOnTop(boolean, org.snapfx.floating.DockFloatingPinSource);
+  public org.snapfx.floating.DockFloatingPinButtonMode getPinButtonMode();
+  public void setPinButtonMode(org.snapfx.floating.DockFloatingPinButtonMode);
+  public boolean isPinToggleEnabled();
+  public void setPinToggleEnabled(boolean);
+  public org.snapfx.floating.DockFloatingPinLockedBehavior getPinLockedBehavior();
+  public void setPinLockedBehavior(org.snapfx.floating.DockFloatingPinLockedBehavior);
+  public void setOnAlwaysOnTopChanged(java.util.function.BiConsumer<java.lang.Boolean, org.snapfx.floating.DockFloatingPinSource>);
+  public void undockNode(org.snapfx.model.DockNode);
+  public void dockNode(org.snapfx.model.DockNode, org.snapfx.model.DockElement, org.snapfx.model.DockPosition, java.lang.Integer);
+  public void moveNode(org.snapfx.model.DockNode, org.snapfx.model.DockElement, org.snapfx.model.DockPosition, java.lang.Integer);
+  public void requestFloatForNode(org.snapfx.model.DockNode);
+  public org.snapfx.view.DockNodeView getDockNodeView(org.snapfx.model.DockNode);
+  public org.snapfx.floating.DockFloatingWindow$DropTarget resolveDropTarget(double, double, org.snapfx.model.DockNode);
+  public void updateDropPreview(org.snapfx.model.DockNode, double, double, org.snapfx.dnd.DockDropVisualizationMode);
+  public void clearDropPreview();
+}
+
+public final class org.snapfx.floating.DockFloatingWindow$DropTarget extends java.lang.Record {
+  public org.snapfx.floating.DockFloatingWindow$DropTarget(org.snapfx.model.DockElement, org.snapfx.model.DockPosition, java.lang.Integer, int, double);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public org.snapfx.model.DockElement target();
+  public org.snapfx.model.DockPosition position();
+  public java.lang.Integer tabIndex();
+  public int depth();
+  public double area();
+}
+
+public interface org.snapfx.localization.DockLocalizationProvider {
+  public abstract java.lang.String resolve(java.util.Locale, java.lang.String);
+}
+
+public final class org.snapfx.localization.DockResourceBundleLocalizationProvider implements org.snapfx.localization.DockLocalizationProvider {
+  public org.snapfx.localization.DockResourceBundleLocalizationProvider(java.lang.String);
+  public org.snapfx.localization.DockResourceBundleLocalizationProvider(java.lang.String, java.lang.ClassLoader);
+  public org.snapfx.localization.DockResourceBundleLocalizationProvider(java.lang.String, java.lang.Module);
+  public java.lang.String resolve(java.util.Locale, java.lang.String);
+}
+
+public interface org.snapfx.model.DockContainer extends org.snapfx.model.DockElement {
+  public abstract javafx.collections.ObservableList<org.snapfx.model.DockElement> getChildren();
+  public abstract void addChild(org.snapfx.model.DockElement);
+  public abstract void removeChild(org.snapfx.model.DockElement);
+  public default boolean isEmpty();
+  public default void cleanupIfEmpty();
+}
+
+public interface org.snapfx.model.DockElement {
+  public abstract java.lang.String getId();
+  public abstract org.snapfx.model.DockContainer getParent();
+  public abstract void setParent(org.snapfx.model.DockContainer);
+  public default void removeFromParent();
+}
+
+public class org.snapfx.model.DockGraph {
+  public static final double DEFAULT_SIDE_BAR_PANEL_WIDTH = 300.0d;
+  public org.snapfx.model.DockGraph();
+  public javafx.beans.property.ReadOnlyLongProperty revisionProperty();
+  public long getRevision();
+  public org.snapfx.model.DockElement getRoot();
+  public javafx.beans.property.ReadOnlyObjectProperty<org.snapfx.model.DockElement> rootProperty();
+  public void setRoot(org.snapfx.model.DockElement);
+  public void setLayoutIdCounter(long);
+  public long getLayoutIdCounter();
+  public boolean isLocked();
+  public javafx.beans.property.BooleanProperty lockedProperty();
+  public void setLocked(boolean);
+  public javafx.collections.ObservableList<org.snapfx.model.DockNode> getSideBarNodes(javafx.geometry.Side);
+  public boolean isSideBarPinnedOpen(javafx.geometry.Side);
+  public javafx.beans.property.BooleanProperty sideBarPinnedOpenProperty(javafx.geometry.Side);
+  public void setSideBarPinnedOpen(javafx.geometry.Side, boolean);
+  public void pinOpenSideBar(javafx.geometry.Side);
+  public void collapsePinnedSideBar(javafx.geometry.Side);
+  public double getSideBarPanelWidth(javafx.geometry.Side);
+  public javafx.beans.property.DoubleProperty sideBarPanelWidthProperty(javafx.geometry.Side);
+  public void setSideBarPanelWidth(javafx.geometry.Side, double);
+  public void pinToSideBar(org.snapfx.model.DockNode, javafx.geometry.Side);
+  public void pinToSideBar(org.snapfx.model.DockNode, javafx.geometry.Side, int);
+  public void restoreFromSideBar(org.snapfx.model.DockNode);
+  public boolean isPinnedToSideBar(org.snapfx.model.DockNode);
+  public javafx.geometry.Side getPinnedSide(org.snapfx.model.DockNode);
+  public boolean unpinFromSideBar(org.snapfx.model.DockNode);
+  public void clearSideBars();
+  public void dock(org.snapfx.model.DockNode, org.snapfx.model.DockElement, org.snapfx.model.DockPosition);
+  public void dock(org.snapfx.model.DockNode, org.snapfx.model.DockElement, org.snapfx.model.DockPosition, java.lang.Integer);
+  public void undock(org.snapfx.model.DockNode);
+  public void move(org.snapfx.model.DockNode, org.snapfx.model.DockElement, org.snapfx.model.DockPosition);
+  public void move(org.snapfx.model.DockNode, org.snapfx.model.DockElement, org.snapfx.model.DockPosition, java.lang.Integer);
+  public org.snapfx.model.DockElement findElementByLayoutId(java.lang.String);
+  public int getDockNodeCount(java.lang.String);
+}
+
+public class org.snapfx.model.DockNode implements org.snapfx.model.DockElement {
+  public org.snapfx.model.DockNode(javafx.scene.Node, java.lang.String);
+  public org.snapfx.model.DockNode(java.lang.String, javafx.scene.Node, java.lang.String);
+  public java.lang.String getId();
+  public java.lang.String getDockNodeId();
+  public void setLayoutId(java.lang.String);
+  public java.lang.String getTitle();
+  public javafx.beans.property.StringProperty titleProperty();
+  public void setTitle(java.lang.String);
+  public javafx.scene.Node getContent();
+  public javafx.beans.property.ObjectProperty<javafx.scene.Node> contentProperty();
+  public void setContent(javafx.scene.Node);
+  public javafx.scene.image.Image getIcon();
+  public javafx.beans.property.ObjectProperty<javafx.scene.image.Image> iconProperty();
+  public void setIcon(javafx.scene.image.Image);
+  public boolean isFloatable();
+  public javafx.beans.property.BooleanProperty floatableProperty();
+  public void setFloatable(boolean);
+  public boolean isCloseable();
+  public javafx.beans.property.BooleanProperty closeableProperty();
+  public void setCloseable(boolean);
+  public org.snapfx.model.DockContainer getParent();
+  public void setParent(org.snapfx.model.DockContainer);
+  public org.snapfx.model.DockElement getLastKnownTarget();
+  public void setLastKnownTarget(org.snapfx.model.DockElement);
+  public org.snapfx.model.DockPosition getLastKnownPosition();
+  public void setLastKnownPosition(org.snapfx.model.DockPosition);
+  public java.lang.Integer getLastKnownTabIndex();
+  public void setLastKnownTabIndex(java.lang.Integer);
+  public java.lang.Double getLastFloatingX();
+  public void setLastFloatingX(java.lang.Double);
+  public java.lang.Double getLastFloatingY();
+  public void setLastFloatingY(java.lang.Double);
+  public java.lang.Double getLastFloatingWidth();
+  public void setLastFloatingWidth(java.lang.Double);
+  public java.lang.Double getLastFloatingHeight();
+  public void setLastFloatingHeight(java.lang.Double);
+  public java.lang.Boolean getLastFloatingAlwaysOnTop();
+  public void setLastFloatingAlwaysOnTop(java.lang.Boolean);
+  public org.snapfx.model.DockNode$HiddenRestoreTarget getHiddenRestoreTarget();
+  public void setHiddenRestoreTarget(org.snapfx.model.DockNode$HiddenRestoreTarget);
+  public java.lang.String toString();
+}
+
+public final class org.snapfx.model.DockNode$HiddenRestoreTarget extends java.lang.Enum<org.snapfx.model.DockNode$HiddenRestoreTarget> {
+  public static final org.snapfx.model.DockNode$HiddenRestoreTarget DOCKED;
+  public static final org.snapfx.model.DockNode$HiddenRestoreTarget FLOATING;
+  public static org.snapfx.model.DockNode$HiddenRestoreTarget[] values();
+  public static org.snapfx.model.DockNode$HiddenRestoreTarget valueOf(java.lang.String);
+}
+
+public final class org.snapfx.model.DockPosition extends java.lang.Enum<org.snapfx.model.DockPosition> {
+  public static final org.snapfx.model.DockPosition TOP;
+  public static final org.snapfx.model.DockPosition BOTTOM;
+  public static final org.snapfx.model.DockPosition LEFT;
+  public static final org.snapfx.model.DockPosition RIGHT;
+  public static final org.snapfx.model.DockPosition CENTER;
+  public static org.snapfx.model.DockPosition[] values();
+  public static org.snapfx.model.DockPosition valueOf(java.lang.String);
+}
+
+public class org.snapfx.model.DockSplitPane implements org.snapfx.model.DockContainer {
+  public org.snapfx.model.DockSplitPane(javafx.geometry.Orientation);
+  public java.lang.String getId();
+  public org.snapfx.model.DockContainer getParent();
+  public void setParent(org.snapfx.model.DockContainer);
+  public javafx.collections.ObservableList<org.snapfx.model.DockElement> getChildren();
+  public void addChild(org.snapfx.model.DockElement);
+  public void removeChild(org.snapfx.model.DockElement);
+  public javafx.geometry.Orientation getOrientation();
+  public org.snapfx.model.DockElement getFlattenedChild();
+  public java.util.List<javafx.beans.property.DoubleProperty> getDividerPositions();
+  public void setDividerPosition(int, double);
+  public java.lang.String toString();
+}
+
+public class org.snapfx.model.DockTabPane implements org.snapfx.model.DockContainer {
+  public org.snapfx.model.DockTabPane();
+  public java.lang.String getId();
+  public org.snapfx.model.DockContainer getParent();
+  public void setParent(org.snapfx.model.DockContainer);
+  public javafx.collections.ObservableList<org.snapfx.model.DockElement> getChildren();
+  public void addChild(org.snapfx.model.DockElement);
+  public void addChild(org.snapfx.model.DockElement, int);
+  public void removeChild(org.snapfx.model.DockElement);
+  public org.snapfx.model.DockElement getFlattenedChild();
+  public int getSelectedIndex();
+  public javafx.beans.property.IntegerProperty selectedIndexProperty();
+  public void setSelectedIndex(int);
+  public java.lang.String toString();
+}
+
+public class org.snapfx.persistence.DockLayoutLoadException extends java.lang.Exception {
+  public org.snapfx.persistence.DockLayoutLoadException(java.lang.String, java.lang.String);
+  public org.snapfx.persistence.DockLayoutLoadException(java.lang.String, java.lang.String, java.lang.Throwable);
+  public java.lang.String getLocation();
+  public java.lang.String toDisplayMessage();
+}
+
+public class org.snapfx.persistence.DockLayoutSerializer {
+  public static final java.lang.String DOCK_NODE = "DockNode";
+  public static final java.lang.String DOCK_SPLIT_PANE = "DockSplitPane";
+  public static final java.lang.String DOCK_TAB_PANE = "DockTabPane";
+  public static final java.lang.String TYPE_JSON_SUFFIX = ".type";
+  public static final java.lang.String ID_JSON_SUFFIX = ".id";
+  public static final java.lang.String TITLE_JSON_SUFFIX = ".title";
+  public org.snapfx.persistence.DockLayoutSerializer(org.snapfx.model.DockGraph);
+  public void setNodeFactory(org.snapfx.persistence.DockNodeFactory);
+  public void setTextResolver(java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
+  public void registerNode(org.snapfx.model.DockNode);
+  public java.lang.String serialize();
+  public void deserialize(java.lang.String) throws org.snapfx.persistence.DockLayoutLoadException;
+}
+
+public interface org.snapfx.persistence.DockNodeContentSerializer {
+  public abstract java.lang.String serializeContent();
+  public abstract void deserializeContent(java.lang.String);
+}
+
+public interface org.snapfx.persistence.DockNodeFactory {
+  public abstract org.snapfx.model.DockNode createNode(java.lang.String);
+  public default org.snapfx.model.DockNode createUnknownNode(org.snapfx.persistence.DockNodeFactory$UnknownElementContext);
+}
+
+public final class org.snapfx.persistence.DockNodeFactory$UnknownElementContext extends java.lang.Record {
+  public org.snapfx.persistence.DockNodeFactory$UnknownElementContext(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public java.lang.String elementType();
+  public java.lang.String dockNodeId();
+  public java.lang.String layoutId();
+  public java.lang.String title();
+  public java.lang.String jsonPath();
+}
+
+public final class org.snapfx.shortcuts.DockShortcutAction extends java.lang.Enum<org.snapfx.shortcuts.DockShortcutAction> {
+  public static final org.snapfx.shortcuts.DockShortcutAction CLOSE_ACTIVE_NODE;
+  public static final org.snapfx.shortcuts.DockShortcutAction NEXT_TAB;
+  public static final org.snapfx.shortcuts.DockShortcutAction PREVIOUS_TAB;
+  public static final org.snapfx.shortcuts.DockShortcutAction CANCEL_DRAG;
+  public static final org.snapfx.shortcuts.DockShortcutAction TOGGLE_ACTIVE_FLOATING_ALWAYS_ON_TOP;
+  public static org.snapfx.shortcuts.DockShortcutAction[] values();
+  public static org.snapfx.shortcuts.DockShortcutAction valueOf(java.lang.String);
+}
+
+public final class org.snapfx.sidebar.DockSideBarMode extends java.lang.Enum<org.snapfx.sidebar.DockSideBarMode> {
+  public static final org.snapfx.sidebar.DockSideBarMode ALWAYS;
+  public static final org.snapfx.sidebar.DockSideBarMode AUTO;
+  public static final org.snapfx.sidebar.DockSideBarMode NEVER;
+  public static org.snapfx.sidebar.DockSideBarMode[] values();
+  public static org.snapfx.sidebar.DockSideBarMode valueOf(java.lang.String);
+}
+
+public final class org.snapfx.view.DockCloseButtonMode extends java.lang.Enum<org.snapfx.view.DockCloseButtonMode> {
+  public static final org.snapfx.view.DockCloseButtonMode TAB_ONLY;
+  public static final org.snapfx.view.DockCloseButtonMode TITLE_ONLY;
+  public static final org.snapfx.view.DockCloseButtonMode BOTH;
+  public static org.snapfx.view.DockCloseButtonMode[] values();
+  public static org.snapfx.view.DockCloseButtonMode valueOf(java.lang.String);
+  public boolean showTabClose();
+  public boolean showTitleClose();
+}
+
+public class org.snapfx.view.DockDropZone {
+  public org.snapfx.view.DockDropZone(org.snapfx.model.DockElement, org.snapfx.model.DockPosition, org.snapfx.view.DockDropZoneType, javafx.geometry.Bounds, int, java.lang.Integer, java.lang.Double);
+  public org.snapfx.model.DockElement getTarget();
+  public org.snapfx.model.DockPosition getPosition();
+  public org.snapfx.view.DockDropZoneType getType();
+  public javafx.geometry.Bounds getBounds();
+  public int getDepth();
+  public java.lang.Integer getTabIndex();
+  public java.lang.Double getInsertLineX();
+  public boolean contains(double, double);
+  public double area();
+}
+
+public final class org.snapfx.view.DockDropZoneType extends java.lang.Enum<org.snapfx.view.DockDropZoneType> {
+  public static final org.snapfx.view.DockDropZoneType EDGE;
+  public static final org.snapfx.view.DockDropZoneType CENTER;
+  public static final org.snapfx.view.DockDropZoneType TAB_HEADER;
+  public static final org.snapfx.view.DockDropZoneType TAB_INSERT;
+  public static org.snapfx.view.DockDropZoneType[] values();
+  public static org.snapfx.view.DockDropZoneType valueOf(java.lang.String);
+}
+
+public class org.snapfx.view.DockLayoutEngine {
+  public static final java.lang.String TAB_DOCK_NODE_KEY = "snapfx.tabDockNode";
+  public org.snapfx.view.DockLayoutEngine(org.snapfx.model.DockGraph, org.snapfx.dnd.DockDragService);
+  public javafx.scene.Node buildSceneGraph();
+  public org.snapfx.model.DockElement findElementAt(double, double);
+  public java.util.List<org.snapfx.view.DockDropZone> collectDropZones();
+  public org.snapfx.view.DockDropZone findBestDropZone(java.util.List<org.snapfx.view.DockDropZone>, double, double);
+  public void clearCache();
+  public void setOnNodeCloseRequest(java.util.function.BiConsumer<org.snapfx.model.DockNode, org.snapfx.close.DockCloseSource>);
+  public void setOnNodeFloatRequest(java.util.function.Consumer<org.snapfx.model.DockNode>);
+  public void setOnNodePinToSideBarRequest(java.util.function.BiConsumer<org.snapfx.model.DockNode, javafx.geometry.Side>);
+  public void setCanFloatNodePredicate(java.util.function.Predicate<org.snapfx.model.DockNode>);
+  public void setTextResolver(java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
+  public org.snapfx.view.DockCloseButtonMode getCloseButtonMode();
+  public void setCloseButtonMode(org.snapfx.view.DockCloseButtonMode);
+  public org.snapfx.view.DockTitleBarMode getTitleBarMode();
+  public void setTitleBarMode(org.snapfx.view.DockTitleBarMode);
+  public javafx.scene.Node getViewForElement(org.snapfx.model.DockElement);
+  public org.snapfx.view.DockNodeView getDockNodeView(org.snapfx.model.DockNode);
+}
+
+public class org.snapfx.view.DockNodeView extends javafx.scene.layout.VBox {
+  public org.snapfx.view.DockNodeView(org.snapfx.model.DockNode, org.snapfx.model.DockGraph, org.snapfx.dnd.DockDragService);
+  public org.snapfx.view.DockNodeView(org.snapfx.model.DockNode, org.snapfx.model.DockGraph, org.snapfx.dnd.DockDragService, java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
+  public void setOnCloseRequest(java.lang.Runnable);
+  public void setOnFloatRequest(java.lang.Runnable);
+  public void bindCloseButtonVisible(javafx.beans.binding.BooleanExpression);
+  public void setCloseButtonVisible(boolean);
+  public void bindFloatButtonVisible(javafx.beans.binding.BooleanExpression);
+  public void setFloatButtonVisible(boolean);
+  public boolean isFloatButtonVisible();
+  public boolean isCloseButtonVisible();
+  public org.snapfx.model.DockNode getDockNode();
+  public javafx.scene.layout.HBox getHeader();
+  public void setHeaderContextMenu(javafx.scene.control.ContextMenu);
+  public void setHeaderVisible(boolean);
+  public void dispose();
+}
+
+public final class org.snapfx.view.DockTitleBarMode extends java.lang.Enum<org.snapfx.view.DockTitleBarMode> {
+  public static final org.snapfx.view.DockTitleBarMode ALWAYS;
+  public static final org.snapfx.view.DockTitleBarMode NEVER;
+  public static final org.snapfx.view.DockTitleBarMode AUTO;
+  public static org.snapfx.view.DockTitleBarMode[] values();
+  public static org.snapfx.view.DockTitleBarMode valueOf(java.lang.String);
+}

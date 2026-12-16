@@ -17,6 +17,7 @@
 - ✅ **Project Structure Delivered**: `snapfx-core` / `snapfx-demo` split with aligned package/module namespace
 - ✅ **Quality Baseline Delivered**: Automated tests with regression-test policy and CI stability guards
 - ✅ **Release Pipeline Delivered**: Tag-driven releases, cross-platform demo packaging, and release checksums
+- ✅ **API baseline**: Exported declarations and JavaDoc type coverage are checked against a reviewed Java 21 baseline.
 - ✅ **Maven Central Readiness Delivered**: Sonatype wiring and publish-policy gating for stable releases
 
 ## Documentation Baseline

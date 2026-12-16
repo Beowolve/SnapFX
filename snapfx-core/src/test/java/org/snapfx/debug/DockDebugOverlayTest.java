@@ -8,6 +8,7 @@ import org.snapfx.model.DockPosition;
 import org.snapfx.theme.DockThemeStyleClasses;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
+import javafx.beans.value.WritableValue;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
@@ -59,7 +60,7 @@ class DockDebugOverlayTest {
                 host.getChildren().clear();
                 rebuilds.set(0);
                 graph.setLocked(true);
-                graph.revisionProperty().set(graph.revisionProperty().get() + 1);
+                graph.setRoot(new DockNode(new Label("Tool"), "Tool"));
                 assertEquals(0, rebuilds.get());
                 host.getChildren().add(inspector);
                 assertEquals(1, rebuilds.get());
@@ -80,7 +81,7 @@ class DockDebugOverlayTest {
             Scene scene = new Scene(host);
             host.getChildren().clear();
             service.startDrag(new DockNode(new Label("Panel"), "Panel"), createPrimaryPressEvent(scene));
-            service.currentDragProperty().set(service.getCurrentDrag());
+            service.updateDrag(pointerEvent(scene, true));
             assertFalse(overlay.isVisible());
             host.getChildren().add(overlay);
             assertTrue(overlay.isVisible());
@@ -112,7 +113,7 @@ class DockDebugOverlayTest {
             assertEquals(0, countRefreshes(refreshes, () -> {}));
             assertTrue(countRefreshes(refreshes, () -> {
                 service.startDrag(new DockNode(new Label("Panel"), "Panel"), createPrimaryPressEvent(stage.getScene()));
-                service.currentDragProperty().set(service.getCurrentDrag());
+                service.updateDrag(pointerEvent(stage.getScene(), true));
             }) > 0);
             assertEquals(0, countRefreshes(refreshes, stage::hide));
             assertTrue(countRefreshes(refreshes, stage::show) > 0);
@@ -165,6 +166,12 @@ class DockDebugOverlayTest {
     }
 
     @Test
+    void dragObserversCannotPublishAnUnstartedGesture() {
+        var service = new DockDragService(new DockGraph());
+        assertFalse(WritableValue.class.isInstance(service.currentDragProperty()));
+    }
+
+    @Test
     void testHudRefreshesTargetAndZoneForMutatedDragData() {
         DockDebugOverlay overlay = runOnFxThreadAndWaitResult(() -> {
             DockGraph dockGraph = new DockGraph();
@@ -177,7 +184,7 @@ class DockDebugOverlayTest {
 
             dragService.startDrag(dragged, createPrimaryPressEvent(scene));
             DockDragData data = dragService.getCurrentDrag();
-            dragService.currentDragProperty().set(data);
+            dragService.updateDrag(pointerEvent(scene, true));
             created.refreshFromDragService();
 
             assertTrue(created.getHudTextForTest().contains("Target: none"));
@@ -185,7 +192,6 @@ class DockDebugOverlayTest {
 
             data.setDropTarget(target);
             data.setDropPosition(DockPosition.RIGHT);
-            dragService.currentDragProperty().set(data); // same reference; overlay must still update on refresh
             created.refreshFromDragService();
 
             assertTrue(created.getHudTextForTest().contains("Target: Target"));
@@ -226,14 +232,18 @@ class DockDebugOverlayTest {
     }
 
     private MouseEvent createPrimaryPressEvent(Scene scene) {
+        return pointerEvent(scene, false);
+    }
+
+    private MouseEvent pointerEvent(Scene scene, boolean dragged) {
         var source = scene.getRoot();
         return new MouseEvent(
             source,
             source,
-            MouseEvent.MOUSE_PRESSED,
+            dragged ? MouseEvent.MOUSE_DRAGGED : MouseEvent.MOUSE_PRESSED,
             0,
             0,
-            120,
+            dragged ? 140 : 120,
             90,
             MouseButton.PRIMARY,
             1,

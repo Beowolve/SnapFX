@@ -63,6 +63,7 @@ jobs:
       - name: Generate API JavaDoc and core coverage
         run: |
           xvfb-run -a ./gradlew --no-daemon -Pcoverage test :snapfx-core:javadoc jacocoTestReport
+          python3 -B scripts/public_api.py
           python3 scripts/coverage_badge.py
 
       - name: Install documentation site dependencies
@@ -70,13 +71,6 @@ jobs:
         run: |
           node check-age.js
           npm ci --before="$(date -u -d '7 days ago' +%FT%TZ)" --no-fund --no-audit
-
-      - name: Copy API JavaDoc into documentation site
-        shell: bash
-        run: |
-          rm -rf website/static/api
-          mkdir -p website/static/api
-          cp -R snapfx-core/build/docs/javadoc/. website/static/api/
 
       - name: Build documentation site
         working-directory: website

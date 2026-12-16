@@ -2,12 +2,12 @@ package org.snapfx.model;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
-import javafx.beans.property.LongProperty;
-import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyLongProperty;
+import javafx.beans.property.ReadOnlyLongWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
-import javafx.beans.property.SimpleLongProperty;
-import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
@@ -41,8 +41,8 @@ public class DockGraph {
     public static final double DEFAULT_SIDE_BAR_PANEL_WIDTH = 300.0;
 
     private final BooleanProperty locked;
-    private final LongProperty revision;
-    private final ObjectProperty<DockElement> root;
+    private final ReadOnlyLongWrapper revision;
+    private final ReadOnlyObjectWrapper<DockElement> root;
     private final EnumMap<Side, ObservableList<DockNode>> sideBarNodes;
     private final EnumMap<Side, ObservableList<DockNode>> readOnlySideBarNodes;
     private final EnumMap<Side, BooleanProperty> sideBarPinnedOpen;
@@ -54,8 +54,8 @@ public class DockGraph {
      */
     public DockGraph() {
         this.locked = new SimpleBooleanProperty(false);
-        this.revision = new SimpleLongProperty(0);
-        this.root = new SimpleObjectProperty<>(null);
+        this.revision = new ReadOnlyLongWrapper(0);
+        this.root = new ReadOnlyObjectWrapper<>();
         this.sideBarNodes = new EnumMap<>(Side.class);
         this.readOnlySideBarNodes = new EnumMap<>(Side.class);
         this.sideBarPinnedOpen = new EnumMap<>(Side.class);
@@ -72,12 +72,17 @@ public class DockGraph {
     /**
      * Returns the observable structural revision counter.
      *
-     * @return revision property incremented on structural updates
+     * @return read-only counter advanced by graph operations
      */
-    public LongProperty revisionProperty() {
-        return revision;
+    public ReadOnlyLongProperty revisionProperty() {
+        return revision.getReadOnlyProperty();
     }
 
+    /**
+     * Returns the current structural revision. A single operation may advance it more than once.
+     *
+     * @return the revision for this graph, initially zero
+     */
     public long getRevision() {
         return revision.get();
     }
@@ -96,12 +101,13 @@ public class DockGraph {
     }
 
     /**
-     * Returns the root property of the dock graph.
+     * Observes root replacement. Use {@link #setRoot(DockElement)} to ensure that
+     * layout IDs and the structural revision are updated together with the root.
      *
-     * @return root property
+     * @return read-only property containing the current root or {@code null}
      */
-    public ObjectProperty<DockElement> rootProperty() {
-        return root;
+    public ReadOnlyObjectProperty<DockElement> rootProperty() {
+        return root.getReadOnlyProperty();
     }
 
     /**
@@ -166,8 +172,8 @@ public class DockGraph {
     }
 
     /**
-     * Returns true if the graph is currently locked. When locked, all mutating operations (dock, undock, move) are no-ops.
-     * This can be used to temporarily disable updates while performing batch modifications or during layout loading.
+     * Reports whether docking, undocking and moving are disabled.
+     * Explicit root replacement and direct model edits remain possible.
      *
      * @return {@code true} when structural mutations are locked
      */
@@ -176,8 +182,7 @@ public class DockGraph {
     }
 
     /**
-     * Returns the locked property. When locked, all mutating operations (dock, undock, move) are no-ops.
-     * This can be used to temporarily disable updates while performing batch modifications or during layout loading.
+     * Observes and controls the interaction lock described by {@link #isLocked()}.
      *
      * @return locked-state property
      */
@@ -186,8 +191,7 @@ public class DockGraph {
     }
 
     /**
-     * Locks or unlocks the graph. When locked, all mutating operations (dock, undock, move) are no-ops.
-     * This can be used to temporarily disable updates while performing batch modifications or during layout loading.
+     * Enables or disables the interaction lock. Blocked operations are skipped, never queued.
      *
      * @param locked {@code true} to lock structural mutations
      */

@@ -71,5 +71,8 @@ for (const source of ["/", ...pages.map(page => page.url), ...archivedPages]) {
     checkLink(source, match[1]);
   }
 }
+if (process.argv.includes("--require-api") && !fs.existsSync(path.join(root, "api/search.html"))) {
+  errors.add("The built portal is missing JavaDoc search");
+}
 if (errors.size) throw new Error([...errors].join("\n"));
 console.log("Checked " + documents.size + " pages, including links, assets and section anchors.");

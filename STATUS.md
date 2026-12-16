@@ -9,7 +9,7 @@
 - ✅ **Runtime Baseline**: Java 21 + JavaFX 21 + JPMS are in place
 - ✅ **External integration**: The README example builds and runs in separate Gradle and Maven applications on Windows with JDK 21, with and without a module descriptor.
 - ✅ **Delivery Baseline**: Demo app, CI workflows, tag-based releases, and release checksums are operational
-- 🚧 **1.0 feature freeze**: Feature scope is closed. Stabilization and public API review are in progress.
+- 🚧 **1.0 feature freeze**: Public signatures and JavaDoc coverage are checked against the reviewed baseline. The release rehearsal and publication decision are pending.
 - ✅ **Documentation release gate**: The release build checks the site, examples and API links. The first stable release also requires manual review of the published candidate.
 - 🚧 **Maintainability**: Assess remaining refactoring against concrete stability and compatibility risks before the release rehearsal.
 

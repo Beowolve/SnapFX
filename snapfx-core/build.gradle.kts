@@ -30,6 +30,20 @@ java {
     withJavadocJar()
 }
 
+tasks.compileJava {
+    options.compilerArgs.addAll(listOf("-Xlint:exports", "-Werror"))
+}
+
+tasks.javadoc {
+    // Explicit source files otherwise expose unexported packages in the search index.
+    exclude("**/internal/**", "org/snapfx/theme/**")
+    (options as StandardJavadocDocletOptions).apply {
+        addStringOption("sourcepath", project.file("src/main/java").absolutePath)
+        addBooleanOption("Xdoclint:all", true)
+        addBooleanOption("Werror", true)
+    }
+}
+
 javafx {
     configuration = "api"
     version = libs.versions.javafx.runtime.get()

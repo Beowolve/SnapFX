@@ -462,7 +462,8 @@ examples of how this can be done.
 - ✅ **`0.6.x` Public docs + domain baseline**: GitHub Pages now publishes a Docusaurus documentation portal at `https://snapfx.org/` and generated JavaDoc at `https://snapfx.org/api/`, with `CNAME`-based domain routing and release docs covering setup/validation flow.
 - ✅ **`0.7.x` Packaging hardening**: Cross-platform demo packaging baseline, smoke-check policy, and release-asset checksum flow are in place.
 - ✅ **`0.8.x` Publishing readiness**: Prepared in `v0.8.0`; Maven Central CI/signing/checklist baseline is complete, including stable-tag publish policy gating (`>= v1.0.0`)
-- 🚧 **`0.11.x` API freeze and release rehearsal**: Review extension points, freeze the supported API and run an end-to-end RC drill (`v0.11.x-rc.y`).
+- ✅ **Public API review**: Record the exported Java 21 surface and verify JavaDoc coverage and consumer migration.
+- 📋 **Release rehearsal**: Run an end-to-end RC drill (`v0.11.x-rc.y`) before approving stable publication.
 - 📋 **`1.0.0` stable cut**: Require a passing documentation build, tested examples and the documentation review in RELEASING.md alongside all other release gates.
 - 📋 **Scope guard**: Keep optional backlog items (for example layout designer and major UX expansions) out of the `1.0.0` critical path unless explicitly promoted.
 

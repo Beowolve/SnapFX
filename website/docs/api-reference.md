@@ -1,5 +1,7 @@
 # API map
 
+The supported surface consists of the public and protected declarations in the packages exported by `org.snapfx`. Use the facade for workspace operations and the model for direct layout editing. Packages outside those exports are implementation details even on the classpath. See the [migration guide](/release-status) before updating preview builds.
+
 Start with [SnapFX](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html). The [generated JavaDoc](https://snapfx.org/api/) includes signatures, exceptions and package details. Its search also finds members by method name.
 
 | Task | API | Guide |

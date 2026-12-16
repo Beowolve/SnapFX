@@ -8,7 +8,9 @@ import javafx.collections.ObservableList;
  */
 public interface DockContainer extends DockElement {
     /**
-     * Returns the list of child elements.
+     * Returns the live child list in layout order. Prefer graph operations to move panels.
+     * Direct list edits require the caller to maintain parent links, selection and divider state
+     * and do not automatically advance the graph revision.
      *
      * @return mutable observable child list
      */

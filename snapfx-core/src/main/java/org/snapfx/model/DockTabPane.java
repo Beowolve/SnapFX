@@ -146,6 +146,11 @@ public class DockTabPane implements DockContainer {
         return child;
     }
 
+    /**
+     * Returns the selection index. Check for an empty container before indexing its children.
+     *
+     * @return zero-based index, initially zero
+     */
     public int getSelectedIndex() {
         return selectedIndex.get();
     }
@@ -159,6 +164,11 @@ public class DockTabPane implements DockContainer {
         return selectedIndex;
     }
 
+    /**
+     * Selects a child if the index is in range. Invalid indices leave the selection unchanged.
+     *
+     * @param index zero-based child index
+     */
     public void setSelectedIndex(int index) {
         if (index >= 0 && index < children.size()) {
             selectedIndex.set(index);

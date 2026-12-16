@@ -162,6 +162,8 @@ cat artifact.zip.sha256
 
 ## Documentation release gate
 
+Build with JDK 21 and run `./gradlew :snapfx-core:javadoc --rerun-tasks` followed by `python -B scripts/public_api.py`. Inspect any diff against the previous release, including changes to return types and transitive module requirements. Update migration notes and compatibility tests before using `--write` to propose a new baseline. Review the resulting diff. The signature check cannot prove semantic compatibility, compare behavior, callbacks and persistence separately.
+
 Use Python 3.11+, JDK 21 and Maven 3.9 on PATH. Run `./gradlew :snapfx-core:publishToMavenLocal` and `python -B -m scripts.verify_examples` at the repository root with a display. The check extracts the public ZIPs into fresh directories and overrides the preview version with the candidate from its generated POM. Maven downloads pass through a temporary loopback mirror that checks publication dates. The website build also uses Python to package the downloads.
 
 Documentation is a release criterion for 1.0.0. Review the published candidate before creating the stable tag. Record the results in the release checklist or candidate issue. A green build alone does not establish that the walkthroughs match the product.
@@ -178,7 +180,7 @@ Documentation is a release criterion for 1.0.0. Review the published candidate b
 - Docs workflow (`.github/workflows/docs-pages.yml`) runs on every push to `main` and via manual `workflow_dispatch`.
 - Workflow build/publish steps:
   - verify dependency ages, then run both test suites and generate JavaDoc and core coverage with `xvfb-run -a ./gradlew --no-daemon -Pcoverage test :snapfx-core:javadoc jacocoTestReport`
-  - copy JavaDoc into Docusaurus static path (`website/static/api`)
+  - include JavaDoc through the website preparation script (`website/.generated/assets/api`) and verify the packaged search page
   - build the Docusaurus site (`website`)
   - include the JaCoCo HTML report under `/coverage/` and the generated README badge at `/coverage/badge.svg`
   - publish the built site (`website/build`) to GitHub Pages

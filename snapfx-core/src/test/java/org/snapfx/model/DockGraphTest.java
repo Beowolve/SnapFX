@@ -1,6 +1,7 @@
 package org.snapfx.model;
 
 import javafx.application.Platform;
+import javafx.beans.value.WritableValue;
 import javafx.geometry.Side;
 import javafx.geometry.Orientation;
 import javafx.scene.control.Label;
@@ -37,6 +38,20 @@ class DockGraphTest {
     @BeforeEach
     void setUp() {
         dockGraph = new DockGraph();
+    }
+
+    @Test
+    void graphObserversCannotBypassRootAssignmentOrForgeRevisions() {
+        var root = dockGraph.rootProperty();
+        var revision = dockGraph.revisionProperty();
+        assertFalse(WritableValue.class.isInstance(root));
+        assertFalse(WritableValue.class.isInstance(revision));
+        long before = revision.get();
+        var editor = new DockNode(new Label(), "Editor");
+        dockGraph.setRoot(editor);
+        assertSame(editor, root.get());
+        assertNotNull(editor.getId());
+        assertEquals(before + 1, revision.get());
     }
 
     // Helper: collects all leaf DockNodes in the tree

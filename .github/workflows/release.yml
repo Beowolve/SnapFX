@@ -47,12 +47,15 @@ jobs:
       - name: Fetch tags for jgitver
         run: git fetch --force --tags
 
+      - name: Verify runtime dependency ages
+        run: python3 scripts/verify_runtime_dependency_age.py
+
       - name: Build and test
         run: xvfb-run -a ./gradlew --no-daemon clean test :snapfx-core:jar :snapfx-core:javadoc :snapfx-demo:distZip :snapfx-demo:distTar
 
       - name: Test downloadable projects against the candidate
         run: |
-          python3 scripts/verify_runtime_dependency_age.py
+          python3 -B scripts/public_api.py
           ./gradlew --no-daemon :snapfx-core:publishToMavenLocal
           xvfb-run -a python3 -B -m scripts.verify_examples
 

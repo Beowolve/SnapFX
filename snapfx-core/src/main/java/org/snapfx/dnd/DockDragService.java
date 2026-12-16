@@ -34,8 +34,8 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.event.EventHandler;
 
 import java.util.ArrayList;
@@ -68,7 +68,7 @@ public class DockDragService {
     private double dragStartY;
     private boolean dragThresholdExceeded;
 
-    private final ObjectProperty<DockDragData> currentDragProperty = new SimpleObjectProperty<>();
+    private final ReadOnlyObjectWrapper<DockDragData> currentDragProperty = new ReadOnlyObjectWrapper<>();
 
     private DockGhostOverlay ghostOverlay;
     private Stage ghostStage;
@@ -631,12 +631,14 @@ public class DockDragService {
     }
 
     /**
-     * Returns the observable drag-data property.
+     * Observes the active drag after the pointer crosses the drag threshold.
+     * The same data object changes in place as the pointer moves. Property
+     * listeners observe activation and completion, not every pointer update.
      *
-     * @return property that mirrors current drag lifecycle
+     * @return read-only property containing the active drag, or {@code null} while inactive
      */
-    public ObjectProperty<DockDragData> currentDragProperty() {
-        return currentDragProperty;
+    public ReadOnlyObjectProperty<DockDragData> currentDragProperty() {
+        return currentDragProperty.getReadOnlyProperty();
     }
 
     // Fallback placeholder image generator

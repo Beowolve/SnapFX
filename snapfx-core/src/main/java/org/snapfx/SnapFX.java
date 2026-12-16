@@ -102,6 +102,12 @@ import java.util.function.Function;
  * <p>{@code SnapFX} coordinates the logical model ({@link DockGraph}), rendering layer,
  * drag-and-drop integration, floating windows, sidebars, and layout persistence.</p>
  *
+ * <p>Use one instance per workspace. Create and change live views on the JavaFX
+ * Application Thread. Keep a strong reference while the workspace is active.
+ * Register a {@link DockNodeFactory} before loading a saved layout. Use
+ * {@link #setOnCloseHandled(Consumer)} for cleanup after a close request and
+ * release application-owned resources explicitly when replacing the whole layout.</p>
+ *
  * <p>Typical usage:</p>
  * <pre>{@code
  * SnapFX snapFX = new SnapFX();
@@ -324,7 +330,7 @@ public class SnapFX {
      * The stage observes scene changes through a weak listener so a shared stage does not
      * retain discarded layouts. Reinitializing detaches the listener from the previous stage.
      *
-     * @param stage primary application stage
+     * @param stage primary application stage, or {@code null} to detach the primary stage listener
      */
     public void initialize(Stage stage) {
         Scene previousScene = primaryStage == null ? null : primaryStage.getScene();
@@ -559,7 +565,9 @@ public class SnapFX {
 
     /**
      * Simple API to dock a node with a title.
-     * Creates a DockNode and adds it to the root.
+     * Creates the first root or splits the existing workspace to the right.
+     * This overload generates a random type key. To restore panels across sessions,
+     * use {@link DockNode#DockNode(String, Node, String)} with a stable key.
      *
      * @param content JavaFX node content
      * @param title dock-node title
@@ -1639,7 +1647,7 @@ public class SnapFX {
      * });
      * }</pre>
      *
-     * @param factory Factory that creates nodes from their IDs
+     * @param factory factory for persistent type keys, or {@code null} to clear the factory
      */
     public void setNodeFactory(DockNodeFactory factory) {
         this.nodeFactory = factory;

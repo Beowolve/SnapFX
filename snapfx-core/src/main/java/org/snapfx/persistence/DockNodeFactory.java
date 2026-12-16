@@ -7,9 +7,8 @@ import javafx.scene.Node;
  * Factory interface for creating DockNode instances during deserialization.
  *
  * <p>When loading a saved layout, the framework needs to recreate the DockNodes
- * that were part of the original layout. Since only the node IDs are stored in
- * the JSON (not the actual JavaFX content), the application must provide a way
- * to recreate nodes from their IDs.</p>
+ * that were part of the original layout. JSON stores placement and optional
+ * content state. The application creates the JavaFX content from the saved type key.</p>
  *
  * <p><b>Usage Example:</b></p>
  * <pre>{@code
@@ -42,8 +41,9 @@ public interface DockNodeFactory {
      * found in the saved layout. The implementation must create and return a
      * DockNode with the given ID and appropriate content.</p>
      *
-     * @param nodeId The unique identifier of the node to create (same ID as used when saving)
-     * @return A DockNode with the specified ID and recreated content, or null if the ID is unknown
+     * @param nodeId persistent type key, which can occur more than once in a layout
+     * @return a fresh node with that type key, or {@code null} to allow fallback
+     *         to a registered instance by layout ID or a placeholder
      */
     DockNode createNode(String nodeId);
 

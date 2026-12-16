@@ -433,6 +433,8 @@ DockLayoutSerializer {
 
 ## 5. API Layer
 
+The [public API baseline](snapfx-core/api/public-api.txt) follows JPMS exports. A graph owns root replacement and revision changes. The drag service owns gesture activation and completion. Clients can observe these transitions through read-only JavaFX properties. This protects the property references while the model remains editable through its own operations. See [ADR 0018](docs/adr/0018-public-api-boundary.md).
+
 The `org.snapfx` module requires JavaFX Base, Graphics and Controls transitively because callers use their types in public signatures. The Gradle library exposes JavaFX Controls through its API configuration, which also supplies Graphics and Base. Gson remains an implementation dependency. See [ADR 0013](docs/adr/0013-facade-and-content-boundaries.md).
 
 The facade owns its live layout engine and drag handlers. Applications can edit the graph through `getDockGraph()` and create connected diagnostics through `createGraphDebugView()` and `createDebugOverlay()`. The shortcut, floating and sidebar controllers and the snapshot service live in non-exported thematic subpackages. The hidden-node list is a live read-only view so changes pass through the same placement operations as the UI.

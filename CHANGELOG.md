@@ -16,6 +16,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Fixes
+
+- **Breaking preview change** — expose graph root, revision and active drag through read-only properties so external writes cannot bypass layout IDs or gesture transitions. Recompile callers and use `setRoot` for root replacement.
+
 ### UI and Interaction
 
 - Make docking icon buttons keyboard-focusable and expose their localized actions to assistive technology.
@@ -32,6 +36,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 - Run the editor, dashboard and persistent workspace examples directly from Gradle or download their Java sources.
 
 ### Build and Tooling
+- Check exported signatures and JavaDoc coverage against the public module surface. Exclude internal implementation types from API search.
 - Generate walkthrough videos and screenshots on demand for the gallery and task guides.
 - Check guide snippets, the external example module, website output and JavaDoc links before release publication.
 
