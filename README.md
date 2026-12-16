@@ -1,4 +1,4 @@
-# ![SnapFX Logo](snapfx-demo/src/main/resources/images/32/snapfx.png) SnapFX - Lightweight JavaFX Docking Framework
+# ![SnapFX – Lightweight JavaFX Docking Framework. Dock. Float. Tab. Split.](docs/images/social_media_banner.png)
 
 ![License](https://img.shields.io/github/license/Beowolve/SnapFX)
 ![Build](https://img.shields.io/github/actions/workflow/status/Beowolve/SnapFX/ci.yml?branch=main)
@@ -7,17 +7,17 @@
 ![JavaFX](https://img.shields.io/badge/JavaFX-21+-orange)
 ![Discord](https://img.shields.io/discord/1472352970426290383)
 
-![MainDemo App Screenshot](docs/images/main-demo.png)
-*MainDemo application showing docking and tabbing.*
-
-See animated feature previews: [docs/ANIMATED_GIFS.md](docs/ANIMATED_GIFS.md)
-
 A high-performance, lightweight JavaFX docking framework that behaves like native professional software (IntelliJ, Visual Studio).
 
 * [x] JPMS compatible
 * [x] No reflection hacks
 * [x] Production-ready architecture
 * [x] Cross-window drag & dock
+
+![MainDemo App Screenshot](docs/images/main-demo.png)
+*MainDemo application showing docking and tabbing.*
+
+See animated feature previews: [docs/ANIMATED_GIFS.md](docs/ANIMATED_GIFS.md)
 
 ## Getting Started
 
