@@ -4,7 +4,7 @@ import Example from '@site/src/components/Example';
 
 Load each panel with JavaFX's `FXMLLoader`. SnapFX docks the resulting root node. The application owns the controller and the data it displays.
 
-[Download the FXML counter](/downloads/fxml.zip) after [installing the preview](/getting-started). Extract the project and run `./gradlew run` or `.\gradlew.bat run`. Click **Increment** twice, close **Counter** and click **Restore counter**. Expect **Count: 2** in the newly loaded view.
+[Download the FXML counter](/downloads/fxml.zip) after [checking the installation instructions](/getting-started). Extract the project and run `./gradlew run` or `.\gradlew.bat run`. Click **Increment** twice, close **Counter** and click **Restore counter**. Expect **Count: 2** in the newly loaded view.
 
 ## Open the controller package
 

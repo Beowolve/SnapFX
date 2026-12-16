@@ -6,9 +6,7 @@
 
 ## Context
 
-SnapFX is still pre-release, so there are no public third-party integrations yet.
-
-Before publishing the first public version, I decided to lock down a clear theme contract that fits a docking framework:
+The theme contract covers both the main scene and floating windows. It follows these principles.
 
 - one API owner should control stylesheet lifecycle for all managed scenes
 - the default look should work without consumer boilerplate

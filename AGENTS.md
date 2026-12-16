@@ -3,7 +3,7 @@
 These instructions are shared for all AI agents working on this workspace.
 
 ## Core Workflow
-- During the 1.0 feature freeze, defer new features unless explicitly approved. Prioritize stability, a maintainable public API and release validation. Review and test necessary compatibility changes before freezing the API.
+- During a release feature freeze, defer new features unless explicitly approved. Prioritize stability, a maintainable public API and release validation. Review and test necessary compatibility changes.
 - Always add or update unit tests for new behavior, bug fixes, or refactors.
 - Prioritize regression tests and meaningful coverage of core and model behavior. Use coverage reports to find risks. Never add tests solely to reach a percentage or enforce a coverage quota.
 - For bug fixes, first add or update a test that reproduces the issue and verify it fails before implementing the fix.
@@ -30,11 +30,11 @@ These instructions are shared for all AI agents working on this workspace.
 - If `MainDemo` visuals change (layout, window composition, look and feel, styling, icons, controls), always run `./scripts/update-main-demo-preview.ps1` and include the updated `docs/images/main-demo.png`.
 - Versioning is controlled by `gradle-jgitver` in `build.gradle.kts`; do not reintroduce custom version calculators in the build script.
 - Use tag-driven releases (`vX.Y.Z`) as the only release source of truth; do not create tags per commit.
-- Maintainability-refactor tagging rule: when roughly half of the planned pre-`v1.0.0` maintainability refactor scope is fully completed, create tag `v0.7.0`; when that refactor scope is fully completed, move project/release baseline to `v0.8.0`.
+- The maintainability refactor milestones are recorded by the existing `v0.7.0` and `v0.8.0` tags.
 - Naming/package convention rule: except for `SnapFX` and `BuildInfo`, framework classes should use the `Dock` prefix; extracted/refactored implementation types must be placed in thematic packages (for example `org.snapfx.shortcuts`) instead of a catch-all `org.snapfx.internal.snapfx`, and related types for one concern should stay co-located in that thematic package.
 - Utility packaging rule: place extracted classes in `org.snapfx.util` only when they are true cross-domain utilities; otherwise keep them in the most fitting thematic package for their concern.
 - Branch workflow policy: while base implementation is ongoing, work directly on `main`; once `develop` exists, integrate features into `develop` and cut release tags from `main` after merge.
-- Pre-release compatibility policy: until the first public Maven release, prefer best technical fixes over backward compatibility; breaking API changes are acceptable when they improve correctness/maintainability. After the first Maven release, public API compatibility becomes mandatory unless explicitly planned as a breaking release.
+- Public API compatibility policy: preserve the supported API from `v1.0.0` onward unless a breaking release is explicitly planned.
 - Status documentation consistency rule: in [STATUS.md](STATUS.md), [DONE.md](DONE.md), and [ROADMAP.md](ROADMAP.md), status bullets must always include a status icon prefix (`✅`, `🚧`, `📋`, `💡`, `❌`, `⚠️`), never plain `- Added/Updated/Completed/...`.
 - Change-history rule: [STATUS.md](STATUS.md) should stay current-state focused; versioned historical details belong in [CHANGELOG.md](CHANGELOG.md).
 - Status/DONE readability rule: keep [STATUS.md](STATUS.md) as a concise current-state snapshot (no changelog/commit-style bullet history), keep [DONE.md](DONE.md) at milestone level only, and keep per-test-case breakdowns/count churn out of both files (details belong in CI output, test reports, or [CHANGELOG.md](CHANGELOG.md) when release-relevant).

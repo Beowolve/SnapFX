@@ -18,7 +18,7 @@ The framework needed resize snapping with these constraints:
 ## Decision Drivers
 
 - Consistent user experience between moving and resizing floating windows
-- No public API expansion for pre-release maintainability
+- Keep the snapping policy internal to preserve the public API
 - Reuse of existing snap engine rules and overlap-aware targeting
 - Clear, predictable resize behavior for active edge/corner interactions
 

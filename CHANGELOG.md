@@ -16,9 +16,15 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+## v1.0.0 - 2026-12-16
+
+### Features
+
+- Use `org.snapfx:snapfx-core:1.0.0` from Maven Central with Java 21 and JavaFX 21. The public API baseline covers exported packages and their public and protected declarations.
+
 ### Fixes
 
-- **Breaking preview change** — expose graph root, revision and active drag through read-only properties so external writes cannot bypass layout IDs or gesture transitions. Recompile callers and use `setRoot` for root replacement.
+- **Migration from 0.11.0** — expose graph root, revision and active drag through read-only properties so external writes cannot bypass layout IDs or gesture transitions. Recompile callers and use `setRoot` for root replacement.
 
 ### UI and Interaction
 
@@ -36,6 +42,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 - Run the editor, dashboard and persistent workspace examples directly from Gradle or download their Java sources.
 
 ### Build and Tooling
+- Verify public Maven Central downloads before publishing stable GitHub releases, notifying Discord and deploying updated installation guides.
+- Preserve the project major version in demo packages and strip development suffixes.
+- Stage signed stable releases in Central Portal for manual approval after verifying the downloads, demos and standalone projects.
 - Launch MainDemo and SimpleExample against the signed Central JAR and retest an existing validation without uploading again.
 - Rehearse Maven Central validation on demand and run the downloadable examples against the validated artifacts before manual review.
 - Check exported signatures and JavaDoc coverage against the public module surface. Exclude internal implementation types from API search.

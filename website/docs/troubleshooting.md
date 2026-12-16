@@ -4,7 +4,7 @@ import Walkthrough from '@site/src/components/Walkthrough';
 
 ## The build cannot resolve snapfx-core
 
-Check the installed version under `~/.m2/repository/org/snapfx/snapfx-core`. Building the main branch can produce a development suffix. Install the [annotated release tag](/getting-started) and match the consumer version exactly. Check that Gradle consults the local repository and Maven uses the same home directory.
+Compare your dependency with the [installation guide](/getting-started). Check that Gradle lists `mavenCentral()` under `repositories` and that your Maven mirror allows access to Maven Central. Disable offline mode and retry with `./gradlew --refresh-dependencies build` or `mvn -U compile`.
 
 ## JavaFX packages or native libraries are missing
 

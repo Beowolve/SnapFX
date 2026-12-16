@@ -26,4 +26,4 @@ Each window has a graph. Iterate `workspace.getFloatingWindows()` and inspect ea
 
 ## Why does the API version differ from my JAR?
 
-The hosted reference follows main. Match your dependency to a [release tag](/release-status). Use the JavaDoc generated from that checkout when exact preview version parity matters.
+The hosted reference follows main. Match your dependency to a [release tag](/release-status). Use the JavaDoc generated from that checkout to match that version exactly.

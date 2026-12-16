@@ -4,7 +4,9 @@ plugins {
 }
 
 repositories {
-    mavenLocal { content { includeGroup("org.snapfx") } }
+    if (providers.gradleProperty("snapfxVersion").isPresent) {
+        mavenLocal { content { includeGroup("org.snapfx") } }
+    }
     mavenCentral()
 }
 
@@ -15,7 +17,7 @@ javafx {
     modules("javafx.controls", "javafx.fxml")
 }
 
-val snapfxVersion = providers.gradleProperty("snapfxVersion").orElse("0.11.0")
+val snapfxVersion = providers.gradleProperty("snapfxVersion").orElse("1.0.0")
 dependencies {
     implementation("org.snapfx:snapfx-core:${snapfxVersion.get()}")
 }

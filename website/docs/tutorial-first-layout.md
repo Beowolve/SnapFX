@@ -8,7 +8,7 @@ Build an editor with a console underneath and a project tree that spans the left
 
 ## Run it
 
-From a current SnapFX development checkout use `./gradlew :snapfx-core:runDocsExample -Pexample=FirstLayout`. This task was added after the v0.11.0 tag.
+From the SnapFX source checkout, run `./gradlew :snapfx-core:runDocsExample -Pexample=FirstLayout`.
 
 In a [separate Gradle or Maven project](/getting-started), save the file below as `src/main/java/org/snapfx/documentation/examples/FirstLayout.java`. Run `./gradlew run` or launch the class with your JavaFX configuration.
 

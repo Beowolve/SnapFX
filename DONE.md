@@ -18,7 +18,7 @@
 - ✅ **Quality Baseline Delivered**: Automated tests with regression-test policy and CI stability guards
 - ✅ **Release Pipeline Delivered**: Tag-driven releases, cross-platform demo packaging, and release checksums
 - ✅ **API baseline**: Exported declarations and JavaDoc type coverage are checked against a reviewed Java 21 baseline.
-- ✅ **Maven Central Readiness Delivered**: Sonatype wiring and publish-policy gating for stable releases
+- ✅ **Stable distribution** — signed Maven Central bundles, demo and example verification, manual approval and public checksum checks before GitHub publication.
 
 ## Documentation Baseline
 

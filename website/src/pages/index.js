@@ -11,7 +11,7 @@ export default function Home() {
       <header className="mast">
         <div className="spread">
           <div>
-            <Link to="/release-status" className="edition">v0.11.0 · Public preview</Link>
+            <Link to="/release-status" className="edition">v1.0.0 · Migration guide</Link>
             <h1>Docking for<br/><em>JavaFX.</em></h1>
             <p>Give users control of their workspace. Split editors, group tabs, float tools and restore the layout on the next launch.</p>
             <div className="actions"><Link className="primary" to="/getting-started">Get started →</Link>

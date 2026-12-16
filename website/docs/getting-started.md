@@ -1,22 +1,10 @@
 # Install SnapFX
 
-Use **JDK 21** and **JavaFX 21**. These instructions target the **v0.11.0** preview. Maven Central publication is planned for 1.0. If you only want to explore, [download a packaged demo](/gallery).
-
-## Install the library locally
-
-Check `java -version` and `JAVA_HOME` first. Use a JDK without bundled JavaFX to avoid mixing two runtimes. From a terminal with Git installed, run the following once. On Windows use `.\gradlew.bat` in place of `./gradlew`.
-
-```bash
-git clone --branch v0.11.0 https://github.com/Beowolve/SnapFX.git
-cd SnapFX
-./gradlew :snapfx-core:publishToMavenLocal
-```
-
-You should see `BUILD SUCCESSFUL`. The wrapper installs the library, POM and Gradle metadata under your local Maven repository. Keep the tag checkout for the [runnable tutorials](/tutorial-first-layout). For the next steps switch to **your own project**.
+Use **JDK 21** and **JavaFX 21**. The examples use **SnapFX v1.0.0** from Maven Central. To explore without a build, [download a packaged demo](/gallery).
 
 ## Start with a complete project
 
-After installing the preview locally, extract one ZIP into a new directory. Set `JAVA_HOME` to JDK 21. Run the command from the directory containing the build file.
+Extract one ZIP into a new directory. Set `JAVA_HOME` to JDK 21. Run the command from the directory containing the build file.
 
 | Project | Windows | macOS and Linux |
 | --- | --- | --- |
@@ -28,7 +16,7 @@ Both editors put Console below Editor. Drag its header to the right edge to chec
 
 ## Gradle Kotlin DSL
 
-Use this in `build.gradle.kts`. The OpenJFX plugin selects native libraries for your platform. Limit local resolution to the SnapFX group so that unrelated local artifacts cannot shadow Central.
+Use this in `build.gradle.kts`. The OpenJFX plugin selects native libraries for your platform.
 
 ```kotlin
 plugins {
@@ -37,7 +25,6 @@ plugins {
 }
 
 repositories {
-    mavenLocal { content { includeGroup("org.snapfx") } }
     mavenCentral()
 }
 
@@ -47,7 +34,7 @@ javafx {
 }
 
 dependencies {
-    implementation("org.snapfx:snapfx-core:0.11.0")
+    implementation("org.snapfx:snapfx-core:1.0.0")
 }
 
 application {
@@ -57,13 +44,13 @@ application {
 
 ## Maven
 
-Add this inside `<dependencies>` in a JavaFX application's `pom.xml` with compiler release 21. Maven reads your local repository by default. Keep the same repository location if you use custom Maven settings.
+Add this inside `<dependencies>` in a JavaFX application's `pom.xml` with compiler release 21.
 
 ```xml
 <dependency>
     <groupId>org.snapfx</groupId>
     <artifactId>snapfx-core</artifactId>
-    <version>0.11.0</version>
+    <version>1.0.0</version>
 </dependency>
 ```
 

@@ -24,4 +24,4 @@ Attach your stylesheet to the appropriate scene or parent. Floating windows have
 
 ## Check the result
 
-Check focused and unfocused tabs, hover, keyboard focus and both orientations. Inspect the active style classes in a scene inspector before relying on skin internals. Preview selectors can change. Keep overrides small and compare against [the shipped CSS](https://github.com/Beowolve/SnapFX/tree/main/snapfx-core/src/main/resources) on upgrades.
+Check focused and unfocused tabs, hover, keyboard focus and both orientations. Inspect the active style classes in a scene inspector before relying on skin internals. Skin-specific selectors can change between versions. Keep overrides small and compare against [the shipped CSS](https://github.com/Beowolve/SnapFX/tree/main/snapfx-core/src/main/resources) on upgrades.

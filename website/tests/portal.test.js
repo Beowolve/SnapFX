@@ -24,12 +24,13 @@ test("each walkthrough has a guide, a WebM and matching widescreen stills", () =
   }
 });
 
-test("onboarding uses the same preview coordinates as the tested README", () => {
+test("onboarding uses the same stable coordinates as the tested README", () => {
   const guide = read("docs/getting-started.md");
   const coordinates = read("../README.md").match(/org\.snapfx:snapfx-core:([\d.]+)/);
   assert.ok(coordinates);
   for (const project of ["fxml", "editor"]) {
     const gradle = read("../examples/" + project + "/build.gradle.kts");
+    assert.ok(gradle.includes('if (providers.gradleProperty("snapfxVersion").isPresent) {'));
     assert.ok(gradle.includes('orElse("' + coordinates[1] + '")'));
     const catalog = read("../gradle/libs.versions.toml");
     for (const key of ["javafx-runtime", "javafx-plugin"]) {
@@ -41,7 +42,12 @@ test("onboarding uses the same preview coordinates as the tested README", () => 
   assert.ok(guide.includes(coordinates[0]));
   assert.ok(guide.includes("<version>" + coordinates[1] + "</version>"));
   assert.ok(guide.includes("v" + coordinates[1]));
-  assert.ok(guide.includes("publishToMavenLocal"));
+  for (const file of ["../README.md", "docs/getting-started.md", "docs/release-status.md",
+    "docs/troubleshooting.md", "../examples/editor/README.md", "../examples/fxml/README.md"]) {
+    const content = read(file);
+    assert.match(content, /Maven Central/, file);
+    assert.doesNotMatch(content, /publishToMavenLocal|mavenLocal\s*\{|until .*available|once available|before publication|locally installed build/i, file);
+  }
   assert.ok(read("src/pages/index.js").includes("v" + coordinates[1]));
   assert.ok(read("docs/release-status.md").includes(coordinates[1]));
 });

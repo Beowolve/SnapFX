@@ -24,28 +24,11 @@ See animated feature previews: [docs/ANIMATED_GIFS.md](docs/ANIMATED_GIFS.md)
 
 [Installation](https://snapfx.org/getting-started) · [First layout](https://snapfx.org/tutorial-first-layout) · [Demo gallery](https://snapfx.org/gallery) · [Cookbook](https://snapfx.org/examples)
 
-From the current development checkout, run `./gradlew :snapfx-core:runDocsExample -Pexample=FirstLayout`. Replace `FirstLayout` with `Dashboard` or `Workspace` for the other tutorials. The workspace example writes `.snapfx-example.json` in your home directory.
-
-Maven Central publishing is currently in progress and not yet publicly available.
-Until then, use the project source directly and/or the demo assets from GitHub Releases.
-
-## Public Preview Status
-
-- **Status:** Public Preview
-- API considered stable but packaging is still being finalized.
-- Maven Central publishing is not live yet; current work focuses on packaging hardening and publishing readiness.
-- Planned first Maven coordinates remain: `org.snapfx:snapfx-core`.
-- Current project state and open items are tracked in [STATUS.md](STATUS.md) and [ROADMAP.md](ROADMAP.md).
+From the SnapFX source checkout, run `./gradlew :snapfx-core:runDocsExample -Pexample=FirstLayout`. Replace `FirstLayout` with `Dashboard` or `Workspace` for the other tutorials. The workspace example writes `.snapfx-example.json` in your home directory.
 
 ### Installation
 
-Use JDK 21. Until Maven Central publication, install the tagged core locally:
-
-```bash
-git clone --branch v0.11.0 https://github.com/Beowolve/SnapFX.git
-cd SnapFX
-./gradlew :snapfx-core:publishToMavenLocal
-```
+Use JDK 21 and JavaFX 21. Add `org.snapfx:snapfx-core:1.0.0` from Maven Central. If you are upgrading from 0.11.0, [review the three read-only properties and recompile](https://snapfx.org/release-status).
 
 **Gradle Kotlin DSL** — configure OpenJFX to select the platform-specific JavaFX libraries.
 
@@ -55,7 +38,6 @@ plugins {
     id("org.openjfx.javafxplugin") version "0.1.0"
 }
 repositories {
-    mavenLocal { content { includeGroup("org.snapfx") } }
     mavenCentral()
 }
 javafx {
@@ -63,7 +45,7 @@ javafx {
     modules("javafx.controls")
 }
 dependencies {
-    implementation("org.snapfx:snapfx-core:0.11.0")
+    implementation("org.snapfx:snapfx-core:1.0.0")
 }
 ```
 
@@ -73,7 +55,7 @@ dependencies {
 <dependency>
     <groupId>org.snapfx</groupId>
     <artifactId>snapfx-core</artifactId>
-    <version>0.11.0</version>
+    <version>1.0.0</version>
 </dependency>
 ```
 

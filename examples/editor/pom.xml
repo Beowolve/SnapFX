@@ -6,7 +6,7 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
-    <snapfx.version>0.11.0</snapfx.version>
+    <snapfx.version>1.0.0</snapfx.version>
   </properties>
   <dependencies>
     <dependency>

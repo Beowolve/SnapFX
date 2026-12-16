@@ -1,4 +1,4 @@
-# Pre-release performance and accessibility checks
+# Performance and accessibility checks
 
 Measured on Windows on 2026-12-16. Repeat after changing the rendering pipeline, controls, navigation or media. Timings are local observations, not CI limits.
 

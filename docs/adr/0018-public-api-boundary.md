@@ -16,4 +16,4 @@ Check exported signatures, generic declarations, constants and transitive module
 
 ## Consequences
 
-The three return type changes require recompilation during the preview. Listener-only consumers can keep observing the same properties. After the stable release, review any intentional baseline update for source and binary compatibility. A textual diff may include harmless declaration reordering. It cannot detect changes to behavior, defaults, annotations or serialized layouts. Keep real consumer builds, lifecycle tests and layout migration checks alongside it.
+Applications upgrading from 0.11.0 must recompile callers of the three changed properties. Listener-only consumers can keep observing the same properties. Review every proposed baseline update for source and binary compatibility. A textual diff may include harmless declaration reordering. It cannot detect changes to behavior, defaults, annotations or serialized layouts. Keep real consumer builds, lifecycle tests and layout migration checks alongside it.

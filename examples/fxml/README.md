@@ -1,8 +1,7 @@
 # FXML counter
 
-Use JDK 21. Clone https://github.com/Beowolve/SnapFX at tag `v0.11.0` and run
-`./gradlew :snapfx-core:publishToMavenLocal` there once. From the extracted
-project run `./gradlew run` or `.\gradlew.bat run` on Windows.
+Use JDK 21. This project uses SnapFX 1.0.0 from Maven Central.
+Run `./gradlew run` or `.\gradlew.bat run` on Windows.
 
 Increment the count, close Counter with its header button and select Restore counter.
 The new FXML controller reads the same count from the application model.

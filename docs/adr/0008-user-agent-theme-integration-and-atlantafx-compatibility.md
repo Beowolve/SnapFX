@@ -5,7 +5,7 @@
 
 ## Context
 
-SnapFX should stay dependency-light and Modena-ready by default before the first public Maven release.
+SnapFX should work with Modena by default and keep third-party theme dependencies optional.
 At the same time, users requested compatibility when applications switch the global JavaFX user-agent stylesheet to AtlantaFX.
 
 Constraints:
