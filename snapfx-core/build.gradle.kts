@@ -31,6 +31,7 @@ java {
 }
 
 javafx {
+    configuration = "api"
     version = libs.versions.javafx.runtime.get()
     modules(*javafxModules.toTypedArray())
 }

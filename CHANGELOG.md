@@ -17,6 +17,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 ## Unreleased
 
 ### Fixes
+- ✅ Expose JavaFX types used by the SnapFX API to modular consumers and include JavaFX Controls in the published compile dependencies.
 - ✅ Release detached debug inspectors and overlays, pause automatic exports while detached and stop polling drag targets in idle or hidden windows.
 - ✅ Allow discarded embedded SnapFX instances to be collected while their shared application stage remains open.
 - ✅ Release obsolete panel placement history on removal and layout replacement so restore targets cannot keep discarded panels or windows alive.

@@ -433,6 +433,8 @@ DockLayoutSerializer {
 
 ## 5. API Layer
 
+The `org.snapfx` module requires JavaFX Base, Graphics and Controls transitively because callers use their types in public signatures. The Gradle library exposes JavaFX Controls through its API configuration, which also supplies Graphics and Base. Gson remains an implementation dependency. See [ADR 0013](docs/adr/0013-facade-and-content-boundaries.md).
+
 The facade owns its live layout engine and drag handlers. Applications can edit the graph through `getDockGraph()` and create connected diagnostics through `createGraphDebugView()` and `createDebugOverlay()`. The shortcut, floating and sidebar controllers and the snapshot service live in non-exported thematic subpackages. The hidden-node list is a live read-only view so changes pass through the same placement operations as the UI.
 
 Content serializers exchange JSON object text. The layout serializer validates and embeds that object under `contentData`, preserving the existing file structure without exposing Gson types. See [ADR 0013](docs/adr/0013-facade-and-content-boundaries.md).

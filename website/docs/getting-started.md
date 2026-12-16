@@ -3,6 +3,10 @@
 SnapFX is currently in a public-preview release-readiness phase (`0.x`).
 Until Maven Central publication is live, use source checkout or GitHub Release demo assets.
 
+## Modular applications
+
+With SnapFX and its dependencies on the module path, add `requires org.snapfx;` to your application module. This makes JavaFX Base, Graphics and Controls readable through SnapFX. Declare any additional JavaFX modules your application uses directly. Gson is a runtime dependency of SnapFX.
+
 ## Run Tests
 
 ```bash

@@ -8,6 +8,8 @@ Applications could replace the running drag service's drop handlers or clear the
 
 ## Decision
 
+Expose JavaFX Base, Graphics and Controls transitively in JPMS. Applications need these modules to use the properties, nodes and controls in public signatures. Declare JavaFX Controls as a Gradle API dependency so the generated Maven POM also includes it at compile time. Keep Gson private to the implementation.
+
 Keep the graph public for layout construction. Limit access to the facade's engine and drag service to its package. Provide factories for diagnostics that observe the same graph and drag state. Place controllers and snapshot orchestration under each domain's non-exported `internal` package. Expose a live unmodifiable list of hidden nodes and use the existing removal operation during demo reset.
 
 Exchange content as JSON object text at the application boundary. Parse it strictly on save and embed the object directly so older layouts remain readable. A Java null omits state. Arrays, primitives and JSON null are invalid top-level content.

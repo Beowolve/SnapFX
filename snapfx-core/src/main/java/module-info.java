@@ -2,12 +2,14 @@
  * SnapFX - A lightweight JavaFX docking framework
  * This module provides a complete docking system with drag &amp; drop support,
  * layout persistence, and a clean separation between model and view.
+ * The public API exposes JavaFX controls, scene nodes and properties, so consumer
+ * modules read the corresponding JavaFX modules through {@code org.snapfx}.
  */
 module org.snapfx {
     // JavaFX dependencies
-    requires javafx.controls;
-    requires javafx.graphics;
-    requires javafx.base;
+    requires transitive javafx.controls;
+    requires transitive javafx.graphics;
+    requires transitive javafx.base;
     requires java.desktop;
 
     // JSON serialization
