@@ -954,6 +954,48 @@ class DockLayoutEngineTest extends ApplicationTest {
     }
 
     @Test
+    void testTabChangesDisposeReplacedAndRemovedViewsWithoutFullRebuild() {
+        DockTabPane tabs = new DockTabPane();
+        DockNode stable = new DockNode(new Label("Stable"), "Stable");
+        tabs.addChild(stable);
+        tabs.addChild(new DockNode(new Label("Second"), "Second"));
+        dockGraph.setRoot(tabs);
+        layoutEngine.buildSceneGraph();
+        for (int i = 0; i < 20; i++) {
+            DockNodeView old = layoutEngine.getDockNodeView(stable);
+            DockNode added = new DockNode(new Label("Extra"), "Extra");
+            tabs.addChild(added);
+            assertNotSame(old, layoutEngine.getDockNodeView(stable));
+            assertNull(old.getHeader().getOnMousePressed());
+            DockNodeView removed = layoutEngine.getDockNodeView(added);
+            tabs.removeChild(added);
+            assertNull(layoutEngine.getDockNodeView(added));
+            assertNull(removed.getHeader().getOnMousePressed());
+            assertEquals(3, getViewCache().size());
+        }
+    }
+
+    @Test
+    void testSplitRemovalDisposesNestedViewsWithoutFullRebuild() {
+        DockSplitPane split = new DockSplitPane(Orientation.HORIZONTAL);
+        DockTabPane tabs = new DockTabPane();
+        DockNode node = new DockNode(new Label("Nested"), "Nested");
+        tabs.addChild(node);
+        split.addChild(tabs);
+        split.addChild(new DockNode(new Label("Other"), "Other"));
+        split.addChild(new DockNode(new Label("Third"), "Third"));
+        dockGraph.setRoot(split);
+        layoutEngine.buildSceneGraph();
+        DockNodeView removed = layoutEngine.getDockNodeView(node);
+        split.removeChild(tabs);
+        assertNull(layoutEngine.getViewForElement(tabs));
+        assertNull(layoutEngine.getDockNodeView(node));
+        assertNull(removed.getHeader().getOnMousePressed());
+        tabs.addChild(new DockNode(new Label("Detached"), "Detached"));
+        assertEquals(3, getViewCache().size());
+    }
+
+    @Test
     void testClearCache() {
         DockNode node = new DockNode(new Label("Test"), "Test Node");
         dockGraph.setRoot(node);

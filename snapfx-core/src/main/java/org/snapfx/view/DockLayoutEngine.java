@@ -189,6 +189,7 @@ public class DockLayoutEngine {
         ListChangeListener<DockElement> childrenListener = change -> {
             while (change.next()) {
                 if (change.wasAdded() || change.wasRemoved()) {
+                    change.getRemoved().forEach(this::clearCacheForElement);
                     rebuildSplitPane(splitPane, model);
                 }
             }
@@ -268,6 +269,7 @@ public class DockLayoutEngine {
         ListChangeListener<DockElement> childrenListener = change -> {
             while (change.next()) {
                 if (change.wasAdded() || change.wasRemoved()) {
+                    change.getRemoved().forEach(this::clearCacheForElement);
                     rebuildTabPane(tabPane, model);
                 }
             }
@@ -321,7 +323,7 @@ public class DockLayoutEngine {
             return;
         }
 
-        viewCache.remove(element.getId());
+        runCleanupTasks(viewCache.remove(element.getId()));
 
         if (element instanceof DockContainer container) {
             for (DockElement child : container.getChildren()) {

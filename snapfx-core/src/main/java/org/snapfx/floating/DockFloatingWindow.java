@@ -123,6 +123,7 @@ public final class DockFloatingWindow {
     private final List<Runnable> tabSelectionListenersCleanup;
 
     private Stage stage;
+    private boolean closed;
     private Double preferredX;
     private Double preferredY;
     private double preferredWidth = DEFAULT_WIDTH;
@@ -507,10 +508,12 @@ public final class DockFloatingWindow {
 
     /**
      * Shows this floating window and rebuilds its layout.
+     * Reopening creates fresh views and listeners for the retained model.
      *
      * @param ownerStage optional owner stage
      */
     public void show(Stage ownerStage) {
+        closed = false;
         if (stage == null) {
             stage = createStage(ownerStage);
         }
@@ -848,6 +851,7 @@ public final class DockFloatingWindow {
 
     /**
      * Returns the rendered view for a dock node in this floating layout.
+     * Closing the window releases its views until it is shown again.
      *
      * @param node node whose view should be resolved
      * @return rendered node view, or {@code null}
@@ -972,6 +976,7 @@ public final class DockFloatingWindow {
             suppressCloseRequestHandling = true;
         }
         if (stage == null) {
+            releaseLayoutViews();
             if (notify && onWindowClosed != null) {
                 onWindowClosed.accept(this);
             }
@@ -2032,7 +2037,7 @@ public final class DockFloatingWindow {
     }
 
     private void rebuildLayout() {
-        if (layoutContainer == null) {
+        if (closed || layoutContainer == null) {
             return;
         }
         Node layout = floatingLayoutEngine.buildSceneGraph();
@@ -2487,10 +2492,25 @@ public final class DockFloatingWindow {
         }
     }
 
+    private void releaseLayoutViews() {
+        // Queued graph updates must not recreate listeners after the window closes.
+        closed = true;
+        clearTabSelectionListeners();
+        floatingLayoutEngine.clearCache();
+        layoutContainer.getChildren().clear();
+        dropZonesOverlay.prefWidthProperty().unbind();
+        dropZonesOverlay.prefHeightProperty().unbind();
+        dropIndicator.prefWidthProperty().unbind();
+        dropIndicator.prefHeightProperty().unbind();
+        if (layoutContainer.getParent() instanceof StackPane stack) {
+            stack.getChildren().removeAll(layoutContainer, dropZonesOverlay, dropIndicator);
+        }
+    }
+
     private void onWindowHidden(Stage hiddenStage) {
         clearDropPreview();
         clearTargetCursorOverride();
-        clearTabSelectionListeners();
+        releaseLayoutViews();
         if (hiddenStage.isMaximized() && hasRestoreBounds) {
             preferredX = restoreX;
             preferredY = restoreY;
@@ -2505,7 +2525,9 @@ public final class DockFloatingWindow {
 
         if (iconPane != null) {
             iconPane.getChildren().clear();
+            iconPane = null;
         }
+        titleLabel = null;
         if (titleBarContextMenu != null) {
             titleBarContextMenu.hide();
             titleBarContextMenu = null;

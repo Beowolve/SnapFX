@@ -43,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,6 +55,7 @@ class DockFloatingWindowTest {
         } catch (IllegalStateException ignored) {
             // JavaFX is already running.
         }
+        Platform.setImplicitExit(false);
     }
 
     @Test
@@ -1265,6 +1267,29 @@ class DockFloatingWindowTest {
 
             attachItem.fire();
             assertTrue(attachRequested.get());
+        });
+    }
+
+    @Test
+    void testClosedWindowReleasesViewsUntilShownAgain() {
+        runOnFxThreadAndWait(() -> {
+            DockNode node = new DockNode(new Label("Panel"), "Panel");
+            DockFloatingWindow window = new DockFloatingWindow(node);
+            try {
+                window.show(null);
+                DockNodeView old = window.getDockNodeView(node);
+                assertNotNull(old);
+                window.closeWithoutNotification();
+                assertNull(window.getDockNodeView(node));
+                assertNull(old.getHeader().getOnMousePressed());
+                invokeRebuildLayout(window);
+                assertNull(window.getDockNodeView(node));
+                window.show(null);
+                assertNotNull(window.getDockNodeView(node));
+                assertNotSame(old, window.getDockNodeView(node));
+            } finally {
+                window.closeWithoutNotification();
+            }
         });
     }
 
