@@ -1,6 +1,6 @@
 // @ts-check
 
-const archived = require("node:fs").existsSync(require("node:path").join(__dirname, "versions.json"));
+const [stable] = require("./versions.json");
 const config = {
   title: "SnapFX",
   tagline: "Lightweight JavaFX Docking Framework",
@@ -23,8 +23,11 @@ const config = {
       {
         docs: {
           routeBasePath: "/",
-          lastVersion: "current",
-          versions: {current: {label: "Latest", banner: "none"}},
+          lastVersion: stable,
+          versions: {
+            current: {label: "Development", path: "/", banner: "none"},
+            [stable]: {label: stable + " (stable)", path: stable, banner: "none"}
+          },
           sidebarPath: "./sidebars.js",
           editUrl: "https://github.com/Beowolve/SnapFX/tree/main/website/"
         },
@@ -54,7 +57,7 @@ const config = {
         {to: "/gallery", label: "Gallery", position: "left"},
         {to: "/examples", label: "Cookbook", position: "left"},
         {type: "search", position: "right"},
-        ...(archived ? [{type: "docsVersionDropdown", position: "right"}] : []),
+        {type: "docsVersionDropdown", position: "right"},
         {
           href: "https://snapfx.org/api/",
           label: "API",

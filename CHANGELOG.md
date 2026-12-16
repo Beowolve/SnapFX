@@ -16,6 +16,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Fixes
+
+- Mark the latest stable guide as maintained and distinguish it from development documentation in the version menu.
+
 ### Documentation
 
 - Select SnapFX 1.0.0 on the documentation site to browse and search its guides, examples and JavaDoc alongside the latest documentation.

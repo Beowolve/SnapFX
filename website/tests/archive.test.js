@@ -2,6 +2,16 @@ const {test} = require("node:test");
 const assert = require("node:assert/strict");
 const {freezeGuide, archive} = require("../archive");
 
+test("the newest archived release is stable and keeps its public URL", () => {
+  const [stable] = require("../versions.json");
+  const {docs} = require("../docusaurus.config").presets[0][1];
+  assert.equal(docs.lastVersion, stable);
+  assert.equal(docs.versions[stable].path, stable);
+  assert.equal(docs.versions[stable].banner, "none");
+  assert.equal(docs.versions.current.path, "/");
+  assert.equal(docs.versions.current.label, "Development");
+});
+
 test("archives keep guide, API, source and download references together", () => {
   const page = freezeGuide(
     '[Guide](/closing#policy) [Ref](https://snapfx.org/api/org.snapfx/index.html) ![Tool](/img/tool.png)\n<Example name="Demo"/>',

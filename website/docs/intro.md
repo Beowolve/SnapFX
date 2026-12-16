@@ -33,4 +33,4 @@ For imports, explicit tool keys and a full runnable application, follow [Your fi
 
 Use **snapfx-core** in your application. It contains the layout model, JavaFX views, interaction handling, built-in styles and persistence. **snapfx-demo** is an example host with a Settings panel and diagnostic tools. Its editor, file menu and AtlantaFX dependency are application choices.
 
-Choose **Latest** for the development branch or select a release in the version menu for its guides, downloads and JavaDoc. See the [migration guide](/release-status) when upgrading.
+Choose **Development** for the development branch or select a release in the version menu for its guides, downloads and JavaDoc. See the [migration guide](/release-status) when upgrading.
