@@ -181,6 +181,7 @@ public class SnapFX {
     private PauseTransition pendingThemeStylesheetApplyTransition;
     private String pendingThemeStylesheetPreviousUrl;
     private DockUserAgentThemeMode userAgentThemeMode = DockUserAgentThemeMode.AUTO;
+    private DockSplitterStyleMode splitterStyleMode = DockSplitterStyleMode.DOCK_ONLY;
 
     private Pane rootContainer; // Container that holds the buildLayout() result
     private StackPane layoutContentHost;
@@ -272,8 +273,8 @@ public class SnapFX {
         this.floatingController = new DockFloatingController();
         this.shortcutKeyEventFilter = this::handleShortcutKeyPressed;
         this.sideBarOverlayMouseEventFilter = this::handleRootContainerMousePressed;
-        this.rootContainerSceneListener = (obs, oldScene, newScene) -> rebindShortcutScene(newScene);
-        this.primaryStageSceneListener = (obs, oldScene, newScene) -> applyManagedThemeStylesheet(newScene, null);
+        this.rootContainerSceneListener = (obs, oldScene, newScene) -> onRootSceneChanged(oldScene, newScene);
+        this.primaryStageSceneListener = (obs, oldScene, newScene) -> onPrimarySceneChanged(oldScene, newScene);
         this.weakPrimaryStageSceneListener = new WeakChangeListener<>(primaryStageSceneListener);
         this.dockPlacementMemory = new WeakHashMap<>();
         this.hiddenNodes = FXCollections.observableArrayList();
@@ -326,10 +327,12 @@ public class SnapFX {
      * @param stage primary application stage
      */
     public void initialize(Stage stage) {
+        Scene previousScene = primaryStage == null ? null : primaryStage.getScene();
         if (primaryStage != null) {
             primaryStage.sceneProperty().removeListener(weakPrimaryStageSceneListener);
         }
         this.primaryStage = stage;
+        releaseDetachedSplitterStyle(previousScene);
         if (primaryStage != null) {
             primaryStage.sceneProperty().addListener(weakPrimaryStageSceneListener);
         }
@@ -491,6 +494,32 @@ public class SnapFX {
     public void setThemeStylesheet(String stylesheetResourcePath) {
         String previousStylesheetUrl = themeStylesheetManager.setStylesheetResourcePath(stylesheetResourcePath);
         scheduleManagedThemeStylesheetApply(previousStylesheetUrl);
+    }
+
+    /**
+     * Returns the scope of the compact splitter style.
+     *
+     * @return the current scope, initially {@link DockSplitterStyleMode#DOCK_ONLY}
+     */
+    public DockSplitterStyleMode getSplitterStyleMode() {
+        return splitterStyleMode;
+    }
+
+    /**
+     * Changes divider styling in the managed primary, embedded and floating scenes.
+     * Scene-wide styling also affects application split panes outside the docking layout
+     * in those scenes. Other scenes and the global user-agent stylesheet are unaffected.
+     *
+     * @param mode desired scope, or {@code null} to restore {@link DockSplitterStyleMode#DOCK_ONLY}
+     * @throws IllegalStateException if called outside the JavaFX Application Thread
+     */
+    public void setSplitterStyleMode(DockSplitterStyleMode mode) {
+        requireFxThreadMutation("splitterStyleMode");
+        var target = Objects.requireNonNullElse(mode, DockSplitterStyleMode.DOCK_ONLY);
+        if (splitterStyleMode != target) {
+            splitterStyleMode = target;
+            forEachManagedScene(scene -> themeStylesheetManager.applySplitterStyle(scene, target));
+        }
     }
 
     /**
@@ -1407,20 +1436,46 @@ public class SnapFX {
     }
 
     private void applyManagedThemeStylesheetToManagedScenes(String previousStylesheetUrl) {
-        if (primaryStage != null) {
-            applyManagedThemeStylesheet(primaryStage.getScene(), previousStylesheetUrl);
+        forEachManagedScene(scene -> applyManagedThemeStylesheet(scene, previousStylesheetUrl));
+    }
+
+    private void forEachManagedScene(Consumer<Scene> action) {
+        Scene primary = primaryStage == null ? null : primaryStage.getScene();
+        if (primary != null) {
+            action.accept(primary);
         }
-        if (rootContainer != null) {
-            applyManagedThemeStylesheet(rootContainer.getScene(), previousStylesheetUrl);
+        if (rootContainer != null && rootContainer.getScene() != null && rootContainer.getScene() != primary) {
+            action.accept(rootContainer.getScene());
         }
         for (DockFloatingWindow floatingWindow : floatingWindows) {
-            applyManagedThemeStylesheet(floatingWindow.getScene(), previousStylesheetUrl);
+            if (floatingWindow.getScene() != null) {
+                action.accept(floatingWindow.getScene());
+            }
         }
     }
 
     private void applyManagedThemeStylesheet(Scene scene, String previousStylesheetUrl) {
         themeStylesheetManager.applyToScene(scene, previousStylesheetUrl);
         applyUserAgentThemeCompatibilityStylesheet(scene);
+        themeStylesheetManager.applySplitterStyle(scene, splitterStyleMode);
+    }
+
+    private void onRootSceneChanged(Scene previous, Scene current) {
+        rebindShortcutScene(current);
+        releaseDetachedSplitterStyle(previous);
+        themeStylesheetManager.applySplitterStyle(current, splitterStyleMode);
+    }
+
+    private void onPrimarySceneChanged(Scene previous, Scene current) {
+        releaseDetachedSplitterStyle(previous);
+        applyManagedThemeStylesheet(current, null);
+    }
+
+    private void releaseDetachedSplitterStyle(Scene scene) {
+        if (scene != null && (primaryStage == null || primaryStage.getScene() != scene)
+            && (rootContainer == null || rootContainer.getScene() != scene)) {
+            themeStylesheetManager.applySplitterStyle(scene, DockSplitterStyleMode.NATIVE);
+        }
     }
 
     private void applyUserAgentThemeCompatibilityStylesheet(Scene scene) {

@@ -34,9 +34,10 @@
     -fx-border-color: -color-border-default;
 }
 
-.dock-split-pane > .split-pane-divider,
-.dock-split-pane .split-pane-divider {
-    -fx-background-color: -color-border-default;
+.split-pane:horizontal,
+.split-pane:vertical {
+    -snapfx-splitter-base: -color-bg-subtle;
+    -snapfx-splitter-accent: -color-accent-emphasis;
 }
 
 .dock-node-title-label,

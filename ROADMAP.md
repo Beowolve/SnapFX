@@ -305,7 +305,7 @@ examples of how this can be done.
 - 💡 **Custom icons**: Replace default icons
 - 💡 **Tab styles**: Different tab appearances
 - 💡 **Header styles**: Customizable node headers
-- 💡 **Splitter styles**: Custom divider appearance
+- ✅ **Splitter styles**: Native, docking-only and scene-wide divider styling with runtime switching
 
 **Estimated Time**: 2 days
 

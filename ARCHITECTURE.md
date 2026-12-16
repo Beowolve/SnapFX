@@ -527,6 +527,8 @@ Theme stylesheet internals are encapsulated in `org.snapfx.theme`:
 - `DockThemeCatalog`: built-in named theme map/list (`Light`, `Dark`)
 - `DockThemeStylesheetManager`: path/url resolution and scene stylesheet application
 
+Splitter styling is independent of the selected theme. The stylesheet manager selects one of two scopes or removes both for `NATIVE`. The default `DOCK_ONLY` selector matches direct dividers of docking split panes, so split panes in panel content retain their native appearance. `SCENE_WIDE` includes application controls in the same scene. The primary stage, embedded layout and floating windows share the selected mode. Changing scenes removes the splitter override from a scene once the primary stage and layout have both left it. See [ADR 0016](docs/adr/0016-splitter-style-scope.md).
+
 SnapFX keeps the scene listener alive while the layout is in use. The primary stage holds only a weak registration, so reusing a stage does not retain discarded layouts. Reinitialization explicitly removes the registration from the previous stage.
 
 User-agent theme compatibility behavior is coordinated by `SnapFX`:
@@ -536,7 +538,7 @@ User-agent theme compatibility behavior is coordinated by `SnapFX`:
 - `MODENA`: forces compatibility layer off
 - `ATLANTAFX_COMPAT`: forces compatibility layer on
 - `refreshUserAgentThemeIntegration()`: reapplies compatibility state to primary/floating managed scenes (for runtime user-agent stylesheet changes)
-- Compatibility styling is additive (`/snapfx-atlantafx-compat.css`) and keeps `snapfx-core` free of hard AtlantaFX module dependencies. AtlantaFX color lookups are scoped to SnapFX selectors so the host application's scene root retains its own styling.
+- Compatibility styling is additive (`/snapfx-atlantafx-compat.css`) and keeps `snapfx-core` free of hard AtlantaFX module dependencies. Split panes expose AtlantaFX colors through SnapFX-specific lookups consumed by the active divider stylesheet.
 - MainDemo applies user-agent theme changes after the theme selector's popup closes. It recreates the main scene's standard ComboBox skins so their popups resolve colors from the selected theme.
 
 Localization internals are split between public extension API and internal resolver service:

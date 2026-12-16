@@ -186,6 +186,7 @@ try {
 ### Look & Feel
 - **Native Look**: Seamless integration with the JavaFX Modena theme
 - **Themeable**: Dark/Light mode included
+- **Splitters**: Compact dividers with a theme-colored hover apply to docking splits by default (`DOCK_ONLY`). Use `snapFX.setSplitterStyleMode(DockSplitterStyleMode.SCENE_WIDE)` on the JavaFX thread to include regular split panes in managed scenes, or `NATIVE` to use the active theme's dividers everywhere.
 - **CSS-based**: Fully customizable
 
 

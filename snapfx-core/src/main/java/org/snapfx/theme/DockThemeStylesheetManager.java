@@ -2,6 +2,7 @@ package org.snapfx.theme;
 
 import javafx.collections.ObservableList;
 import javafx.scene.Scene;
+import org.snapfx.DockSplitterStyleMode;
 
 import java.net.URL;
 
@@ -9,6 +10,8 @@ import java.net.URL;
  * Resolves, stores, and applies the active SnapFX stylesheet across managed scenes.
  */
 public final class DockThemeStylesheetManager {
+    private static final String DOCK_SPLITTERS = DockThemeStylesheetManager.class.getResource("/snapfx-splitters.css").toExternalForm();
+    private static final String SCENE_SPLITTERS = DockThemeStylesheetManager.class.getResource("/snapfx-splitters-scene.css").toExternalForm();
     private String stylesheetResourcePath;
     private String stylesheetUrl;
 
@@ -67,6 +70,30 @@ public final class DockThemeStylesheetManager {
         }
         if (!stylesheets.contains(stylesheetUrl)) {
             stylesheets.add(stylesheetUrl);
+        }
+    }
+
+    /**
+     * Reconciles the two mutually exclusive splitter styles, including styles inherited
+     * from the owner scene when a floating window opens.
+     *
+     * @param scene scene to update, ignored if null
+     * @param mode divider scope to apply
+     */
+    public void applySplitterStyle(Scene scene, DockSplitterStyleMode mode) {
+        if (scene == null) {
+            return;
+        }
+        String active = switch (mode) {
+            case NATIVE -> null;
+            case DOCK_ONLY -> DOCK_SPLITTERS;
+            case SCENE_WIDE -> SCENE_SPLITTERS;
+        };
+        var stylesheets = scene.getStylesheets();
+        stylesheets.removeIf(url -> (DOCK_SPLITTERS.equals(url) || SCENE_SPLITTERS.equals(url))
+            && !url.equals(active));
+        if (active != null && !stylesheets.contains(active)) {
+            stylesheets.add(active);
         }
     }
 

@@ -1,6 +1,8 @@
 package org.snapfx.demo;
 
 import org.snapfx.SnapFX;
+import org.snapfx.DockSplitterStyleMode;
+import javafx.scene.paint.LinearGradient;
 import org.snapfx.DockUserAgentThemeMode;
 import org.snapfx.dnd.DockDragService;
 import org.snapfx.floating.DockFloatingSnapTarget;
@@ -337,6 +339,79 @@ class MainDemoTest {
     }
 
     @Test
+    void testSplitterPopupDefersStylesheetChangesUntilClosed() {
+        var stageRef = new AtomicReference<Stage>();
+        var selectorRef = new AtomicReference<ComboBox<?>>();
+        var previousErrorCount = new AtomicInteger();
+        var fx = new SnapFX();
+        try {
+            runOnFxThreadAndWait(() -> {
+                var demo = new MainDemo();
+                setPrivateField(demo, "snapFX", fx);
+                Parent panel = invokePrivateMethodWithResult(demo, "createSettingsPanel", Parent.class);
+                var stage = new Stage();
+                stageRef.set(stage);
+                stage.setScene(new Scene(panel, 500, 640));
+                fx.initialize(stage);
+                stage.show();
+                selectorRef.set(assertInstanceOf(ComboBox.class, panel.lookup("#splitter-style-mode")));
+                previousErrorCount.set(CssParser.errorsProperty().size());
+            });
+            for (var mode : List.of(DockSplitterStyleMode.SCENE_WIDE, DockSplitterStyleMode.NATIVE,
+                    DockSplitterStyleMode.DOCK_ONLY, DockSplitterStyleMode.SCENE_WIDE)) {
+                runOnFxThreadAndWait(() -> {
+                    var selector = selectorRef.get();
+                    var scene = stageRef.get().getScene();
+                    scene.getRoot().applyCss();
+                    selector.show();
+                    var before = List.copyOf(scene.getStylesheets());
+                    selector.getSelectionModel().select(selector.getItems().indexOf(mode));
+                    assertEquals(before, scene.getStylesheets());
+                    selector.hide();
+                });
+                runOnFxThreadAndWait(() -> assertEquals(mode, fx.getSplitterStyleMode()));
+            }
+            runOnFxThreadAndWait(() -> {
+                var errors = CssParser.errorsProperty();
+                var popupErrors = errors.subList(previousErrorCount.get(), errors.size()).stream()
+                    .map(CssParser.ParseError::getMessage)
+                    .filter(message -> message.contains("list-cell") || message.contains("combo-box-popup"))
+                    .toList();
+                assertTrue(popupErrors.isEmpty(), () -> String.join(System.lineSeparator(), popupErrors));
+            });
+        } finally {
+            runOnFxThreadAndWait(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().close();
+                }
+                closeGhostStage(fx);
+            });
+        }
+    }
+
+    @Test
+    void testSplitterSelectorUpdatesFrameworkMode() {
+        runOnFxThreadAndWait(() -> {
+            var demo = new MainDemo();
+            var framework = new SnapFX();
+            try {
+                setPrivateField(demo, "snapFX", framework);
+                Parent panel = invokePrivateMethodWithResult(demo, "createSettingsPanel", Parent.class);
+                new Scene(panel, 480, 640);
+                panel.applyCss();
+                ComboBox<?> selector = assertInstanceOf(ComboBox.class, panel.lookup("#splitter-style-mode"));
+                assertEquals(DockSplitterStyleMode.DOCK_ONLY, selector.getValue());
+                for (var mode : DockSplitterStyleMode.values()) {
+                    selector.getSelectionModel().select(selector.getItems().indexOf(mode));
+                    assertEquals(mode, framework.getSplitterStyleMode());
+                }
+            } finally {
+                closeGhostStage(framework);
+            }
+        });
+    }
+
+    @Test
     void testCreateSettingsPanelInternalThemeSelectionUpdatesSnapFxThemeStylesheet() {
         runOnFxThreadAndWait(() -> {
             String previousUserAgentStylesheet = Application.getUserAgentStylesheet();
@@ -444,12 +519,19 @@ class MainDemoTest {
                 layout.applyCss();
 
                 Region closeButton = assertInstanceOf(Region.class, layout.lookup(".dock-node-view .dock-node-close-button"));
+                Region divider = assertInstanceOf(Region.class, layout.lookup(".dock-split-pane > .split-pane-divider"));
+                assertInstanceOf(LinearGradient.class, divider.getBackground().getFills().getFirst().getFill());
+                framework.setSplitterStyleMode(DockSplitterStyleMode.SCENE_WIDE);
+                layout.applyCss();
+                assertInstanceOf(LinearGradient.class, divider.getBackground().getFills().getFirst().getFill());
+                divider.pseudoClassStateChanged(PseudoClass.getPseudoClass("hover"), true);
                 closeButton.pseudoClassStateChanged(PseudoClass.getPseudoClass("hover"), true);
                 layout.applyCss();
 
                 List<String> snapFxCssErrors = cssErrors.subList(previousErrorCount, cssErrors.size()).stream()
                     .map(CssParser.ParseError::getMessage)
-                    .filter(message -> message.contains("snapfx.css") || message.contains("snapfx-atlantafx-compat.css"))
+                    .filter(message -> message.contains("snapfx.css") || message.contains("snapfx-atlantafx-compat.css")
+                        || message.contains("snapfx-splitters"))
                     .toList();
                 assertTrue(snapFxCssErrors.isEmpty(), () -> String.join(System.lineSeparator(), snapFxCssErrors));
 

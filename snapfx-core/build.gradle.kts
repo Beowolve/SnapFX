@@ -48,6 +48,11 @@ dependencies {
 }
 
 tasks.processResources {
+    // Both scopes share a single divider design and differ only in the owning control.
+    from("src/main/resources/snapfx-splitters.css") {
+        rename { "snapfx-splitters-scene.css" }
+        filter { line -> line.replace(".dock-split-pane:", ".split-pane:") }
+    }
     inputs.property("snapfxVersion", project.version.toString())
     filesMatching("snapfx-version.properties") {
         expand("snapfxVersion" to project.version.toString())

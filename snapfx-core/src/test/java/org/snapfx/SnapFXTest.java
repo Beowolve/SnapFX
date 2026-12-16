@@ -32,6 +32,8 @@ import javafx.event.Event;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Bounds;
+import javafx.css.PseudoClass;
+import javafx.geometry.Orientation;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -50,6 +52,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.LinearGradient;
 import org.snapfx.dnd.DockDropVisualizationMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -583,6 +587,161 @@ class SnapFXTest {
                     ((Label) actual.lookup(".label")).getFont());
             }
         });
+    }
+
+    @Test
+    void testSplitterScopePreservesNestedApplicationControlsAndRestoresNativeStyle() {
+        runOnFxThreadAndWait(() -> {
+            Stage stage = new Stage();
+            try {
+                var nested = new SplitPane(new Pane(), new Pane());
+                var first = snapFX.dock(nested, "Editor");
+                snapFX.dock(new Pane(), "Console", first, DockPosition.RIGHT);
+                var layout = snapFX.buildLayout();
+                var outer = new SplitPane(layout, new Pane());
+                stage.setScene(new Scene(outer, 800, 480));
+                snapFX.initialize(stage);
+                outer.applyCss();
+                outer.layout();
+                var dock = assertInstanceOf(SplitPane.class, layout.lookup(".dock-split-pane"));
+                var nativeBackground = divider(outer).getBackground();
+                var compactBackground = divider(dock).getBackground();
+                assertEquals(DockSplitterStyleMode.DOCK_ONLY, snapFX.getSplitterStyleMode());
+                assertNotEquals(nativeBackground, compactBackground);
+                assertEquals(nativeBackground, divider(nested).getBackground());
+                snapFX.setSplitterStyleMode(DockSplitterStyleMode.SCENE_WIDE);
+                outer.applyCss();
+                assertEquals(compactBackground, divider(outer).getBackground());
+                assertEquals(compactBackground, divider(nested).getBackground());
+                snapFX.setSplitterStyleMode(DockSplitterStyleMode.NATIVE);
+                outer.applyCss();
+                assertEquals(nativeBackground, divider(dock).getBackground());
+                assertEquals(nativeBackground, divider(outer).getBackground());
+                snapFX.setSplitterStyleMode(null);
+                outer.applyCss();
+                assertEquals(compactBackground, divider(dock).getBackground());
+                assertEquals(nativeBackground, divider(nested).getBackground());
+            } finally {
+                stage.close();
+                closeGhostStage(snapFX);
+            }
+        });
+    }
+
+    @Test
+    void testSceneWideSplitterStyleIsReleasedOnSceneReplacement() {
+        runOnFxThreadAndWait(() -> {
+            var stage = new Stage();
+            try {
+                var previous = new Scene(new Pane());
+                stage.setScene(previous);
+                snapFX.setSplitterStyleMode(DockSplitterStyleMode.SCENE_WIDE);
+                snapFX.initialize(stage);
+                String url = SnapFX.class.getResource("/snapfx-splitters-scene.css").toExternalForm();
+                assertTrue(previous.getStylesheets().contains(url));
+                stage.setScene(new Scene(new Pane()));
+                assertFalse(previous.getStylesheets().contains(url));
+                assertTrue(stage.getScene().getStylesheets().contains(url));
+            } finally {
+                stage.close();
+                closeGhostStage(snapFX);
+            }
+        });
+    }
+
+    @Test
+    void testSplitterModeUpdatesOpenAndNewFloatingWindows() {
+        runOnFxThreadAndWait(() -> {
+            var stage = new Stage();
+            try {
+                var main = snapFX.dock(new Pane(), "Main");
+                var first = snapFX.dock(new Pane(), "First", main, DockPosition.RIGHT);
+                var second = snapFX.dock(new Pane(), "Second", main, DockPosition.BOTTOM);
+                stage.setScene(new Scene(snapFX.buildLayout(), 640, 480));
+                snapFX.initialize(stage);
+                var open = snapFX.floatNode(first);
+                snapFX.setSplitterStyleMode(DockSplitterStyleMode.SCENE_WIDE);
+                var added = snapFX.floatNode(second);
+                snapFX.refreshUserAgentThemeIntegration();
+                String url = SnapFX.class.getResource("/snapfx-splitters-scene.css").toExternalForm();
+                for (Scene scene : List.of(stage.getScene(), open.getScene(), added.getScene())) {
+                    assertEquals(1, scene.getStylesheets().stream().filter(url::equals).count());
+                }
+                snapFX.setSplitterStyleMode(DockSplitterStyleMode.NATIVE);
+                assertFalse(open.getScene().getStylesheets().contains(url));
+                assertFalse(added.getScene().getStylesheets().contains(url));
+            } finally {
+                snapFX.closeFloatingWindows(false);
+                stage.close();
+                closeGhostStage(snapFX);
+            }
+        });
+    }
+
+    @Test
+    void testCompactDividersHaveEqualHitAreasAndHoverInBothOrientations() {
+        runOnFxThreadAndWait(() -> {
+            var editor = snapFX.dock(new Pane(), "Editor");
+            snapFX.dock(new Pane(), "Explorer", editor, DockPosition.RIGHT);
+            snapFX.dock(new Pane(), "Console", editor, DockPosition.BOTTOM);
+            var root = snapFX.buildLayout();
+            new Scene(root, 800, 480);
+            for (var mode : List.of(DockSplitterStyleMode.DOCK_ONLY, DockSplitterStyleMode.SCENE_WIDE)) {
+                snapFX.setSplitterStyleMode(mode);
+                root.applyCss();
+                root.layout();
+                var splits = root.lookupAll(".dock-split-pane");
+                assertEquals(2, splits.size());
+                for (Node node : splits) {
+                    var split = (SplitPane) node;
+                    var bar = divider(split);
+                    boolean horizontal = split.getOrientation() == Orientation.HORIZONTAL;
+                    assertEquals(4, horizontal ? bar.getWidth() : bar.getHeight(), split.getOrientation().name());
+                    assertTrue(bar.contains(bar.getWidth() / 2, bar.getHeight() / 2));
+                    var normal = bar.getBackground();
+                    var hover = PseudoClass.getPseudoClass("hover");
+                    bar.pseudoClassStateChanged(hover, true);
+                    root.applyCss();
+                    assertNotEquals(normal, bar.getBackground());
+                    bar.pseudoClassStateChanged(hover, false);
+                    root.applyCss();
+                    assertEquals(normal, bar.getBackground());
+                }
+            }
+        });
+    }
+
+    @Test
+    void testSceneWideDividerContrastsWithLightAndDarkPanelBackgrounds() {
+        runOnFxThreadAndWait(() -> {
+            var panel = new Pane();
+            panel.getStyleClass().add("dock-node-content");
+            var split = new SplitPane(snapFX.buildLayout(), panel);
+            var scene = new Scene(split, 640, 480);
+            snapFX.setSplitterStyleMode(DockSplitterStyleMode.SCENE_WIDE);
+            for (String theme : List.of("/snapfx.css", "/snapfx-dark.css")) {
+                String url = SnapFX.class.getResource(theme).toExternalForm();
+                scene.getStylesheets().add(url);
+                split.applyCss();
+                split.layout();
+                var background = (Color) panel.getBackground().getFills().getFirst().getFill();
+                var gradient = (LinearGradient) divider(split).getBackground().getFills().getFirst().getFill();
+                for (var stop : gradient.getStops()) {
+                    if (background.getBrightness() < 0.5) {
+                        assertTrue(stop.getColor().getBrightness() > background.getBrightness(), theme);
+                    } else {
+                        assertTrue(stop.getColor().getBrightness() < background.getBrightness(), theme);
+                    }
+                }
+                scene.getStylesheets().remove(url);
+            }
+        });
+    }
+
+    private Region divider(SplitPane pane) {
+        return pane.getChildrenUnmodifiable().stream()
+            .filter(child -> child.getStyleClass().contains("split-pane-divider"))
+            .map(Region.class::cast).findFirst().orElseThrow();
     }
 
     private Region tabHeader(TabPane pane, boolean selected) {

@@ -10,6 +10,7 @@ import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import org.snapfx.SnapFX;
 import org.snapfx.DockUserAgentThemeMode;
+import org.snapfx.DockSplitterStyleMode;
 import org.snapfx.close.DockCloseBehavior;
 import org.snapfx.close.DockCloseDecision;
 import org.snapfx.close.DockCloseRequest;
@@ -1043,6 +1044,12 @@ public class MainDemo extends Application {
         snapFX.refreshUserAgentThemeIntegration();
     }
 
+    private void applySplitterSelection(ComboBox<DockSplitterStyleMode> selector) {
+        if (!selector.isShowing() && selector.getValue() != snapFX.getSplitterStyleMode()) {
+            snapFX.setSplitterStyleMode(selector.getValue());
+        }
+    }
+
     private void onThemePopupHidden() {
         if (themeSelectionPending) {
             themeSelectionPending = false;
@@ -1381,6 +1388,15 @@ public class MainDemo extends Application {
         localeComboBox.setValue(snapFX.getLocale());
         localeComboBox.valueProperty().addListener((obs, oldVal, newVal) -> onLocaleSelectionChanged(newVal));
         addLocalizedSettingsRow(appearanceGrid, 2, "demo.settings.label.frameworkLocale", localeComboBox);
+        ComboBox<DockSplitterStyleMode> splitterStyle = new ComboBox<>();
+        splitterStyle.setId("splitter-style-mode");
+        splitterStyle.getItems().setAll(DockSplitterStyleMode.values());
+        configureSettingsValueNode(splitterStyle);
+        splitterStyle.setValue(snapFX.getSplitterStyleMode());
+        // Changing scene stylesheets inside an open popup invalidates Modena's list-cell colors.
+        splitterStyle.valueProperty().addListener((obs, oldVal, newVal) -> applySplitterSelection(splitterStyle));
+        splitterStyle.setOnHidden(event -> Platform.runLater(() -> applySplitterSelection(splitterStyle)));
+        addLocalizedSettingsRow(appearanceGrid, 3, "demo.settings.label.splitterStyle", splitterStyle);
         syncThemeSettingsControlsFromRuntime();
         VBox appearanceSection = createLocalizedSettingsSection("demo.settings.section.appearance", appearanceGrid);
 
