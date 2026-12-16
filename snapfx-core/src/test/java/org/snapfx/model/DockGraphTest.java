@@ -1323,6 +1323,21 @@ class DockGraphTest {
      * Date: 2026-02-14
      */
     @Test
+    void testNewPanelInFloatingGraphDoesNotReuseTransferredPanelId() {
+        var properties = new DockNode(new Label("Properties"), "Properties");
+        var tasks = new DockNode(new Label("Tasks"), "Tasks");
+        dockGraph.dock(properties, null, DockPosition.CENTER);
+        dockGraph.undock(properties);
+        var floating = new DockGraph();
+        floating.setRoot(properties);
+        floating.dock(tasks, properties, DockPosition.RIGHT);
+
+        assertNotEquals(properties.getId(), tasks.getId());
+        assertSame(properties, floating.findElementByLayoutId(properties.getId()));
+        assertSame(tasks, floating.findElementByLayoutId(tasks.getId()));
+    }
+
+    @Test
     void testMoveToNestedSplitEdgeStaysInsideItsOriginalBranch() {
         var explorer = new DockNode(new Label("Explorer"), "Explorer");
         var properties = new DockNode(new Label("Properties"), "Properties");

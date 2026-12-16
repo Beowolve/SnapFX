@@ -123,7 +123,12 @@ public class DockGraph {
      * Generates a new unique layout ID.
      */
     private String generateLayoutId() {
-        return "dock-" + (++layoutIdCounter);
+        // Transferred panels retain IDs allocated by their previous graph.
+        String candidate;
+        do {
+            candidate = "dock-" + (++layoutIdCounter);
+        } while (findElementByLayoutId(candidate) != null);
+        return candidate;
     }
 
     /**

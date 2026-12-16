@@ -21,6 +21,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ### Fixes
 - Honor the selected drop direction when moving a panel to the edge of its own two-panel split in main and floating layouts.
+- Avoid reusing a transferred panel's layout ID when adding a new panel to its destination graph.
 - Defer floating layout rendering until the window opens and keep it open when a layout edit temporarily clears its root.
 - Prevent JavaFX exceptions when switching repeatedly between internal and AtlantaFX themes in MainDemo.
 
