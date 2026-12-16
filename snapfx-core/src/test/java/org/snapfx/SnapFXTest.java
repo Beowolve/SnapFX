@@ -2572,6 +2572,62 @@ class SnapFXTest {
     }
 
     @Test
+    void testLoadLayoutCreatesEachPanelOnlyOnce() throws DockLayoutLoadException {
+        DockNode main = new DockNode("main", new Label("Main"), "Main");
+        DockNode floating = new DockNode("floating", new Label("Floating"), "Floating");
+        snapFX.dock(main, null, DockPosition.CENTER);
+        snapFX.dock(floating, main, DockPosition.RIGHT);
+        snapFX.floatNode(floating);
+        SnapFX restored = new SnapFX();
+        AtomicInteger calls = new AtomicInteger();
+        restored.setNodeFactory(id -> {
+            calls.incrementAndGet();
+            return createFactoryNode(id);
+        });
+        restored.loadLayout(snapFX.saveLayout());
+        assertEquals(2, calls.get());
+        assertEquals(1, restored.getFloatingWindows().size());
+        snapFX.closeFloatingWindows(false);
+        restored.loadLayout(snapFX.saveLayout());
+        assertEquals(3, calls.get());
+        assertTrue(restored.getFloatingWindows().isEmpty());
+    }
+
+    @Test
+    void testLoadLayoutReportsFactoryFailureWithoutReplacingWindows() {
+        DockNode main = new DockNode("main", new Label("Main"), "Main");
+        DockNode floating = new DockNode("floating", new Label("Floating"), "Floating");
+        snapFX.dock(main, null, DockPosition.CENTER);
+        snapFX.dock(floating, main, DockPosition.RIGHT);
+        DockFloatingWindow window = snapFX.floatNode(floating);
+        String json = snapFX.saveLayout();
+        var failure = new IllegalArgumentException("Factory failed");
+        for (String failingId : List.of("main", "floating")) {
+            snapFX.setNodeFactory(id -> {
+                if (failingId.equals(id)) {
+                    throw failure;
+                }
+                return createFactoryNode(id);
+            });
+            var error = assertThrows(DockLayoutLoadException.class, () -> snapFX.loadLayout(json));
+            assertSame(failure, error.getCause());
+            assertEquals(failingId.equals("main") ? "$.mainLayout.root" : "$.floatingWindows[0].layout.root",
+                error.getLocation());
+            assertSame(main, snapFX.getDockGraph().getRoot());
+            assertSame(window, snapFX.getFloatingWindows().getFirst());
+        }
+    }
+
+    @Test
+    void testLoadLayoutRejectsMissingFloatingLayoutBeforeReplacingRoot() {
+        DockNode original = snapFX.dock(new Label("Original"), "Original");
+        var error = assertThrows(DockLayoutLoadException.class, () -> snapFX.loadLayout(
+            "{\"mainLayout\":{},\"floatingWindows\":[{}]}"));
+        assertEquals("$.floatingWindows[0].layout", error.getLocation());
+        assertSame(original, snapFX.getDockGraph().getRoot());
+    }
+
+    @Test
     void testLoadLayoutThrowsForInvalidFloatingSnapshotAndKeepsCurrentState() {
         DockNode nodeMain = new DockNode("nodeMain", new Label("Main"), "Main");
         DockNode nodeFloat = new DockNode("nodeFloat", new Label("Float"), "Float");

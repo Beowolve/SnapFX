@@ -249,7 +249,7 @@ public class DockLayoutSerializer {
      * Deserializes JSON into a DockGraph.
      *
      * @param json serialized layout JSON
-     * @throws DockLayoutLoadException if the JSON is invalid or cannot be mapped to a valid layout
+     * @throws DockLayoutLoadException if the JSON is invalid, a factory fails or the layout cannot be mapped
      */
     public void deserialize(String json) throws DockLayoutLoadException {
         if (json == null || json.isBlank()) {
@@ -468,20 +468,16 @@ public class DockLayoutSerializer {
             return null;
         }
 
-        DockNode node = null;
-        if (!isBlank(resolvedDockNodeId)) {
-            node = nodeFactory.createNode(resolvedDockNodeId);
-        }
-        if (node == null && !isBlank(unsupportedType)) {
-            node = nodeFactory.createUnknownNode(
-                new DockNodeFactory.UnknownElementContext(
-                    unsupportedType,
-                    resolvedDockNodeId,
-                    resolvedLayoutId,
-                    resolvedTitle,
-                    typePath
-                )
-            );
+        DockNode node;
+        try {
+            node = isBlank(resolvedDockNodeId) ? null : nodeFactory.createNode(resolvedDockNodeId);
+            if (node == null && !isBlank(unsupportedType)) {
+                node = nodeFactory.createUnknownNode(new DockNodeFactory.UnknownElementContext(
+                    unsupportedType, resolvedDockNodeId, resolvedLayoutId, resolvedTitle, typePath
+                ));
+            }
+        } catch (RuntimeException e) {
+            throw loadError("DockNode factory failed: " + e.getMessage(), path, e);
         }
         if (node == null) {
             return null;

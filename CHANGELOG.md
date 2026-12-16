@@ -17,6 +17,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 ## Unreleased
 
 ### Fixes
+- ✅ Restore panels once per saved entry, preserve open windows on decoding failures and report malformed floating entries and factory errors with their JSON paths.
 - ✅ Enforce JavaFX thread checks when binding or unbinding localization properties and preserve the last accepted value when a one-way source changes off-thread.
 - ✅ Prevent recursive close callbacks from processing the same panel twice and disconnect discarded floating windows so stale close requests cannot affect redocked panels.
 - ✅ Protect the live hidden-node list from external changes that could prevent panel restoration. Use `hide`, `restore` or `remove` to change membership.

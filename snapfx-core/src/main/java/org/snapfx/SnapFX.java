@@ -1602,30 +1602,27 @@ public class SnapFX {
 
     /**
      * Loads a layout from JSON.
+     * Floating trees are decoded before the main tree. Each panel is created once.
+     * A decoding failure leaves existing windows in place. Factories should return
+     * fresh nodes because application-side effects cannot be undone.
      *
      * @param json serialized layout snapshot JSON
      * @throws DockLayoutLoadException if layout JSON is invalid or cannot be deserialized
      */
     public void loadLayout(String json) throws DockLayoutLoadException {
         DockLayoutSnapshotService.DockLayoutSnapshot snapshot = layoutSnapshotService.tryParseSnapshot(json);
-        if (snapshot != null) {
-            layoutSnapshotService.validateSnapshot(snapshot, nodeFactory);
+        List<DockLayoutSnapshotService.DockPreparedWindow> windows = List.of();
+        if (snapshot == null) {
+            serializer.deserialize(json);
         } else {
-            layoutSnapshotService.validateLayoutJson(json, "$", nodeFactory);
+            windows = layoutSnapshotService.loadSnapshot(snapshot, serializer, this::createLayoutSerializer);
         }
 
-        clearFloatingDropPreviews();
         closeAllFloatingWindows(false);
         sideBarController.resetTransientViewState();
         renderedSideBarStrips.clear();
-        if (snapshot != null) {
-            serializer.deserialize(layoutSnapshotService.toJson(snapshot.mainLayout()));
-            restoreFloatingWindows(snapshot.floatingWindows());
-        } else {
-            serializer.deserialize(json);
-        }
-        // Rebuild view
         layoutEngine.clearCache();
+        windows.forEach(this::restoreFloatingWindow);
     }
 
     /**
@@ -3433,31 +3430,9 @@ public class SnapFX {
         return floatingArray;
     }
 
-    private void restoreFloatingWindows(List<DockLayoutSnapshotService.DockFloatingWindowSnapshot> snapshots)
-        throws DockLayoutLoadException {
-        if (snapshots == null || snapshots.isEmpty()) {
-            return;
-        }
-        for (DockLayoutSnapshotService.DockFloatingWindowSnapshot snapshot : snapshots) {
-            restoreFloatingWindow(snapshot);
-        }
-    }
-
-    private void restoreFloatingWindow(DockLayoutSnapshotService.DockFloatingWindowSnapshot snapshot)
-        throws DockLayoutLoadException {
-        if (snapshot == null || snapshot.layout() == null) {
-            return;
-        }
-
-        DockGraph floatingGraph = new DockGraph();
-        DockLayoutSerializer floatingSerializer = createLayoutSerializer(floatingGraph);
-        floatingSerializer.deserialize(layoutSnapshotService.toJson(snapshot.layout()));
-        DockElement floatingRoot = floatingGraph.getRoot();
-        if (floatingRoot == null) {
-            return;
-        }
-
-        DockFloatingWindow floatingWindow = new DockFloatingWindow(floatingRoot, dragService);
+    private void restoreFloatingWindow(DockLayoutSnapshotService.DockPreparedWindow prepared) {
+        var snapshot = prepared.snapshot();
+        DockFloatingWindow floatingWindow = new DockFloatingWindow(prepared.root(), dragService);
         floatingWindow.setTextResolver(this::text);
         floatingWindow.getDockGraph().setLocked(dockGraph.isLocked());
         if (isFinitePositive(snapshot.width()) || isFinitePositive(snapshot.height())) {

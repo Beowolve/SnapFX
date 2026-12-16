@@ -66,6 +66,8 @@ For robust save/load across restarts:
 - assign stable node IDs
 - register a node factory that can recreate nodes from IDs
 
+Return a fresh node for each saved panel, even when several panels share a type ID. Floating panels load before the main tree. Avoid changing the live layout inside the factory. If the factory throws, inspect `DockLayoutLoadException.getLocation()` for the JSON path and `getCause()` for the original exception.
+
 ```java
 snapFX.setNodeFactory(nodeId -> switch (nodeId) {
     case "editor.main" -> new DockNode(nodeId, new TextArea(), "Editor");

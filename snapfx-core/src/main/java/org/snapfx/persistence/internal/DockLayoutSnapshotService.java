@@ -1,8 +1,9 @@
 package org.snapfx.persistence.internal;
 
-import org.snapfx.persistence.DockLayoutSerializer;
+import org.snapfx.model.DockElement;
+import org.snapfx.model.DockGraph;
 import org.snapfx.persistence.DockLayoutLoadException;
-import org.snapfx.persistence.DockNodeFactory;
+import org.snapfx.persistence.DockLayoutSerializer;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -11,10 +12,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
-import org.snapfx.model.DockGraph;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Handles snapshot JSON composition, parsing, and validation for layouts that include floating windows.
@@ -88,8 +89,9 @@ public final class DockLayoutSnapshotService {
      *
      * @param json snapshot JSON string
      * @return parsed snapshot, or {@code null} when the payload is not snapshot-shaped
+     * @throws DockLayoutLoadException if a snapshot entry is malformed
      */
-    public DockLayoutSnapshot tryParseSnapshot(String json) {
+    public DockLayoutSnapshot tryParseSnapshot(String json) throws DockLayoutLoadException {
         if (json == null || json.isBlank()) {
             return null;
         }
@@ -101,31 +103,22 @@ public final class DockLayoutSnapshotService {
             }
             JsonObject snapshotJson = parsed.getAsJsonObject();
             JsonElement mainLayoutElement = snapshotJson.get(SNAPSHOT_MAIN_LAYOUT_KEY);
-            if (mainLayoutElement == null || !mainLayoutElement.isJsonObject()) {
+            if (mainLayoutElement == null && !snapshotJson.has(SNAPSHOT_FLOATING_WINDOWS_KEY)) {
                 return null;
+            }
+            if (mainLayoutElement == null || !mainLayoutElement.isJsonObject()) {
+                throw new DockLayoutLoadException("Expected a main layout object.", "$.mainLayout");
             }
 
             JsonObject mainLayout = mainLayoutElement.getAsJsonObject();
             List<DockFloatingWindowSnapshot> snapshots = new ArrayList<>();
             JsonElement floatingWindowsElement = snapshotJson.get(SNAPSHOT_FLOATING_WINDOWS_KEY);
-            if (floatingWindowsElement != null && floatingWindowsElement.isJsonArray()) {
-                for (JsonElement floatingElement : floatingWindowsElement.getAsJsonArray()) {
-                    if (!floatingElement.isJsonObject()) {
-                        continue;
-                    }
-                    JsonObject floatingJson = floatingElement.getAsJsonObject();
-                    JsonElement floatingLayoutElement = floatingJson.get(SNAPSHOT_FLOATING_LAYOUT_KEY);
-                    if (floatingLayoutElement == null || !floatingLayoutElement.isJsonObject()) {
-                        continue;
-                    }
-                    snapshots.add(new DockFloatingWindowSnapshot(
-                        floatingLayoutElement.getAsJsonObject(),
-                        readOptionalFiniteDouble(floatingJson, SNAPSHOT_FLOATING_X_KEY),
-                        readOptionalFiniteDouble(floatingJson, SNAPSHOT_FLOATING_Y_KEY),
-                        readOptionalFiniteDouble(floatingJson, SNAPSHOT_FLOATING_WIDTH_KEY),
-                        readOptionalFiniteDouble(floatingJson, SNAPSHOT_FLOATING_HEIGHT_KEY),
-                        readOptionalBoolean(floatingJson, SNAPSHOT_FLOATING_ALWAYS_ON_TOP_KEY)
-                    ));
+            if (floatingWindowsElement != null) {
+                if (!floatingWindowsElement.isJsonArray()) {
+                    throw new DockLayoutLoadException("Expected a floating window array.", "$.floatingWindows");
+                }
+                for (JsonElement entry : floatingWindowsElement.getAsJsonArray()) {
+                    snapshots.add(parseFloatingWindow(entry, snapshots.size()));
                 }
             }
             return new DockLayoutSnapshot(mainLayout, snapshots);
@@ -134,66 +127,66 @@ public final class DockLayoutSnapshotService {
         }
     }
 
+    private DockFloatingWindowSnapshot parseFloatingWindow(JsonElement entry, int index) throws DockLayoutLoadException {
+        String path = "$.floatingWindows[" + index + "]";
+        if (!entry.isJsonObject()) {
+            throw new DockLayoutLoadException("Expected a floating window object.", path);
+        }
+        JsonObject window = entry.getAsJsonObject();
+        JsonElement layout = window.get(SNAPSHOT_FLOATING_LAYOUT_KEY);
+        if (layout == null || !layout.isJsonObject()) {
+            throw new DockLayoutLoadException("Expected a floating layout object.", path + ".layout");
+        }
+        return new DockFloatingWindowSnapshot(
+            layout.getAsJsonObject(),
+            readOptionalFiniteDouble(window, SNAPSHOT_FLOATING_X_KEY),
+            readOptionalFiniteDouble(window, SNAPSHOT_FLOATING_Y_KEY),
+            readOptionalFiniteDouble(window, SNAPSHOT_FLOATING_WIDTH_KEY),
+            readOptionalFiniteDouble(window, SNAPSHOT_FLOATING_HEIGHT_KEY),
+            readOptionalBoolean(window, SNAPSHOT_FLOATING_ALWAYS_ON_TOP_KEY)
+        );
+    }
+
     /**
-     * Validates a parsed snapshot payload including all floating-layout subtrees.
+     * A decoded floating layout ready to display after the main graph loads.
+     *
+     * @param snapshot saved window settings
+     * @param root restored non-empty window root
+     */
+    public record DockPreparedWindow(DockFloatingWindowSnapshot snapshot, DockElement root) {}
+
+    /**
+     * Decodes each floating tree once in isolation before applying the main layout.
+     * The main serializer builds the complete tree and sidebar entries before updating its graph.
      *
      * @param snapshot parsed snapshot
-     * @param nodeFactory optional node factory used by validation deserializers
-     * @throws DockLayoutLoadException when validation fails
+     * @param main serializer for the live main graph
+     * @param serializers creates configured serializers for isolated floating graphs
+     * @return non-empty floating trees in snapshot order
+     * @throws DockLayoutLoadException if any tree cannot be decoded
      */
-    public void validateSnapshot(DockLayoutSnapshot snapshot, DockNodeFactory nodeFactory) throws DockLayoutLoadException {
-        if (snapshot == null || snapshot.mainLayout() == null) {
-            throw new DockLayoutLoadException("Snapshot is missing main layout data.", "$.mainLayout");
-        }
-        validateLayoutJson(snapshotGson.toJson(snapshot.mainLayout()), "$.mainLayout", nodeFactory);
-        List<DockFloatingWindowSnapshot> floatingSnapshots = snapshot.floatingWindows();
-        if (floatingSnapshots == null || floatingSnapshots.isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < floatingSnapshots.size(); i++) {
-            DockFloatingWindowSnapshot floatingSnapshot = floatingSnapshots.get(i);
-            if (floatingSnapshot == null || floatingSnapshot.layout() == null) {
-                throw new DockLayoutLoadException(
-                    "Floating window snapshot is missing layout data.",
-                    "$.floatingWindows[" + i + "].layout"
-                );
+    public List<DockPreparedWindow> loadSnapshot(DockLayoutSnapshot snapshot, DockLayoutSerializer main,
+            Function<DockGraph, DockLayoutSerializer> serializers) throws DockLayoutLoadException {
+        List<DockPreparedWindow> windows = new ArrayList<>();
+        for (int i = 0; i < snapshot.floatingWindows().size(); i++) {
+            DockFloatingWindowSnapshot window = snapshot.floatingWindows().get(i);
+            DockGraph graph = new DockGraph();
+            deserialize(serializers.apply(graph), window.layout(), "$.floatingWindows[" + i + "].layout");
+            if (graph.getRoot() != null) {
+                windows.add(new DockPreparedWindow(window, graph.getRoot()));
             }
-            validateLayoutJson(
-                snapshotGson.toJson(floatingSnapshot.layout()),
-                "$.floatingWindows[" + i + "].layout",
-                nodeFactory
-            );
         }
+        deserialize(main, snapshot.mainLayout(), "$.mainLayout");
+        return windows;
     }
 
-    /**
-     * Validates plain layout JSON.
-     *
-     * @param layoutJson layout JSON payload
-     * @param rootPath root path used for error rebasing
-     * @param nodeFactory optional node factory used by validation deserializer
-     * @throws DockLayoutLoadException when layout deserialization fails
-     */
-    public void validateLayoutJson(String layoutJson, String rootPath, DockNodeFactory nodeFactory) throws DockLayoutLoadException {
-        DockLayoutSerializer validationSerializer = new DockLayoutSerializer(new DockGraph());
-        if (nodeFactory != null) {
-            validationSerializer.setNodeFactory(nodeFactory);
-        }
+    private void deserialize(DockLayoutSerializer serializer, JsonObject layout, String path)
+            throws DockLayoutLoadException {
         try {
-            validationSerializer.deserialize(layoutJson);
+            serializer.deserialize(snapshotGson.toJson(layout));
         } catch (DockLayoutLoadException e) {
-            throw rebaseLoadException(e, rootPath);
+            throw rebaseLoadException(e, path);
         }
-    }
-
-    /**
-     * Serializes arbitrary payloads using snapshot JSON configuration.
-     *
-     * @param payload payload to serialize
-     * @return serialized JSON
-     */
-    public String toJson(Object payload) {
-        return snapshotGson.toJson(payload);
     }
 
     private DockLayoutLoadException rebaseLoadException(DockLayoutLoadException exception, String basePath) {

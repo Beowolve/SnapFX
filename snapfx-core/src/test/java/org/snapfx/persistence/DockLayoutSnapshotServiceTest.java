@@ -1,6 +1,7 @@
 package org.snapfx.persistence;
 
 import org.snapfx.persistence.internal.DockLayoutSnapshotService;
+import org.snapfx.model.DockGraph;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -37,7 +38,7 @@ class DockLayoutSnapshotServiceTest {
     }
 
     @Test
-    void tryParseSnapshotReturnsNullForLegacyLayoutJson() {
+    void tryParseSnapshotReturnsNullForLegacyLayoutJson() throws DockLayoutLoadException {
         DockLayoutSnapshotService service = new DockLayoutSnapshotService();
 
         assertNull(service.tryParseSnapshot(validLayoutJson()));
@@ -45,7 +46,7 @@ class DockLayoutSnapshotServiceTest {
     }
 
     @Test
-    void tryParseSnapshotParsesFloatingWindowEntries() {
+    void tryParseSnapshotParsesFloatingWindowEntries() throws DockLayoutLoadException {
         DockLayoutSnapshotService service = new DockLayoutSnapshotService();
         JsonArray floatingWindows = new JsonArray();
         floatingWindows.add(service.createFloatingWindowEntry(
@@ -71,7 +72,7 @@ class DockLayoutSnapshotServiceTest {
     }
 
     @Test
-    void validateLayoutJsonRebasesErrorPath() {
+    void loadSnapshotRebasesErrorPath() throws DockLayoutLoadException {
         DockLayoutSnapshotService service = new DockLayoutSnapshotService();
         String invalidLayout = """
             {
@@ -86,9 +87,10 @@ class DockLayoutSnapshotServiceTest {
             }
             """;
 
+        var snapshot = service.tryParseSnapshot(service.createSnapshotJson(invalidLayout, new JsonArray()));
         DockLayoutLoadException exception = assertThrows(
             DockLayoutLoadException.class,
-            () -> service.validateLayoutJson(invalidLayout, "$.mainLayout", null)
+            () -> service.loadSnapshot(snapshot, new DockLayoutSerializer(new DockGraph()), DockLayoutSerializer::new)
         );
 
         assertEquals("$.mainLayout.root.title", exception.getLocation());
@@ -96,16 +98,23 @@ class DockLayoutSnapshotServiceTest {
     }
 
     @Test
-    void validateSnapshotRejectsMissingFloatingLayout() {
+    void parseSnapshotRejectsInvalidContainersAtTheirOriginalPaths() {
         DockLayoutSnapshotService service = new DockLayoutSnapshotService();
-        DockLayoutSnapshotService.DockLayoutSnapshot snapshot = new DockLayoutSnapshotService.DockLayoutSnapshot(
-            JsonParser.parseString(validLayoutJson()).getAsJsonObject(),
-            java.util.List.of(new DockLayoutSnapshotService.DockFloatingWindowSnapshot(null, null, null, null, null, null))
-        );
+        assertEquals("$.mainLayout", assertThrows(DockLayoutLoadException.class,
+            () -> service.tryParseSnapshot("{\"floatingWindows\":[]}")).getLocation());
+        assertEquals("$.floatingWindows", assertThrows(DockLayoutLoadException.class,
+            () -> service.tryParseSnapshot("{\"mainLayout\":{},\"floatingWindows\":{}}")).getLocation());
+        assertEquals("$.floatingWindows[1]", assertThrows(DockLayoutLoadException.class,
+            () -> service.tryParseSnapshot("{\"mainLayout\":{},\"floatingWindows\":[{\"layout\":{}},null]}"))
+            .getLocation());
+    }
 
+    @Test
+    void parseSnapshotRejectsMissingFloatingLayout() {
+        DockLayoutSnapshotService service = new DockLayoutSnapshotService();
         DockLayoutLoadException exception = assertThrows(
             DockLayoutLoadException.class,
-            () -> service.validateSnapshot(snapshot, null)
+            () -> service.tryParseSnapshot("{\"mainLayout\":{},\"floatingWindows\":[{}]}")
         );
 
         assertEquals("$.floatingWindows[0].layout", exception.getLocation());
