@@ -22,6 +22,10 @@ See animated feature previews: [docs/ANIMATED_GIFS.md](docs/ANIMATED_GIFS.md)
 
 ## Getting Started
 
+[Installation](https://snapfx.org/getting-started) · [First layout](https://snapfx.org/tutorial-first-layout) · [Demo gallery](https://snapfx.org/gallery) · [Cookbook](https://snapfx.org/examples)
+
+From the current development checkout, run `./gradlew :snapfx-core:runDocsExample -Pexample=FirstLayout`. Replace `FirstLayout` with `Dashboard` or `Workspace` for the other tutorials. The workspace example writes `.snapfx-example.json` in your home directory.
+
 Maven Central publishing is currently in progress and not yet publicly available.
 Until then, use the project source directly and/or the demo assets from GitHub Releases.
 

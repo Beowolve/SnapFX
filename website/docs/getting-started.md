@@ -1,54 +1,73 @@
-# Getting Started
+# Install SnapFX
 
-SnapFX is currently in a public-preview release-readiness phase (`0.x`).
-Until Maven Central publication is live, use source checkout or GitHub Release demo assets.
+Use **JDK 21** and **JavaFX 21**. These instructions target the **v0.11.0** preview. Maven Central publication is planned for 1.0. If you only want to explore, [download a packaged demo](/gallery).
+
+## Install the library locally
+
+Check `java -version` and `JAVA_HOME` first. Use a JDK without bundled JavaFX to avoid mixing two runtimes. From a terminal with Git installed, run the following once. On Windows use `.\gradlew.bat` in place of `./gradlew`.
+
+```bash
+git clone --branch v0.11.0 https://github.com/Beowolve/SnapFX.git
+cd SnapFX
+./gradlew :snapfx-core:publishToMavenLocal
+```
+
+You should see `BUILD SUCCESSFUL`. The wrapper installs the library, POM and Gradle metadata under your local Maven repository. Keep the tag checkout for the [runnable tutorials](/tutorial-first-layout). For the next steps switch to **your own project**.
+
+## Gradle Kotlin DSL
+
+Use this in `build.gradle.kts`. The OpenJFX plugin selects native libraries for your platform. Limit local resolution to the SnapFX group so that unrelated local artifacts cannot shadow Central.
+
+```kotlin
+plugins {
+    application
+    id("org.openjfx.javafxplugin") version "0.1.0"
+}
+
+repositories {
+    mavenLocal { content { includeGroup("org.snapfx") } }
+    mavenCentral()
+}
+
+javafx {
+    version = "21.0.13.1"
+    modules("javafx.controls")
+}
+
+dependencies {
+    implementation("org.snapfx:snapfx-core:0.11.0")
+}
+
+application {
+    mainClass.set("org.snapfx.documentation.examples.FirstLayout")
+}
+```
+
+## Maven
+
+Add this inside `<dependencies>` in a JavaFX application's `pom.xml` with compiler release 21. Maven reads your local repository by default. Keep the same repository location if you use custom Maven settings.
+
+```xml
+<dependency>
+    <groupId>org.snapfx</groupId>
+    <artifactId>snapfx-core</artifactId>
+    <version>0.11.0</version>
+</dependency>
+```
+
+Use `mvn compile` to check resolution. Keep your JavaFX launch configuration, changing its main class to `org.snapfx.documentation.examples.FirstLayout` for the tutorial. A project already configured with the JavaFX Maven plugin can run `mvn javafx:run`.
 
 ## Modular applications
 
-With SnapFX and its dependencies on the module path, add `requires org.snapfx;` to your application module. This makes JavaFX Base, Graphics and Controls readable through SnapFX. Declare any additional JavaFX modules your application uses directly. Gson is a runtime dependency of SnapFX.
+Skip this section for a non-modular app. Place `module-info.java` directly in `src/main/java`. Export the package containing your Application subclass to JavaFX Graphics.
 
-## Run Tests
-
-```bash
-./gradlew test
+```java title="module-info.java"
+module example {
+    requires org.snapfx;
+    exports org.snapfx.documentation.examples to javafx.graphics;
+}
 ```
 
-## Run Demo
+In modular Gradle projects add `mainModule.set("example")` to the application block. SnapFX makes Base, Graphics and Controls readable transitively. Declare additional JavaFX modules such as FXML yourself. Gson is a runtime dependency. Keep JavaFX on the module path even if your own classes use the classpath.
 
-```bash
-./gradlew run
-```
-
-## Quick Localization Setup
-
-```java
-SnapFX snapFX = new SnapFX();
-snapFX.setLocale(Locale.GERMAN);
-
-// Optional: provide your own language pack
-snapFX.setLocalizationProvider(
-    new DockResourceBundleLocalizationProvider("com.example.i18n.snapfx")
-);
-```
-
-See the full guide at [Localization](/localization).
-
-## Build Demo Runtime Image (`jlink`)
-
-```bash
-./gradlew :snapfx-demo:jlink
-```
-
-## Build Demo Package Image (`jpackage`)
-
-```bash
-./gradlew :snapfx-demo:jpackageImage
-./gradlew :snapfx-demo:packageJPackageImageZip
-```
-
-## Next
-
-- Continue with the [User Guide](/user-guide).
-- Follow [Tutorial: First Layout](/tutorial-first-layout) for a complete start-to-finish flow.
-- Browse [Examples](/examples) for reusable snippets.
-- Use [API JavaDoc](https://snapfx.org/api/) for full public API details.
+**Next:** [Copy and run the first layout](/tutorial-first-layout). If resolution fails, [check the tag, repository and JavaFX configuration](/troubleshooting).

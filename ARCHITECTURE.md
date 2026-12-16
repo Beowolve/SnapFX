@@ -817,6 +817,8 @@ snapFX.setLocked(true);
 
 The tag workflow checks base assets and per-platform demo results before publishing to Maven Central or GitHub. A confirmed failure to acquire a hosted runner permits a partial set of demos. Once the GitHub release exists, retries can only append missing demo files and checksums. See [ADR 0012](docs/adr/0012-deferred-demo-assets.md).
 
+The base asset job also builds the documentation. Core tests run the same example applications embedded by the site and compile them as a separate module. The demo test source set compiles short guide fragments with the optional theme dependency. A failed site build or invalid API reference blocks publication. See [ADR 0017](docs/adr/0017-documentation-release-gate.md).
+
 ## Summary
 
 SnapFX provides a clean architecture with:

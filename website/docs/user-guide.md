@@ -1,99 +1,48 @@
-# User Guide
+# Core concepts
 
-This guide covers the main runtime features of SnapFX and the recommended usage flow.
+import Flow from '@site/src/components/Flow';
 
-## Core Concepts
+A workspace is a tree of layout decisions. JavaFX renders that tree. Your application creates the controls and decides what their data means.
 
-- `SnapFX`: main facade API for setup, behavior toggles, and persistence.
-- `DockGraph`: model tree that represents layout structure.
-- `DockNode`: wrapper around each dockable JavaFX `Node` with ID/title/icon metadata.
+## What owns what?
 
-## Typical Setup Flow
+<Flow story="user-guide"/>
 
-1. Create `SnapFX`.
-2. Create dock nodes (or use facade helpers).
-3. Build and show layout.
-4. Initialize SnapFX with the primary stage.
+| Object | Responsibility | Use it to… |
+| --- | --- | --- |
+| [SnapFX](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html) | Coordinate the main stage, floating windows and policies | Dock controls, apply a theme, close a tool or save a session |
+| [DockGraph](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockGraph.html) | Represent one layout and its structure | Inspect a root or target a whole group |
+| [DockNode](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockNode.html) | Wrap a control with a title, icon and identity | Refer to a tool across moves |
+| [DockSplitPane](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockSplitPane.html) | Arrange siblings on an axis | Allocate space between tools |
+| [DockTabPane](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockTabPane.html) | Share a region among tabs | Keep several editors in one space |
 
-```java
-SnapFX snapFX = new SnapFX();
-snapFX.dock(new TextArea("Editor"), "Editor");
-snapFX.dock(new TextArea("Console"), "Console");
+Use the facade for operations involving windows, hidden tools or lifecycle policies. A graph belongs to one layout. Editing only the main graph cannot describe a complete multi-window session.
 
-Scene scene = new Scene(snapFX.buildLayout(), 1100, 700);
-stage.setScene(scene);
-snapFX.initialize(stage);
-stage.show();
-```
-
-## Docking and Layout Composition
-
-- Use `dock(...)` to place new nodes relative to existing nodes.
-- Use `DockPosition.LEFT/RIGHT/TOP/BOTTOM/CENTER` for split/tab targets.
-- Use stable IDs for nodes when you need cross-session restore.
+## Two forms of identity
 
 ```java
-DockNode editor = new DockNode("editor.main", new TextArea(), "Editor");
-DockNode console = new DockNode("console.main", new TextArea(), "Console");
-snapFX.getDockGraph().setRoot(editor);
-snapFX.getDockGraph().dock(console, editor, DockPosition.BOTTOM);
+DockNode editor = new DockNode("editor", new TextArea(), "Report.java");
+workspace.getDockGraph().setRoot(editor);
+String type = editor.getDockNodeId();
+String instance = editor.getId();
 ```
 
-## Floating Windows
+The type is the key used by the restore factory. The framework assigns the instance ID when adding the node. Two copies of the same editor type must have independent controls. Keep the document path or domain ID in your own model. Avoid the auto-generated type shortcut when you need predictable restoration.
 
-- Float any node with `floatNode(...)`.
-- Attach floating windows back with `attachFloatingWindow(...)`.
-- Configure always-on-top behavior and snap settings through API.
+## Lifecycle and threading
 
-```java
-DockFloatingWindow floating = snapFX.floatNode(editor);
-snapFX.attachFloatingWindow(floating);
-```
+1. Construct the workspace and your controls on the JavaFX Application Thread, normally inside `Application.start`.
+2. Build the initial graph, call `buildLayout()` once and put the result in a scene.
+3. Set the scene on the primary stage. Call `initialize(stage)` before showing it. This connects window behavior, shortcut handling and styling.
+4. Update the model through the facade. Keep references to tools, not rendered headers or divider controls. A split can disappear when its last sibling moves.
+5. On shutdown, capture the layout before disposing the windows. Release application-owned subscriptions and resources when a tool is permanently removed.
 
-## Sidebars
+Do expensive loading in the background. Dispatch UI changes with `Platform.runLater`. Observe the [binding rules](/localization#thread-safety) for localization properties.
 
-SnapFX supports left/right sidebar workflows for pinned tool windows:
+## Choose a workflow
 
-- move nodes to sidebars
-- restore from sidebars
-- pinned-open vs collapsed panel behavior
-- optional sidebar visibility modes (`ALWAYS`, `AUTO`, `NEVER`)
+To count tools of a given type in the main graph and sidebars, use `getDockNodeCount("editor")`. Inspect floating graphs separately. The low-level `undock(node)` removes a tool from the main graph. For a Window menu that can reopen tools, prefer [hide and restore](/closing).
 
-## Persistence
+[Compose splits and tabs](/docking) · [Float a tool](/floating) · [Pin a sidebar](/sidebars) · [Save a workspace](/persistence) · [Understand the rendering path](/architecture)
 
-For robust save/load across restarts:
-
-- assign stable node IDs
-- register a node factory that can recreate nodes from IDs
-
-Return a fresh node for each saved panel, even when several panels share a type ID. Floating panels load before the main tree. Avoid changing the live layout inside the factory. If the factory throws, inspect `DockLayoutLoadException.getLocation()` for the JSON path and `getCause()` for the original exception.
-
-```java
-snapFX.setNodeFactory(nodeId -> switch (nodeId) {
-    case "editor.main" -> new DockNode(nodeId, new TextArea(), "Editor");
-    case "console.main" -> new DockNode(nodeId, new TextArea(), "Console");
-    default -> null;
-});
-
-String json = snapFX.saveLayout();
-snapFX.loadLayout(json);
-```
-
-## Themes
-
-- default theme is auto-applied on `initialize(...)`
-- runtime switching is supported via `setThemeStylesheet(...)`
-- built-in named themes are exposed by the API
-
-## Recommended Workflow
-
-1. Model your primary use cases in MainDemo-like layout patterns.
-2. Add persistence and verify load behavior with factory-backed IDs.
-3. Enable lock mode for final user-facing safety where needed.
-4. Add regression tests for model-level behavior changes.
-
-## Related References
-
-- [Examples](/examples)
-- [Tutorial: First Layout](/tutorial-first-layout)
-- [API JavaDoc](https://snapfx.org/api/)
+**JavaDoc** · [buildLayout](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html#buildLayout%28%29) · [initialize](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html#initialize%28javafx.stage.Stage%29) · [getDockGraph](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html#getDockGraph%28%29)

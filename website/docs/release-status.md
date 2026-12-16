@@ -1,25 +1,19 @@
-# Release Readiness Status
+# Releases and migration
 
-SnapFX follows a release-ready development track before the first stable `1.0.0` cut.
+[Latest release and downloads](https://github.com/Beowolve/SnapFX/releases/latest) · [Changelog](https://github.com/Beowolve/SnapFX/blob/main/CHANGELOG.md)
 
-## Current Position
+## 0.11.0 preview
 
-- `v0.5.0` released: JavaDoc completeness baseline delivered.
-- `v0.6.0` released: Docusaurus docs portal + hosted API docs baseline delivered.
-- `v0.6.1` scope (in progress): content expansion for user guide/tutorial/examples.
-- `0.7.x`: packaging hardening (cross-platform validation, checksums, smoke workflow polish).
-- `0.8.x`: publishing readiness (Maven Central staging/signing/release flow).
-- `0.11.x`: API stabilization, release rehearsal and API freeze.
-- `1.0.0`: stable cut after all release-readiness gates are green.
+This guide uses the v0.11.0 preview coordinates. Install it [from the tag](/getting-started). Maven Central publication is planned for the first stable release. The website and [JavaDoc](https://snapfx.org/api/) follow main, so a development suffix can appear in the API title.
 
-## Latest GitHub Release
+## Moving from 0.10.0
 
-- [Latest SnapFX release on GitHub](https://github.com/Beowolve/SnapFX/releases/latest)
+1. Install the new tag and update the version in the consuming project. Remove old manually added core JARs from its classpath.
+2. Review [splitter styles](/splitters). The default affects docking dividers only. Choose NATIVE to inherit the active theme throughout.
+3. Check custom tab CSS against the updated JavaFX theme rendering. Verify active tabs and the absence of an extra panel frame.
+4. Back up representative layouts. Reopen them, move a panel to the edge of a two-panel split and verify both main and floating windows. Add another panel after moving one between windows.
+5. Switch between internal themes and AtlantaFX if your application supports both.
 
-## Canonical Tracking
+## Before 1.0
 
-For full live status and planning:
-
-- [STATUS.md](https://github.com/Beowolve/SnapFX/blob/main/STATUS.md)
-- [ROADMAP.md](https://github.com/Beowolve/SnapFX/blob/main/ROADMAP.md)
-- [CHANGELOG.md](https://github.com/Beowolve/SnapFX/blob/main/CHANGELOG.md)
+The preview API can still change. Pin a tag for reproducible builds and review release notes on every upgrade. Stable publication requires the API review, release rehearsal and [documentation checks](https://github.com/Beowolve/SnapFX/blob/main/RELEASING.md).

@@ -16,6 +16,15 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Documentation
+- Explore the layout graph, window transfers, persistence, close decisions and translation fallback with interactive React Flow diagrams.
+- Find installation instructions, feature guides, migration tips and troubleshooting through local search. Explore docking in a responsive light or dark interface with videos and theme comparisons.
+- Run the editor, dashboard and persistent workspace examples directly from Gradle or download their Java sources.
+
+### Build and Tooling
+- Generate walkthrough videos and screenshots on demand for the gallery and task guides.
+- Check guide snippets, the external example module, website output and JavaDoc links before release publication.
+
 ## v0.11.0 - 2026-12-16
 
 ### Features

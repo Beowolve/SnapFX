@@ -1,0 +1,33 @@
+# Persistence format
+
+import Flow from '@site/src/components/Flow';
+
+Use `SnapFX.saveLayout()` and `loadLayout(json)` for whole workspaces. [DockLayoutSerializer](https://snapfx.org/api/org.snapfx/org/snapfx/persistence/DockLayoutSerializer.html) works at graph level. A single graph cannot describe all floating windows.
+
+## Read a snapshot
+
+<Flow story="format"/>
+
+This diagram describes the multi-window envelope. The loader can also encounter a standalone graph. Optional fields can be absent. Avoid code that depends on JSON order, whitespace or an exact set of keys.
+
+| Field | Meaning |
+| --- | --- |
+| `mainLayout` | Main graph, including `root`, `locked`, `layoutIdCounter` and `sideBars` |
+| `floatingWindows[]` | One `layout` per window, with `x`, `y`, `width`, `height` and `alwaysOnTop` |
+| `type` | Kind of graph element |
+| `id` | Layout instance identifier |
+| `dockNodeId` | Application key passed to the factory |
+| `children` | Ordered split or tab members |
+| `dividerPositions` | Split boundary positions |
+| `selectedIndex` | Active tab |
+| `contentData` | Optional application-defined object |
+
+## Save panel state
+
+Implement [DockNodeContentSerializer](https://snapfx.org/api/org.snapfx/org/snapfx/persistence/DockNodeContentSerializer.html) on the JavaFX content of a DockNode. Return a JSON **object** from `serializeContent()`. Parse the object supplied to `deserializeContent(String)` with the application's JSON library. Put a schema version inside that object if it may evolve. Do not store credentials or sensitive document bodies in a shared layout.
+
+```json
+{"schema": 1, "documentKey": "report", "cursor": 42}
+```
+
+Reuse durable keys. Validate a document reference against the user's allowed workspace before opening it. When a type cannot be recreated SnapFX can show a placeholder with diagnostic information. See [restore and recovery](/persistence) and [migration checks](/release-status).

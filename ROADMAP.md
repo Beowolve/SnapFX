@@ -391,12 +391,20 @@ examples of how this can be done.
 - ✅ **GitHub Pages site**: Docusaurus-based documentation portal is now live at `https://snapfx.org/` (guides, architecture, release status) with JavaDoc integrated under `/api`.
 - ✅ **Localization documentation baseline**: Added ADR 0006, architecture updates, and dedicated Docusaurus localization guide (API usage, provider extension, fallback/threading/RTL/formatting notes).
 - ✅ **Changelog release hygiene baseline**: `CHANGELOG.md` now keeps explicit sections per release tag (including backfilled `v0.5.0` and `v0.6.0`), and `Unreleased` is reserved for post-tag work.
-- ✅ **Docs link + status hygiene pass**: docs pages now use clickable links for references (including API links), and release-readiness status content is aligned to the current `v0.7.x` state.
-- 📋 **Docs versioning (post-`1.0.0`)**: Start Docusaurus multi-version docs and versioned API JavaDoc paths only after the first stable release to keep pre-`1.0.0` maintenance overhead low.
-- 📋 **Video tutorials**: Screen recordings
-- 📋 **Doc consistency guardrails**: Keep markdown consistency tests aligned with documentation scope rules while avoiding brittle content-specific assertions (focus on encoding/format guardrails)
+- ✅ **Documentation checks**: Validate encoding, guide navigation, consumer coordinates, snippets, links and assets.
+- ✅ **Video tutorials**: The gallery and guides use reproducible JavaFX recordings and stills generated on demand.
+- 📋 **Post-1.0 publication**: Create the first stable guide and API snapshot after the stable release. Keep pre-1.0 public docs on one version.
 
-**Estimated Time**: 5-7 days
+#### Documentation excellence — mandatory for v1.0.0
+
+- ✅ **1. Onboarding** — install the tagged artifact in external Gradle and Maven projects and run the first layout.
+- ✅ **2. Discovery** — group guides by task and provide local search, a visual landing page and responsive light and dark themes.
+- ✅ **3. Coverage** — explain layout ownership, lifecycle, runtime options, defaults and extension points with links to the API.
+- ✅ **4. Visual learning** — include interactive docking, step-by-step recordings, real theme comparisons and diagrams with text alternatives.
+- ✅ **5. Executable documentation** — compile published snippets, run JavaFX examples and validate generated pages and JavaDoc links in the release build.
+- ✅ **6. Practical support** — provide recipes, troubleshooting, migration guidance and answers to common integration questions.
+- ✅ **7. API and documentation review** — compare the guides with the preview API. Repeat the [release checklist](RELEASING.md#documentation-release-gate) on the published candidate before tagging 1.0.0.
+- ✅ **8. Continuity** — prepare a Docusaurus archive with matched JavaDoc, source downloads and version-specific search. Verify with a local rehearsal.
 
 ---
 
@@ -453,8 +461,8 @@ examples of how this can be done.
 - ✅ **`0.7.x` Packaging hardening**: Cross-platform demo packaging baseline, smoke-check policy, and release-asset checksum flow are in place.
 - ✅ **`0.8.x` Publishing readiness**: Prepared in `v0.8.0`; Maven Central CI/signing/checklist baseline is complete, including stable-tag publish policy gating (`>= v1.0.0`)
 - 🚧 **`0.11.x` API freeze and release rehearsal**: Review extension points, freeze the supported API and run an end-to-end RC drill (`v0.11.x-rc.y`).
-- 📋 **`1.0.0` stable cut**: Tag and publish the first stable public release once all release-readiness gates are green.
-- 📋 **Scope guard**: Keep optional backlog items (for example video tutorials, layout designer, major UX expansions) out of the `1.0.0` critical path unless explicitly promoted.
+- 📋 **`1.0.0` stable cut**: Require a passing documentation build, tested examples and the documentation review in RELEASING.md alongside all other release gates.
+- 📋 **Scope guard**: Keep optional backlog items (for example layout designer and major UX expansions) out of the `1.0.0` critical path unless explicitly promoted.
 
 **Estimated Time**: Iterative across `0.5.x` to `0.11.x`
 

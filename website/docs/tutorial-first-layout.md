@@ -1,73 +1,30 @@
-# Tutorial: First Layout
+# Your first IDE layout
 
-This tutorial builds a simple IDE-style SnapFX layout in small steps.
+import Flow from '@site/src/components/Flow';
 
-## Step 1: Create SnapFX and Root Node
+import Example from '@site/src/components/Example';
 
-```java
-SnapFX snapFX = new SnapFX();
+Build an editor with a console underneath and a project tree that spans the left edge. You can run this in the current repository or copy the example into your own application.
 
-DockNode editor = new DockNode(
-    "editor.main",
-    new TextArea("Start typing..."),
-    "Editor"
-);
-snapFX.getDockGraph().setRoot(editor);
-```
+## Run it
 
-## Step 2: Add Console and Project Tree
+From a current SnapFX development checkout use `./gradlew :snapfx-core:runDocsExample -Pexample=FirstLayout`. This task was added after the v0.11.0 tag.
 
-```java
-DockNode console = new DockNode(
-    "console.main",
-    new TextArea("Build output"),
-    "Console"
-);
+In a [separate Gradle or Maven project](/getting-started), save the file below as `src/main/java/org/snapfx/documentation/examples/FirstLayout.java`. Run `./gradlew run` or launch the class with your JavaFX configuration.
 
-DockNode project = new DockNode(
-    "project.tree",
-    new TreeView<>(),
-    "Project"
-);
+<Example name="FirstLayout"/>
 
-snapFX.getDockGraph().dock(console, editor, DockPosition.BOTTOM);
-snapFX.getDockGraph().dock(project, editor, DockPosition.LEFT);
-```
+## Read the layout from the inside out
 
-## Step 3: Build Scene and Initialize
+1. **Start with one leaf.** Editor becomes the root of the main graph. The name `editor` is the application's stable type key.
+2. **Split the editor.** The console targets the editor's bottom edge. A vertical split becomes the new root.
+3. **Target the whole group.** Read the root again before placing Project. Targeting Editor instead would leave Console spanning the full width.
+4. **Attach the scene.** Build once, assign the scene, initialize with its owning stage and then show it. Work on the FX thread throughout.
 
-```java
-Scene scene = new Scene(snapFX.buildLayout(), 1200, 760);
-stage.setScene(scene);
-snapFX.initialize(stage);
-stage.setTitle("SnapFX Tutorial");
-stage.show();
-```
+<Flow story="tutorial-first-layout"/>
 
-## Step 4: Add Persistence Factory
+## Check the result
 
-```java
-snapFX.setNodeFactory(nodeId -> switch (nodeId) {
-    case "editor.main" -> new DockNode(nodeId, new TextArea(), "Editor");
-    case "console.main" -> new DockNode(nodeId, new TextArea(), "Console");
-    case "project.tree" -> new DockNode(nodeId, new TreeView<>(), "Project");
-    default -> null;
-});
-```
+Type into Editor. Drag Console onto the center of Editor to form tabs, then drag it to the outer bottom edge. The editor should keep the text you typed. Relaunching this example resets the layout.
 
-## Step 5: Save and Restore Layout
-
-```java
-String json = snapFX.saveLayout();
-Files.writeString(Path.of("layout.json"), json);
-
-String loaded = Files.readString(Path.of("layout.json"));
-snapFX.loadLayout(loaded);
-```
-
-## What To Try Next
-
-- Float and reattach a dock node, then review related options in the [User Guide](/user-guide).
-- Test lock mode behavior and persistence with real layout changes.
-- Configure shortcuts and sidebars, then compare with [Examples](/examples).
-- Switch theme at runtime and check API-level details in [API JavaDoc](https://snapfx.org/api/).
+Next, [save the arrangement across launches](/persistence) or [embed it in an existing shell](/dashboard).

@@ -1,0 +1,51 @@
+package org.snapfx.demo.documentation;
+
+import atlantafx.base.theme.PrimerDark;
+import javafx.application.Application;
+import javafx.beans.property.BooleanProperty;
+import javafx.geometry.Side;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextArea;
+import javafx.scene.image.Image;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.stage.Stage;
+import org.snapfx.DockSplitterStyleMode;
+import org.snapfx.DockUserAgentThemeMode;
+import org.snapfx.SnapFX;
+import org.snapfx.close.DockCloseBehavior;
+import org.snapfx.close.DockCloseDecision;
+import org.snapfx.dnd.DockDropVisualizationMode;
+import org.snapfx.floating.DockFloatingSnapTarget;
+import org.snapfx.floating.DockFloatingWindow;
+import org.snapfx.localization.DockLocalizationProvider;
+import org.snapfx.localization.DockResourceBundleLocalizationProvider;
+import org.snapfx.model.DockNode;
+import org.snapfx.model.DockPosition;
+import org.snapfx.persistence.DockLayoutLoadException;
+import org.snapfx.shortcuts.DockShortcutAction;
+import org.snapfx.sidebar.DockSideBarMode;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.prefs.Preferences;
+
+// Each independent fragment gets the application context described in the guides.
+class MyApp {
+    SnapFX workspace;
+    SnapFX snapFX;
+    DockNode editor;
+    DockNode console;
+    DockNode project;
+    BooleanProperty dirty;
+    String defaults;
+    Stage stage;
+
+    // SNIPPETS
+}

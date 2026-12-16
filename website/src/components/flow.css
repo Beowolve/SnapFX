@@ -1,0 +1,79 @@
+.guide-flow {
+  margin: 1.4rem 0 2rem;
+  background: var(--glass);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  overflow: hidden;
+  --route: var(--ifm-color-primary);
+}
+.flow-top, .guide-flow figcaption { padding: .9rem 1rem; }
+.flow-top strong { display: block; font-size: .99rem; }
+.flow-top [role=group] { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .65rem; }
+.guide-flow button, .graph-layout span {
+  font: 600 .84rem/1.35 var(--ifm-font-family-base);
+  background: var(--glass);
+  border: 1px solid var(--rule);
+  color: var(--ifm-font-color-base);
+  padding: .46rem .8rem;
+  border-radius: 7px;
+}
+.guide-flow button { cursor: pointer; }
+.guide-flow button[aria-pressed=true], .guide-flow button:hover {
+  background: var(--active);
+  border-color: var(--route);
+  color: var(--route);
+}
+.guide-flow button:focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
+.flow-frame {
+  background: radial-gradient(var(--rule) .85px, transparent .9px) center / 17px 17px, var(--paper);
+  box-shadow: inset 0 1px var(--rule), inset 0 -1px var(--rule);
+  container-type: inline-size;
+}
+.flow-frame .react-flow {
+  --xy-edge-stroke: var(--rule);
+  --xy-edge-stroke-width: 1.8;
+  --xy-attribution-background-color: var(--paper);
+  --xy-background-color: transparent;
+  touch-action: pan-y;
+}
+.flow-frame .react-flow__pane { touch-action: pan-y; cursor: default; }
+.flow-frame .react-flow__node-guide { pointer-events: all !important; }
+.flow-frame .route-active .react-flow__edge-path { stroke: var(--route); stroke-width: 2; }
+.flow-frame .route-idle .react-flow__edge-path { stroke: var(--muted); opacity: .46; }
+.flow-frame .react-flow__attribution a { color: var(--muted); }
+.guide-node { height: 100%; color: var(--muted); }
+.guide-node > div:not(.react-flow__handle), .guide-node > button {
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  width: 100%; height: 100%; background: var(--glass); border: 1px solid var(--rule);
+  font: 500 .9rem/1.25 var(--ifm-font-family-base);
+  color: inherit; gap: .22rem; padding: 3px; border-radius: 9px;
+  box-shadow: 0 2px 6px #102f6009;
+}
+.guide-node.on { color: var(--route); }
+.guide-node.on > :is(button, div:not(.react-flow__handle)) { border-color: var(--route); }
+.guide-node b { font-size: .92rem; overflow-wrap: anywhere; max-width: 100%; }
+.guide-node small { color: var(--muted); font-size: .77rem; }
+.guide-node .react-flow__handle { background: currentColor; border: 0; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; }
+.guide-node.on > button { background: var(--active); }
+.guide-node > button:hover { box-shadow: 0 0 0 3px var(--active); }
+.flow-frame .react-flow__edge.animated .react-flow__edge-path { animation-iteration-count: 6; }
+.scene-split { display: flex; width: 60%; height: 11px; gap: 2px; }
+.scene-split::before, .scene-split::after { content: ""; flex: 1; background: currentColor; opacity: .48; border-radius: 2px; }
+.scene-split::after { flex: 2; }
+.on .scene-split { flex-direction: column; }
+.guide-flow figcaption { color: var(--muted); font-size: .94rem; line-height: 1.5; }
+.guide-flow figcaption b { color: var(--route); }
+.graph-layout { display: flex; gap: 5px; padding: 0 1rem 1rem; }
+.graph-layout > div { flex: 2; display: grid; gap: 5px; }
+.graph-layout > button, .graph-layout > span { flex: 1; }
+.graph-layout span { background: var(--active); color: var(--route); display: grid; place-items: center; }
+@container (max-width: 420px) {
+  .guide-node b { font-size: clamp(.71rem, 3.65cqw, .85rem); }
+  .guide-node small { font-size: .71rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-frame .react-flow__edge.animated .react-flow__edge-path { animation: none; stroke-dasharray: none; }
+}
+@media print {
+  .flow-frame .react-flow__edge.animated path { animation: none; }
+}

@@ -1,0 +1,80 @@
+{
+  "Overview": {
+    "slug": "overview",
+    "detail": "step-1",
+    "title": "Explore MainDemo",
+    "caption": "Switch from Settings to Debug to inspect the layout tree, then return to Settings."
+  },
+  "Docking": {
+    "slug": "dock",
+    "detail": "preview",
+    "title": "Dock Console below the editor",
+    "caption": "Watch the lower drop zone turn blue before the vertical split replaces the side-by-side layout."
+  },
+  "Tabs": {
+    "slug": "tabs",
+    "detail": "preview",
+    "title": "Reorder tabs",
+    "caption": "Drag Tasks past the other tabs and release it at the left edge of Main.java. Tasks becomes the first tab."
+  },
+  "Floating": {
+    "slug": "floating",
+    "detail": "step-1",
+    "title": "Float and reattach a tool",
+    "caption": "Float Console into a second window, then use its title bar to attach it again."
+  },
+  "Snapping": {
+    "slug": "snap",
+    "detail": "step-2",
+    "title": "Snap to the main window",
+    "caption": "Move the floating title bar near the right edge. The window aligns with the workspace before it is reattached."
+  },
+  "Sidebars": {
+    "slug": "pin",
+    "detail": "step-3",
+    "title": "Pin a sidebar",
+    "caption": "Drag Console to the right strip. Open it from its icon, pin it in place, then restore it."
+  },
+  "Lock": {
+    "slug": "lock",
+    "detail": "step-1",
+    "title": "Lock the layout",
+    "caption": "The first drag leaves the layout unchanged. After unlocking, the same gesture moves Console below Editor."
+  },
+  "Themes": {
+    "slug": "themes",
+    "detail": "step-1",
+    "title": "Switch built-in themes",
+    "caption": "Switch from Light to Dark and back. Compare the headers, backgrounds and divider."
+  },
+  "AtlantaFX": {
+    "slug": "atlanta",
+    "detail": "step-1",
+    "title": "Apply AtlantaFX",
+    "caption": "Apply Primer Dark to the workspace, then return to the standard Modena appearance."
+  },
+  "Splitters": {
+    "slug": "splitters",
+    "detail": "step-3",
+    "title": "Compare divider styles",
+    "caption": "Follow the outer docking divider and the split inside Console as the scope changes from native to docking only to scene-wide."
+  },
+  "Closing": {
+    "slug": "close",
+    "detail": "step-1",
+    "title": "Cancel a close request",
+    "caption": "Close Main.java and choose Cancel in the confirmation dialog. The editor remains in the workspace."
+  },
+  "Debug": {
+    "slug": "debug",
+    "detail": "preview",
+    "title": "Watch the graph during a drag",
+    "caption": "The drag overlay shows the current target. The inspector follows the split as Console moves below Editor."
+  },
+  "Persistence": {
+    "slug": "persistence",
+    "detail": "step-2",
+    "title": "Restore a saved layout",
+    "caption": "Save the side-by-side layout in memory, dock Console below Editor, then restore the saved arrangement."
+  }
+}

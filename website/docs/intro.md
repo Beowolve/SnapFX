@@ -1,29 +1,36 @@
----
-slug: /
----
+# Choose your starting point
 
-# SnapFX Documentation
+SnapFX turns JavaFX controls into movable panels. Users can rearrange a workspace without your application having to manage a window for every tool.
 
-SnapFX is a lightweight JavaFX docking framework for desktop applications that need flexible, IDE-like layouts.
+| I want to… | Start here |
+| --- | --- |
+| Try docking before writing code | [Demo gallery](/gallery) |
+| Use SnapFX in my own project | [Installation](/getting-started) |
+| Run a complete example from source | [First layout](/tutorial-first-layout) |
+| Understand what owns each panel | [Core concepts](/user-guide) |
+| Add one specific behavior | [Cookbook](/examples) |
+| Look up a method or default | [API map](/api-reference) · [Settings](/configuration) |
+| Diagnose an unexpected result | [Troubleshooting](/troubleshooting) |
 
-Use this documentation portal for guides and architecture context.
-Use the generated JavaDoc for detailed API reference.
+## Quick start
 
-- [Documentation Home](https://snapfx.org/)
-- [API JavaDoc](https://snapfx.org/api/)
-- [Source Repository](https://github.com/Beowolve/SnapFX)
+After [installation](/getting-started), try this inside your JavaFX Application's `start(Stage stage)`. The task list goes to the right of the editor. Change RIGHT to CENTER and the two panels will share a tab group.
 
-## What You Can Read Here
+```java
+SnapFX app = new SnapFX();
+DockNode editor = app.dock(new TextArea(), "Editor");
+app.dock(new ListView<>(), "Tasks",
+    editor, DockPosition.RIGHT);
 
-- Getting started and setup guidance
-- A practical user guide with core workflows
-- A step-by-step first-layout tutorial
-- Reusable integration examples
-- Architecture overview and design references
-- Release/readiness status references for maintainers
+stage.setScene(new Scene(app.buildLayout(), 800, 480));
+app.initialize(stage);
+stage.show();
+```
 
-## API Reference
+For imports, explicit tool keys and a full runnable application, follow [Your first IDE layout](/tutorial-first-layout).
 
-The full public API JavaDoc is published under:
+## What ships where?
 
-- [SnapFX API JavaDoc](https://snapfx.org/api/)
+Use **snapfx-core** in your application. It contains the layout model, JavaFX views, interaction handling, built-in styles and persistence. **snapfx-demo** is an example host with a Settings panel and diagnostic tools. Its editor, file menu and AtlantaFX dependency are application choices.
+
+The guides track the development branch. [Release notes](/release-status) distinguish packaged versions from work in progress.

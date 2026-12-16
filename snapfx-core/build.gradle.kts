@@ -59,7 +59,46 @@ tasks.processResources {
     }
 }
 
+tasks.register<JavaExec>("runDocsExample") {
+    group = "application"
+    description = "Launch a documentation example with -Pexample=FirstLayout, Dashboard or Workspace."
+    val example = providers.gradleProperty("example").orElse("FirstLayout")
+    mainClass.set(example.map {
+        require(it in setOf("FirstLayout", "Dashboard", "Workspace")) { "Unknown documentation example: $it" }
+        "org.snapfx.documentation.examples.$it"
+    })
+    val runtime = sourceSets.test.get().runtimeClasspath
+    val fx = runtime.filter { it.name.startsWith("javafx-") && it.extension == "jar" }
+    classpath = runtime.minus(fx)
+    jvmArgs("--module-path", fx.asPath, "--add-modules", javafxModules.joinToString(","))
+}
+
+val moduleSource = tasks.register("extractGuideModule") {
+    val guide = rootProject.file("website/docs/getting-started.md")
+    val output = layout.buildDirectory.dir("generated/guideModule")
+    inputs.file(guide)
+    outputs.dir(output)
+    doLast {
+        val source = guide.readText().substringAfter("```java title=\"module-info.java\"", "")
+            .substringBefore("```").trim()
+        check(source.startsWith("module ")) { "Missing Getting Started module descriptor" }
+        val target = output.get().file("module-info.java").asFile
+        target.parentFile.mkdirs()
+        target.writeText(source)
+    }
+}
+
+val compileGuideModule = tasks.register<JavaCompile>("compileGuideModule") {
+    description = "Compile the published example applications as an external Java module."
+    source(moduleSource)
+    source(fileTree("src/test/java/org/snapfx/documentation/examples") { exclude("*Test.java") })
+    classpath = files(tasks.jar) + configurations.runtimeClasspath.get()
+    modularity.inferModulePath.set(true)
+    destinationDirectory.set(layout.buildDirectory.dir("classes/guideModule"))
+}
+
 tasks.test {
+    dependsOn(compileGuideModule)
     useJUnitPlatform()
 
     // Keep project/tests on classpath, but load JavaFX as named modules to avoid

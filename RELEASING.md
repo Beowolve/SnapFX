@@ -35,7 +35,7 @@ Inspect the resolved version:
 - Run full test suite:
   - `./gradlew test`
   - `python -B scripts/test_release_version.py` (matching and mismatched tags)
-- Verify documentation updates for user-visible changes.
+- Complete the [documentation release gate](#documentation-release-gate) for user-visible changes and before the first stable release.
 - Ensure [CHANGELOG.md](CHANGELOG.md) contains an up-to-date `Unreleased` section for the release scope.
 
 ## Tag and Publish
@@ -44,7 +44,9 @@ Create and push release tag:
 
 ```bash
 git tag -a vX.Y.Z -m "Release vX.Y.Z"
+git switch --detach vX.Y.Z
 ./gradlew version "-PreleaseTag=vX.Y.Z"
+git switch main
 git push --atomic origin main refs/tags/vX.Y.Z
 ```
 
@@ -65,7 +67,7 @@ Optional push using helper:
 - CI workflow (`.github/workflows/ci.yml`) runs tests on every push and pull request.
 - Release workflow (`.github/workflows/release.yml`) runs when a `v*` tag is pushed.
 - Release workflow runs the following jobs:
-  - `build-release-assets` (Linux): `clean test`, `:snapfx-core:jar`, `:snapfx-demo:distZip`, `:snapfx-demo:distTar`
+  - `build-release-assets` (Linux): tests, core JAR, JavaDoc, demo distributions and documentation release checks
   - `build-demo-jpackage` (matrix: Windows/macOS/Linux): `:snapfx-demo:jpackageImage` + `:snapfx-demo:packageJPackageImageZip`
   - `release-gate`: requires successful base assets and checks the latest attempt for each demo before either publication. Only a cancelled job with no runner, no steps and GitHub's explicit hosted-runner acquisition failure may be deferred. Build failures, ambiguous cancellations and missing job data block publication.
   - `publish-maven-central` (Linux, stable tags `>= v1.0.0`): publishes `:snapfx-core` to Sonatype Central via the OSSRH staging API compatibility endpoint
@@ -158,11 +160,22 @@ sha256sum artifact.zip
 cat artifact.zip.sha256
 ```
 
+## Documentation release gate
+
+Documentation is a release criterion for 1.0.0. Review the published candidate before creating the stable tag. Record the results in the release checklist or candidate issue. A green build alone does not establish that the walkthroughs match the product.
+
+1. Run `./gradlew test :snapfx-core:javadoc` on JDK 21. This runs the applications, verifies restore across sessions, compiles the consumer module and compiles short Java snippets against the demo dependencies.
+2. In `website`, run `node check-age.js` before `npm ci --no-fund --no-audit`, then `npm run build` and `node verify.js --require-api`. Serve the production output with `npm run serve`. The tag workflow repeats these build checks before publication.
+3. Use a fresh project for each installation route. Follow the published Gradle and Maven instructions with and without a module descriptor. Open the first layout and move a panel. For 1.0.0 switch the preview instructions and their tests to the verified stable coordinates before tagging.
+4. Compare the candidate settings and API with the guides. Verify defaults, persistence keys, theme changes, shortcut bindings and the close lifecycle. Check upgrades from the previous release with a saved layout.
+5. On desktop and mobile, check both themes, keyboard-only navigation, search, downloads, the interactive diagram and video playback. Follow deep links to the generated API. Compare screen recordings with the current MainDemo and flag older controls.
+6. On the deployed candidate, check the domain, JavaDoc version, coverage and download links. Resolve broken workflows before the stable tag.
+
 ## Documentation Site Publishing (GitHub Pages + `snapfx.org`)
 
 - Docs workflow (`.github/workflows/docs-pages.yml`) runs on every push to `main` and via manual `workflow_dispatch`.
 - Workflow build/publish steps:
-  - verify dependency ages, then run both test suites and generate JavaDoc and core coverage with `xvfb-run -a ./gradlew --no-daemon -Pcoverage :snapfx-core:javadoc jacocoTestReport`
+  - verify dependency ages, then run both test suites and generate JavaDoc and core coverage with `xvfb-run -a ./gradlew --no-daemon -Pcoverage test :snapfx-core:javadoc jacocoTestReport`
   - copy JavaDoc into Docusaurus static path (`website/static/api`)
   - build the Docusaurus site (`website`)
   - include the JaCoCo HTML report under `/coverage/` and the generated README badge at `/coverage/badge.svg`
@@ -177,6 +190,8 @@ cat artifact.zip.sha256
 - Versioning policy:
   - keep docs/API publication as `latest` only during pre-`1.0.0` release-readiness
   - start multi-version docs/API publication after the first stable `1.0.0` release
+
+After publication, check out the clean annotated stable tag in detached mode. Run `./gradlew :snapfx-core:javadoc --rerun-tasks` and then, in `website`, `npm run archive -- 1.0.0` (substitute the actual stable version). The command checks the tag and JavaDoc title and refuses to replace an archive. Run `npm run build`, inspect the version selector, guides and API links, then bring the new versions manifest, versioned docs and sidebars, static downloads and API directory back to the integration branch for review. Keep current guides at the root and archives under their numeric version.
 
 ## Demo Smoke Validation (Per OS)
 

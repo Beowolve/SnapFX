@@ -3,8 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test": "node --test tests/portal.test.js tests/archive.test.js tests/flows.test.js",
+    "prestart": "node prepare.js",
+    "prebuild": "node prepare.js && npm test",
     "start": "docusaurus start",
     "build": "docusaurus build",
+    "postbuild": "node verify.js",
+    "archive": "node archive.js",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear"
   },
@@ -12,6 +17,7 @@
     "@docusaurus/core": "3.9.2",
     "@docusaurus/preset-classic": "3.9.2",
     "@mdx-js/react": "^3.1.1",
+    "@xyflow/react": "13.0.3",
     "clsx": "^2.1.1",
     "prism-react-renderer": "^2.4.1",
     "react": "^19.2.0",

@@ -20,6 +20,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Verify runtime and coverage dependency release age
@@ -61,12 +62,14 @@ jobs:
 
       - name: Generate API JavaDoc and core coverage
         run: |
-          xvfb-run -a ./gradlew --no-daemon -Pcoverage :snapfx-core:javadoc jacocoTestReport
+          xvfb-run -a ./gradlew --no-daemon -Pcoverage test :snapfx-core:javadoc jacocoTestReport
           python3 scripts/coverage_badge.py
 
       - name: Install documentation site dependencies
         working-directory: website
-        run: npm ci --no-fund --no-audit
+        run: |
+          node check-age.js
+          npm ci --before="$(date -u -d '7 days ago' +%FT%TZ)" --no-fund --no-audit
 
       - name: Copy API JavaDoc into documentation site
         shell: bash
@@ -77,7 +80,9 @@ jobs:
 
       - name: Build documentation site
         working-directory: website
-        run: npm run build
+        run: |
+          npm run build
+          node verify.js --require-api
 
       - name: Include core coverage report and badge
         run: cp -R build/reports/coverage/html website/build/coverage

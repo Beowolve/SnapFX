@@ -1,5 +1,6 @@
 // @ts-check
 
+const archived = require("node:fs").existsSync(require("node:path").join(__dirname, "versions.json"));
 const config = {
   title: "SnapFX",
   tagline: "Lightweight JavaFX Docking Framework",
@@ -8,24 +9,27 @@ const config = {
   onBrokenLinks: "throw",
   markdown: {
     hooks: {
-      onBrokenMarkdownLinks: "warn"
+      onBrokenMarkdownLinks: "throw"
     }
   },
   favicon: "img/snapfx.svg",
   organizationName: "Beowolve",
   projectName: "SnapFX",
   trailingSlash: false,
+  staticDirectories: ["static", "../docs/images", ".generated/assets"],
   presets: [
     [
       "classic",
       {
         docs: {
           routeBasePath: "/",
+          lastVersion: "current",
+          versions: {current: {label: "Latest", banner: "none"}},
           sidebarPath: "./sidebars.js",
           editUrl: "https://github.com/Beowolve/SnapFX/tree/main/website/"
         },
         blog: false,
-        pages: false,
+        pages: {},
         theme: {
           customCss: "./src/css/custom.css"
         }
@@ -33,7 +37,8 @@ const config = {
     ]
   ],
   themeConfig: {
-    image: "img/snapfx.svg",
+    image: "social_media_banner.png",
+    colorMode: { respectPrefersColorScheme: true },
     navbar: {
       title: "SnapFX",
       logo: {
@@ -42,11 +47,14 @@ const config = {
       },
       items: [
         {
-          type: "docSidebar",
-          sidebarId: "docsSidebar",
+          to: "/getting-started",
           position: "left",
           label: "Documentation"
         },
+        {to: "/gallery", label: "Gallery", position: "left"},
+        {to: "/examples", label: "Cookbook", position: "left"},
+        {type: "search", position: "right"},
+        ...(archived ? [{type: "docsVersionDropdown", position: "right"}] : []),
         {
           href: "https://snapfx.org/api/",
           label: "API",

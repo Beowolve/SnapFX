@@ -1,66 +1,58 @@
-# Examples
+# Cookbook
 
-This page collects practical SnapFX usage patterns.
+These recipes assume an initialized `SnapFX workspace` and run on the JavaFX Application Thread. Start with the [complete editor](/tutorial-first-layout) for a runnable shell.
 
-## IDE Layout (Editor + Console + Project)
-
-```java
-DockNode project = new DockNode("project", new TreeView<>(), "Project");
-DockNode editor = new DockNode("editor", new TextArea(), "Editor");
-DockNode console = new DockNode("console", new TextArea(), "Console");
-
-snapFX.getDockGraph().setRoot(editor);
-snapFX.getDockGraph().dock(project, editor, DockPosition.LEFT);
-snapFX.getDockGraph().dock(console, editor, DockPosition.BOTTOM);
-```
-
-## Tab Grouping
+## Add a document dynamically
 
 ```java
-DockNode tasks = new DockNode("tasks", new ListView<>(), "Tasks");
-snapFX.getDockGraph().dock(tasks, console, DockPosition.CENTER);
+DockNode report = new DockNode("document", new TextArea(), "Report");
+workspace.dock(report, editor, DockPosition.CENTER);
 ```
 
-## Float and Reattach
+Keep the returned or created DockNode in a map keyed by your own document ID if each document should open only once. Register a factory for `document` before restoring a session. The title alone cannot distinguish files in different directories.
+
+## Pair an icon with a tool
 
 ```java
-DockFloatingWindow floating = snapFX.floatNode(console);
-// ... user works in floating window ...
-snapFX.attachFloatingWindow(floating);
+Image icon = new Image(Objects.requireNonNull(
+    getClass().getResourceAsStream("/icons/project.png")));
+project.setIcon(icon);
+project.setCloseable(false);
 ```
 
-## Layout Locking
+Supply the PNG in `src/main/resources/icons`. Check light and dark contrast. Set the icon again when creating the node in your restore factory.
+
+## Show two tools as tabs
 
 ```java
-snapFX.setLocked(true);
-// user cannot rearrange or close layout elements while locked
+workspace.dock(new ListView<>(), "Tasks", console, DockPosition.CENTER);
 ```
 
-## Shortcut Override
+Target Console for a local group. To put the same tool below the whole workspace, use the graph root with BOTTOM. [Compare targets](/docking).
+
+## Reset a workspace
 
 ```java
-snapFX.setShortcut(
-    DockShortcutAction.CLOSE_ACTIVE_NODE,
-    new KeyCodeCombination(KeyCode.Q, KeyCombination.SHORTCUT_DOWN)
-);
+String defaults = workspace.saveLayout();
 ```
 
-## Theme Switch
+Capture this immediately after constructing defaults and **before** reading the user's file. Store it in the application. When a user requests Reset, confirm any unsaved changes and call the following on the FX thread.
 
 ```java
-String dark = SnapFX.getAvailableThemeStylesheets().get("Dark");
-snapFX.setThemeStylesheet(dark);
+try {
+    workspace.loadLayout(defaults);
+} catch (DockLayoutLoadException failure) {
+    new Alert(Alert.AlertType.ERROR, failure.toDisplayMessage()).show();
+}
 ```
 
-## Save and Load
+Keep the user's last file until the reset succeeds. Refresh application references after loading. A factory can create new controls.
+
+## Put tools in a sidebar
 
 ```java
-String state = snapFX.saveLayout();
-snapFX.loadLayout(state);
+workspace.pinToSideBar(project, Side.RIGHT);
+workspace.pinOpenSideBar(Side.RIGHT);
 ```
 
-## API Deep Dive
-
-Use JavaDoc for full API details and class-level examples:
-
-- [SnapFX API JavaDoc](https://snapfx.org/api/)
+[Collapse or restore](/sidebars) · [Confirm before closing](/closing#protect-unsaved-documents) · [Change a shortcut](/shortcuts) · [Embed in a BorderPane](/dashboard)

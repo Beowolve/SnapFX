@@ -1,18 +1,25 @@
-# Architecture Overview
+# Architecture and extension points
 
-SnapFX separates model state from JavaFX rendering:
+import Flow from '@site/src/components/Flow';
 
-- `DockGraph` handles layout structure and mutation logic.
-- `SnapFX` is the high-level facade API.
-- Rendering and interaction services apply model state to JavaFX scenes.
-- Runtime localization is coordinated through `SnapFX` locale/provider properties with a deterministic fallback chain.
+SnapFX separates a tree of layout data from the JavaFX views that render it. An application can inspect the graph without searching the scene for a particular tab skin.
 
-Detailed architecture documentation remains in the repository:
+## Follow one dock operation
 
-- [ARCHITECTURE.md](https://github.com/Beowolve/SnapFX/blob/main/ARCHITECTURE.md)
-- [docs/adr](https://github.com/Beowolve/SnapFX/tree/main/docs/adr)
-- [ADR 0006: Localization provider and runtime locale switching](https://github.com/Beowolve/SnapFX/blob/main/docs/adr/0006-localization-provider-and-runtime-locale-switching.md)
+<Flow story="architecture"/>
 
-For API-level details, use:
+Moving a tool changes its parent. Removing it can collapse a split with only one remaining child. An edge target must still identify the remaining region after removal. A transfer to another graph also needs a distinct layout instance ID in the destination. Do not retain a split reference across arbitrary moves.
 
-- [API JavaDoc](https://snapfx.org/api/)
+Inspect `getDockGraph().getRoot()` for the main root and `window.getDockGraph()` for a floating root. Observe `revisionProperty()` for model changes. Keep listeners short, avoid recursive edits and remove your listeners when the observer is discarded.
+
+## Where to extend
+
+| Need | Extension point | Boundary |
+| --- | --- | --- |
+| Recreate a tool | [DockNodeFactory](https://snapfx.org/api/org.snapfx/org/snapfx/persistence/DockNodeFactory.html) | Create fresh JavaFX content for each saved type |
+| Save panel-specific data | [DockNodeContentSerializer](https://snapfx.org/api/org.snapfx/org/snapfx/persistence/DockNodeContentSerializer.html) | Supply a JSON object and handle older data |
+| Translate framework labels | [DockLocalizationProvider](https://snapfx.org/api/org.snapfx/org/snapfx/localization/DockLocalizationProvider.html) | Return null for unknown keys to continue fallback |
+| Guard a close | [DockCloseRequest](https://snapfx.org/api/org.snapfx/org/snapfx/close/DockCloseRequest.html) | Decide for all affected tools before cleanup |
+| Integrate a theme | [DockUserAgentThemeMode](https://snapfx.org/api/org.snapfx/org/snapfx/DockUserAgentThemeMode.html) | Keep global style selection in the application |
+
+The facade is the starting point for application code. Avoid depending on implementation packages, particular rendered nodes or skin child order. Read the [architecture notes](https://github.com/Beowolve/SnapFX/blob/main/ARCHITECTURE.md) and [decision records](https://github.com/Beowolve/SnapFX/tree/main/docs/adr) for implementation rationale.

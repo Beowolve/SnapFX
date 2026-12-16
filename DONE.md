@@ -21,6 +21,8 @@
 
 ## Documentation Baseline
 
+- ✅ **Executable documentation**: Task-oriented guides, interactive layout diagrams, walkthroughs and runnable examples are backed by compile, JavaFX and release checks.
+
 - ✅ **Documentation Split Delivered**: `STATUS` (current), `ROADMAP` (planned), `DONE` (milestones), `CHANGELOG` (history), `TESTING_POLICY` (rules)
 - ✅ **Public Documentation Delivered**: Docusaurus docs and bundled API JavaDoc at `https://snapfx.org/` and `/api`
 - ✅ **ADR Practice Delivered**: Significant architecture decisions captured under `docs/adr/`

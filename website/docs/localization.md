@@ -1,6 +1,10 @@
 # Localization
 
+import Flow from '@site/src/components/Flow';
+
 SnapFX supports runtime localization with a JavaFX-native API and provider extension points.
+
+Try **MainDemo → Settings → Framework Locale**. Switch languages with a floating window open and check framework menus as well as button tooltips. The demo supplies additional translations for its own controls.
 
 ## Built-in Languages
 
@@ -73,6 +77,8 @@ snapFX.setLocalizationProvider(provider);
 
 ## Resolution Fallback Chain
 
+<Flow story="localization"/>
+
 For each key, SnapFX resolves in this order:
 
 1. user provider value
@@ -95,7 +101,7 @@ For plural-like behavior, use `choice` patterns in your message values:
 items.count={0,choice,0#No items|1#One item|1<{0} items}
 ```
 
-Then pass arguments through the regular text pipeline.
+Use MessageFormat with the selected locale for application strings. SnapFX handles formatting of its own messages.
 
 ## RTL Note
 
@@ -115,3 +121,7 @@ snapFX.setLocale(Locale.forLanguageTag(savedTag));
 // later on locale change:
 prefs.put("snapfx.locale", snapFX.getLocale().toLanguageTag());
 ```
+
+Use `getLocalizationProvider()` to inspect the current provider or `localizationProviderProperty()` to bind a settings model. See [DockLocalizationProvider](https://snapfx.org/api/org.snapfx/org/snapfx/localization/DockLocalizationProvider.html) and the [API map](/api-reference).
+
+**JavaDoc** · [setLocale](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html#setLocale%28java.util.Locale%29) · [setLocalizationProvider](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html#setLocalizationProvider%28org.snapfx.localization.DockLocalizationProvider%29)

@@ -48,7 +48,15 @@ jobs:
         run: git fetch --force --tags
 
       - name: Build and test
-        run: xvfb-run -a ./gradlew --no-daemon clean test :snapfx-core:jar :snapfx-demo:distZip :snapfx-demo:distTar
+        run: xvfb-run -a ./gradlew --no-daemon clean test :snapfx-core:jar :snapfx-core:javadoc :snapfx-demo:distZip :snapfx-demo:distTar
+
+      - name: Validate release documentation and API links
+        working-directory: website
+        run: |
+          node check-age.js
+          npm ci --before="$(date -u -d '7 days ago' +%FT%TZ)" --no-fund --no-audit
+          npm run build
+          node verify.js --require-api
 
       - name: Collect base release assets
         shell: pwsh

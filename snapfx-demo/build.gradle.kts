@@ -78,6 +78,21 @@ tasks.register<JavaExec>("captureMainDemoGif") {
     args(rootProject.layout.projectDirectory.file(outputPath).asFile.absolutePath)
 }
 
+tasks.register<JavaExec>("captureDockingPreview") {
+    group = "documentation"
+    description = "Moves the real pointer to record a documentation scenario. Press Escape to cancel."
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
+    mainClass.set("org.snapfx.demo.tools.DockingPreview")
+    val runtime = sourceSets.test.get().runtimeClasspath
+    val fx = runtime.filter { it.name.startsWith("javafx-") && it.extension == "jar" }
+    classpath = runtime.minus(fx)
+    jvmArgs("--module-path", fx.asPath, "--add-modules", javafxModules.joinToString(","))
+    args(rootProject.layout.buildDirectory.dir("docking-preview").get().asFile.absolutePath,
+        providers.gradleProperty("mediaScenario").getOrElse("Docking"),
+        providers.gradleProperty("mediaMode").getOrElse("video"))
+}
+
 tasks.register<JavaExec>("runSimpleExample") {
     group = "application"
     description = "Runs SimpleExample via module launch (includes JavaFX runtime + snapfx.css)"
@@ -114,6 +129,31 @@ jlink {
         }
     }
 }
+
+// Compile the published fragments with the demo's existing JavaFX and AtlantaFX dependencies.
+val guideSnippets = tasks.register("generateGuideSnippets") {
+    val guides = rootProject.fileTree("website/docs") { include("*.md") }
+    val template = rootProject.file("website/tests/GuideSnippets.java.template")
+    val output = layout.buildDirectory.dir("generated/guideSnippets")
+    inputs.files(guides, template)
+    outputs.dir(output)
+    doLast {
+        val fence = Regex("(?ms)^```java[^\\r\\n]*\\R(.*?)^```")
+        val methods = guides.sortedBy { it.name }.flatMap { guide ->
+            val name = guide.nameWithoutExtension.replace("-", "_")
+            fence.findAll(guide.readText()).filterNot { it.groupValues[1].trimStart().startsWith("module ") }.mapIndexed { index, match ->
+                val body = match.groupValues[1].trim().prependIndent("        ")
+                "    void ${name}_$index() throws Exception {\n$body\n    }"
+            }.toList()
+        }
+        check(methods.isNotEmpty()) { "No Java snippets found in website/docs" }
+        val target = output.get().file("MyApp.java").asFile
+        target.parentFile.mkdirs()
+        target.writeText(template.readText().replace("    // SNIPPETS", methods.joinToString("\n\n")))
+    }
+}
+
+sourceSets.test { java.srcDir(guideSnippets) }
 
 tasks.test {
     useJUnitPlatform()
