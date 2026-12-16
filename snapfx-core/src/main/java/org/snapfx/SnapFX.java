@@ -144,6 +144,7 @@ public class SnapFX {
     private final EventHandler<MouseEvent> sideBarOverlayMouseEventFilter;
     private final ChangeListener<Scene> rootContainerSceneListener;
     private final ChangeListener<Scene> primaryStageSceneListener;
+    private final WeakChangeListener<Scene> weakPrimaryStageSceneListener;
     private final Map<DockNode, DockPlacementMemory> dockPlacementMemory;
     private Stage primaryStage;
     private DockNodeFactory nodeFactory;
@@ -273,6 +274,7 @@ public class SnapFX {
         this.sideBarOverlayMouseEventFilter = this::handleRootContainerMousePressed;
         this.rootContainerSceneListener = (obs, oldScene, newScene) -> rebindShortcutScene(newScene);
         this.primaryStageSceneListener = (obs, oldScene, newScene) -> applyManagedThemeStylesheet(newScene, null);
+        this.weakPrimaryStageSceneListener = new WeakChangeListener<>(primaryStageSceneListener);
         this.dockPlacementMemory = new WeakHashMap<>();
         this.hiddenNodes = FXCollections.observableArrayList();
         this.readOnlyHiddenNodes = FXCollections.unmodifiableObservableList(hiddenNodes);
@@ -318,16 +320,18 @@ public class SnapFX {
     /**
      * Initializes SnapFX with the primary stage.
      * Also applies the currently configured framework stylesheet to the primary and floating scenes.
+     * The stage observes scene changes through a weak listener so a shared stage does not
+     * retain discarded layouts. Reinitializing detaches the listener from the previous stage.
      *
      * @param stage primary application stage
      */
     public void initialize(Stage stage) {
         if (primaryStage != null) {
-            primaryStage.sceneProperty().removeListener(primaryStageSceneListener);
+            primaryStage.sceneProperty().removeListener(weakPrimaryStageSceneListener);
         }
         this.primaryStage = stage;
         if (primaryStage != null) {
-            primaryStage.sceneProperty().addListener(primaryStageSceneListener);
+            primaryStage.sceneProperty().addListener(weakPrimaryStageSceneListener);
         }
         if (rootContainer != null) {
             dragService.initialize(stage, rootContainer);

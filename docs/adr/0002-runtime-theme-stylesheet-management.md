@@ -31,6 +31,8 @@ Implemented behavior:
 5. Theme changes update both the primary scene and all active floating window scenes.
 6. `null`/blank stylesheet input resets to the default `"/snapfx.css"`.
 
+The primary stage may outlive many embedded layouts. SnapFX owns the scene-change callback and registers a weak listener on the stage. Keeping the callback strongly reachable from SnapFX preserves active theme updates. Reinitialization removes the same listener wrapper from the previous stage so that later scene changes there cannot apply the old theme.
+
 Implementation is now split into dedicated theme classes:
 
 - `DockThemeCatalog` for built-in named theme metadata

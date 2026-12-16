@@ -523,6 +523,8 @@ Theme stylesheet internals are encapsulated in `org.snapfx.theme`:
 - `DockThemeCatalog`: built-in named theme map/list (`Light`, `Dark`)
 - `DockThemeStylesheetManager`: path/url resolution and scene stylesheet application
 
+SnapFX keeps the scene listener alive while the layout is in use. The primary stage holds only a weak registration, so reusing a stage does not retain discarded layouts. Reinitialization explicitly removes the registration from the previous stage.
+
 User-agent theme compatibility behavior is coordinated by `SnapFX`:
 
 - `DockUserAgentThemeMode`: mode enum (`AUTO`, `MODENA`, `ATLANTAFX_COMPAT`)

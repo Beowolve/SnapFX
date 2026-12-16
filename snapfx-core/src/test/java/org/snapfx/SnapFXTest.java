@@ -71,6 +71,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
+import java.lang.ref.Reference;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -83,6 +85,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Tests for SnapFX main API functionality.
@@ -380,6 +383,53 @@ class SnapFXTest {
 
         snapFX.setUserAgentThemeMode(null);
         assertEquals(DockUserAgentThemeMode.AUTO, snapFX.getUserAgentThemeMode());
+    }
+
+    @Test
+    void testSharedStageDoesNotRetainDetachedFramework() throws InterruptedException {
+        var stage = new AtomicReference<Stage>();
+        var detached = new AtomicReference<WeakReference<SnapFX>>();
+        runOnFxThreadAndWait(() -> {
+            Stage owner = new Stage();
+            stage.set(owner);
+            StackPane host = new StackPane();
+            owner.setScene(new Scene(host));
+            SnapFX embedded = new SnapFX();
+            embedded.dock(new Label("Panel"), "Panel");
+            host.getChildren().add(embedded.buildLayout());
+            embedded.initialize(owner);
+            detached.set(new WeakReference<>(embedded));
+            host.getChildren().clear();
+            // An unshown JavaFX parent keeps removed children until a rendering pulse.
+            // Keep the stage alive but discard the host so only stage ownership is tested.
+            owner.setScene(new Scene(new StackPane()));
+        });
+        var control = new WeakReference<>(new Object());
+        for (int attempt = 0; attempt < 10 && !detached.get().refersTo(null); attempt++) {
+            runOnFxThreadAndWait(() -> {}); // Drain pending layout work before probing reachability.
+            System.gc();
+            Thread.sleep(50);
+        }
+        Reference.reachabilityFence(stage.get());
+        assumeTrue(control.refersTo(null), "No collection observed");
+        assertTrue(detached.get().refersTo(null), "Stage retained a detached SnapFX instance");
+    }
+
+    @Test
+    void testThemeListenerFollowsReinitialization() {
+        runOnFxThreadAndWait(() -> {
+            Stage original = new Stage();
+            Stage current = new Stage();
+            SnapFX framework = new SnapFX();
+            framework.initialize(original);
+            framework.initialize(current);
+            original.setScene(new Scene(new StackPane()));
+            current.setScene(new Scene(new StackPane()));
+            String theme = SnapFX.class.getResource(SnapFX.getDefaultThemeStylesheetResourcePath()).toExternalForm();
+            assertFalse(original.getScene().getStylesheets().contains(theme));
+            assertTrue(current.getScene().getStylesheets().contains(theme));
+            Reference.reachabilityFence(framework);
+        });
     }
 
     @Test
