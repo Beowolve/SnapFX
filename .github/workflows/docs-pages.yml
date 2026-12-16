@@ -18,7 +18,10 @@ jobs:
   deploy-docs:
     needs: action-policy
     runs-on: ubuntu-latest
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -123,12 +126,23 @@ jobs:
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload Pages artifact
+        id: upload
         if: steps.central.outputs.available == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: website/build
+          name: ${{ env.PAGES_ARTIFACT }}
+
+      - name: Wait for Pages artifact visibility
+        if: steps.central.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPLOAD_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: python3 -B scripts/pages_artifact.py
 
       - name: Deploy to GitHub Pages
         if: steps.central.outputs.available == 'true'
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
