@@ -63,6 +63,10 @@ Optional push using helper:
 
 ## CI/CD Release Automation
 
+The shared `action-policy` job runs before external Actions. Pin each action to the full release commit with a trailing version comment such as `# v1.2.3`. Run `python -B -m scripts.verify_action_age` to verify the tag, publication date and Node runtime, including nested Actions. Releases must be at least seven full days old. Dependabot checks for Action updates weekly.
+
+Pages and release builds use the Node 24 version in `website/.node-version`. Keep the git-cliff binary version explicit in the release workflow and review it alongside the action. The Gradle setup uses the standard GitHub Actions cache.
+
 - CI workflow (`.github/workflows/ci.yml`) runs tests on every push and pull request.
 - Release workflow (`.github/workflows/release.yml`) runs when a `v*` tag is pushed.
 - Release workflow runs the following jobs:
@@ -71,7 +75,7 @@ Optional push using helper:
   - `release-gate`: requires successful base assets and checks the latest attempt for each demo before either publication. Only a cancelled job with no runner, no steps and GitHub's explicit hosted-runner acquisition failure may be deferred. Build failures, ambiguous cancellations and missing job data block publication.
   - `publish-maven-central` (Linux, stable tags `>= v1.0.0`): stages the signed core in Central Portal for manual approval and verifies the downloaded files
   - `publish-release` (Linux): collects base assets and successful demos, generates SHA256 checksums (`*.sha256`) and notes with `git-cliff`, publishes one GitHub Release, and posts the release notes to Discord when `DISCORD_RELEASE_WEBHOOK` is configured
-  - `append-demos`: adds missing demo assets to an existing release without repeating Maven publication, release notes or Discord notifications.
+  - **Append missing demo assets** (`append-demos`) adds missing demo assets to an existing release without repeating Maven publication, release notes or Discord notifications.
 - Demo `jpackage` assets are published with OS-specific names:
   - `snapfx-demo-jpackage-image-windows-<tag>.zip`
   - `snapfx-demo-jpackage-image-macos-<tag>.zip`

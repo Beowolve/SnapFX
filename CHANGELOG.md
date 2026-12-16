@@ -24,6 +24,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 - Select SnapFX 1.0.0 on the documentation site to browse and search its guides, examples and JavaDoc alongside the latest documentation.
 
+### Build and Tooling
+
+- Run CI and release actions on Node 24, verify pinned releases before use and keep simulated runner outages out of workflow warnings.
+
 ## v1.0.0 - 2026-12-16
 
 ### Features

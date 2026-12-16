@@ -26,23 +26,31 @@ env:
   ORG_GRADLE_PROJECT_releaseTag: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  action-policy:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/action-policy.yml
+
   build-release-assets:
+    needs: action-policy
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
 
       - name: Fetch tags for jgitver
         run: git fetch --force --tags
@@ -58,6 +66,12 @@ jobs:
           python3 -B scripts/public_api.py
           ./gradlew --no-daemon :snapfx-core:publishToMavenLocal
           xvfb-run -a python3 -B -m scripts.verify_examples
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: website/.node-version
+          package-manager-cache: false
 
       - name: Validate release documentation and API links
         working-directory: website
@@ -76,12 +90,13 @@ jobs:
           Copy-Item snapfx-core/build/libs/*.jar release-assets/base/
 
       - name: Upload base release assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-base-assets
           path: release-assets/base/*
 
   build-demo-jpackage:
+    needs: action-policy
     name: Demo (${{ matrix.platform }})
     permissions:
       contents: read
@@ -92,19 +107,21 @@ jobs:
     runs-on: ${{ matrix.platform == 'linux' && 'ubuntu-latest' || format('{0}-latest', matrix.platform) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
           fetch-depth: 0
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
 
       - name: Fetch tags for jgitver
         run: git fetch --force --tags
@@ -127,7 +144,7 @@ jobs:
           Copy-Item $zip.FullName (Join-Path "release-assets/jpackage" $targetName)
 
       - name: Upload jpackage release asset
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: demo-jpackage-${{ matrix.platform }}
           path: release-assets/jpackage/*.zip
@@ -142,7 +159,7 @@ jobs:
       existing: ${{ steps.gate.outputs.existing }}
       central: ${{ steps.central.outputs.required }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: central
         run: |
           python3 -c 'from scripts.central_validation import stable_tag; import os; print("required=" + str(stable_tag(os.environ["GITHUB_REF_NAME"])).lower())' >> "$GITHUB_OUTPUT"
@@ -152,13 +169,14 @@ jobs:
         run: python3 scripts/release_demos.py gate
 
   append-demos:
+    name: Append missing demo assets
     needs: [build-demo-jpackage, release-gate]
     if: >-
       !cancelled() && (needs.release-gate.outputs.existing == 'true' ||
       (github.event_name == 'workflow_dispatch' && needs.build-demo-jpackage.result == 'success'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Append missing demos and checksums
         env:
           GH_TOKEN: ${{ github.token }}
@@ -192,7 +210,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Match all public files to the verified deployment
@@ -217,7 +235,7 @@ jobs:
       DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -225,7 +243,7 @@ jobs:
         run: git fetch --force --tags
 
       - name: Download base release assets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-base-assets
           path: release-assets/base
@@ -241,15 +259,16 @@ jobs:
 
       - name: Generate release notes (git-cliff)
         id: git-cliff
-        uses: orhun/git-cliff-action@v4
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
+          version: v2.14.2
           config: cliff.toml
           args: --latest --strip header
         env:
           OUTPUT: RELEASE_NOTES.md
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           name: SnapFX ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}

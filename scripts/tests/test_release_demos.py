@@ -18,10 +18,12 @@ class ReleaseDemoTest(unittest.TestCase):
     def evaluate(self, message="The job was not acquired by Runner of type hosted even after multiple attempts"):
         return demos.available(self.jobs, lambda job: [{"message": message}])
 
-    def test_capacity_then_retry(self):
+    @patch("builtins.print")
+    def test_capacity_then_retry(self, warning):
         self.assertEqual(self.evaluate(), ["linux", "windows"])
         self.mac.update(conclusion="success")
         self.assertEqual(self.evaluate(), ["linux", "windows", "macos"])
+        warning.assert_called_once_with("::warning::No runner acquired for macos. Retry the job to append its demo.")
 
     def test_capacity_notice_alone_is_insufficient(self):
         with self.assertRaises(RuntimeError):

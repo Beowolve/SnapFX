@@ -1,0 +1,23 @@
+name: Action dependency policy
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch policy and workflows without installing any actions
+        run: |
+          git init -q
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --depth=1 --filter=blob:none --no-tags origin "$GITHUB_SHA"
+          git checkout FETCH_HEAD -- .github/workflows scripts website/.node-version
+
+      - name: Check release dates, SHA pins and runtimes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B -m scripts.verify_action_age
