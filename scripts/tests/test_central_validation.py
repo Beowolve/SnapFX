@@ -45,6 +45,22 @@ class CentralValidationTest(unittest.TestCase):
         self.assertNotIn(auth, str(failure.exception))
         client.close.assert_called_once()
 
+    @patch.dict(central.os.environ, {"MAVEN_CENTRAL_USERNAME": "test", "MAVEN_CENTRAL_PASSWORD": "token"})
+    @patch.object(central, "HTTPSConnection")
+    def test_forbidden_response_is_classified_without_echoing_server_data(self, connection):
+        client = connection.return_value
+        response = client.getresponse.return_value
+        response.status = 403
+        for body, hint in [(b"Invalid token", "credentials"), (b"Unauthorized namespace", "namespace"),
+                           (b"<html>Request blocked</html>", "blocked"),
+                           (b"Forbidden", "unspecified")]:
+            response.read.return_value = body + b" private-data"
+            with self.assertRaises(RuntimeError) as failure:
+                central.request("POST", "upload")
+            self.assertIn(hint, str(failure.exception))
+            self.assertNotIn("private-data", str(failure.exception))
+        self.assertIn("SnapFX", client.request.call_args.args[3]["User-Agent"])
+
     @patch.object(central, "verify_signature")
     def test_exact_signed_files_only(self, verify):
         (self.path / "private.txt").write_bytes(b"excluded")

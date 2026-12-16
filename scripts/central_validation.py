@@ -53,9 +53,25 @@ def build_bundle(repo, fingerprint):
     return version, entries
 
 
+def forbidden_hint(body):
+    """Only return fixed labels. Portal or proxy responses can echo credentials."""
+    text = body.lower()
+    if b"request blocked" in text or b"ip has been blocked" in text:
+        return "request blocked"
+    if b"namespace" in text:
+        return "namespace mentioned"
+    if any(term in text for term in (b"invalid token", b"expired token", b"invalid credentials",
+                                     b"invalid user token", b"token expired")):
+        return "credentials rejected"
+    if b"<html" in text:
+        return "HTML error page"
+    return "unspecified denial"
+
+
 def request(method, path, body=None, content_type=None):
     raw = os.environ["MAVEN_CENTRAL_USERNAME"] + ":" + os.environ["MAVEN_CENTRAL_PASSWORD"]
-    headers = {"Authorization": "Bearer " + b64encode(raw.encode()).decode()}
+    headers = {"Authorization": "Bearer " + b64encode(raw.encode()).decode(),
+               "User-Agent": "SnapFX-Central-Validation/1.0 (+https://github.com/Beowolve/SnapFX)"}
     if content_type:
         headers["Content-Type"] = content_type
     connection = HTTPSConnection("central.sonatype.com", timeout=90)
@@ -63,8 +79,9 @@ def request(method, path, body=None, content_type=None):
         connection.request(method, API + path, body, headers)
         response = connection.getresponse()
         if response.status not in (200, 201):
-            raise RuntimeError(f"Central {path.split('?')[0]} returned HTTP {response.status}. "
-                               "Check the Portal before retrying. For 401/403 check the token and namespace.")
+            hint = f" ({forbidden_hint(response.read(8192))})" if response.status == 403 else ""
+            raise RuntimeError(f"Central {path.split('?')[0]} returned HTTP {response.status}{hint}. "
+                               "Check the Portal before retrying.")
         return response.read()
     finally:
         connection.close()
