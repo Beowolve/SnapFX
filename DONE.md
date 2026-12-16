@@ -22,6 +22,7 @@
 
 ## Documentation Baseline
 
+- ✅ **Versioned documentation** — the version selector, guide search, standalone downloads and JavaDoc support a stable snapshot alongside the current guides.
 - ✅ **Executable documentation**: Task guides, interactive diagrams, recordings and standalone Gradle, Maven and FXML projects are backed by compile, JavaFX and release checks.
 
 - ✅ **Documentation Split Delivered**: `STATUS` (current), `ROADMAP` (planned), `DONE` (milestones), `CHANGELOG` (history), `TESTING_POLICY` (rules)

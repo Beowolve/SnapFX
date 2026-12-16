@@ -5,6 +5,10 @@ const {execFileSync} = require("node:child_process");
 
 function freezeGuide(markdown, version, samples) {
   return markdown
+    .replace(/https:\/\/github\.com\/Beowolve\/SnapFX\/(releases\/latest|(?:tree|blob)\/main\/)/g,
+      (url, route) => route === "releases/latest"
+        ? url.replace("latest", "tag/v" + version)
+        : url.replace("/main/", "/v" + version + "/"))
     .replace(/https:\/\/snapfx\.org\/api\//g, "https://snapfx.org/api-versions/" + version + "/")
     .replace(/\]\(\/(?!img\/|downloads\/|main-demo\.png)/g, "](/" + version + "/")
     .replace(/\]\(\/downloads\//g, "](/downloads/" + version + "/")

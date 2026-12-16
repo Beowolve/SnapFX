@@ -16,6 +16,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Documentation
+
+- Select SnapFX 1.0.0 on the documentation site to browse and search its guides, examples and JavaDoc alongside the latest documentation.
+
 ## v1.0.0 - 2026-12-16
 
 ### Features

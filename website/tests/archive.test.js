@@ -18,6 +18,19 @@ test("archived guides link to the matching starter ZIP", () => {
     "[ZIP](/downloads/1.2.0/gradle.zip)");
 });
 
+test("archive pins repository links without changing resource paths", () => {
+  const repo = "https://github.com/Beowolve/SnapFX";
+  for (const [source, target] of [
+    ["releases/latest", "releases/tag/v1.2.0"],
+    ["blob/main/CHANGELOG.md", "blob/v1.2.0/CHANGELOG.md"],
+    ["tree/main/src/main/resources", "tree/v1.2.0/src/main/resources"],
+    ["issues", "issues"]
+  ]) {
+    assert.equal(freezeGuide("[Link](" + repo + "/" + source + ")", "1.2.0", {}),
+      "[Link](" + repo + "/" + target + ")");
+  }
+});
+
 test("rejects unsafe archive names before writing", () => {
   assert.throws(() => archive(".", "../invalid", "."), /numeric release version/);
 });

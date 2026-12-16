@@ -18,9 +18,8 @@ Production feedback guides priorities. The items below are not assigned to speci
 - 📋 **Production feedback** — collect reproducible cases from applications on Windows, macOS and Linux. Exercise large layouts, resource pressure and additional supported JDK combinations.
 - 📋 **Quality checks** — evaluate mutation testing and static analysis, and review dependencies for security and license compliance.
 
-### Documentation and delivery
+### Distribution
 
-- 📋 **Versioned documentation** — archive the stable guides, JavaDoc, search index and examples from the same annotated tag. Verify that navigation stays within the selected version.
 - 📋 **Native distribution** — evaluate signed installers alongside the existing platform-specific demo archives.
 
 ### Workspace and API

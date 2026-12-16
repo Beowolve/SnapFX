@@ -4,7 +4,7 @@
 
 ## SnapFX 1.0.0
 
-[Install `org.snapfx:snapfx-core:1.0.0` from Maven Central](/getting-started). The website and [JavaDoc](https://snapfx.org/api/) follow main, so a development suffix can appear in the API title.
+[Install `org.snapfx:snapfx-core:1.0.0` from Maven Central](/getting-started). Select **1.0.0** in the version menu for the [release guides](https://snapfx.org/1.0.0/intro) and [matching JavaDoc](https://snapfx.org/api-versions/1.0.0/). **Latest** follows the development branch.
 
 ## Moving from 0.11.0 to 1.0.0
 

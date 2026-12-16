@@ -22,7 +22,7 @@ See animated feature previews: [docs/ANIMATED_GIFS.md](docs/ANIMATED_GIFS.md)
 
 ## Getting Started
 
-[Installation](https://snapfx.org/getting-started) · [First layout](https://snapfx.org/tutorial-first-layout) · [Demo gallery](https://snapfx.org/gallery) · [Cookbook](https://snapfx.org/examples)
+[1.0.0 guides](https://snapfx.org/1.0.0/intro) · [1.0.0 JavaDoc](https://snapfx.org/api-versions/1.0.0/) · [Installation](https://snapfx.org/getting-started) · [First layout](https://snapfx.org/tutorial-first-layout) · [Demo gallery](https://snapfx.org/gallery) · [Cookbook](https://snapfx.org/examples)
 
 From the SnapFX source checkout, run `./gradlew :snapfx-core:runDocsExample -Pexample=FirstLayout`. Replace `FirstLayout` with `Dashboard` or `Workspace` for the other tutorials. The workspace example writes `.snapfx-example.json` in your home directory.
 
