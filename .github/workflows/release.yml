@@ -4,12 +4,29 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        type: string
+      platform:
+        description: Missing demo
+        type: choice
+        required: true
+        options: [linux, windows, macos]
 
 permissions:
   contents: write
+  actions: read
+  checks: read
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build-release-assets:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -47,24 +64,19 @@ jobs:
           path: release-assets/base/*
 
   build-demo-jpackage:
+    name: Demo (${{ matrix.platform }})
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            os_id: linux
-            gradle_cmd: ./gradlew --no-daemon :snapfx-demo:jpackageImage :snapfx-demo:packageJPackageImageZip
-          - os: windows-latest
-            os_id: windows
-            gradle_cmd: .\gradlew.bat --no-daemon :snapfx-demo:jpackageImage :snapfx-demo:packageJPackageImageZip
-          - os: macos-latest
-            os_id: macos
-            gradle_cmd: ./gradlew --no-daemon :snapfx-demo:jpackageImage :snapfx-demo:packageJPackageImageZip
-    runs-on: ${{ matrix.os }}
+        platform: ${{ fromJSON(inputs.platform && format('["{0}"]', inputs.platform) || '["linux","windows","macos"]') }}
+    runs-on: ${{ matrix.platform == 'linux' && 'ubuntu-latest' || format('{0}-latest', matrix.platform) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
           fetch-depth: 0
 
       - name: Set up JDK 21
@@ -80,7 +92,10 @@ jobs:
         run: git fetch --force --tags
 
       - name: Build jpackage image and zip
-        run: ${{ matrix.gradle_cmd }}
+        shell: pwsh
+        run: |
+          $wrapper = if ($IsWindows) { '.\gradlew.bat' } else { './gradlew' }
+          & $wrapper --no-daemon :snapfx-demo:jpackageImage :snapfx-demo:packageJPackageImageZip
 
       - name: Rename jpackage zip for release
         shell: pwsh
@@ -90,19 +105,49 @@ jobs:
             throw "No jpackage ZIP found in snapfx-demo/build/distributions"
           }
           New-Item -ItemType Directory -Force -Path release-assets/jpackage | Out-Null
-          $targetName = "snapfx-demo-jpackage-image-${{ matrix.os_id }}-${{ github.ref_name }}.zip"
+          $targetName = "snapfx-demo-jpackage-image-${{ matrix.platform }}-$env:RELEASE_TAG.zip"
           Copy-Item $zip.FullName (Join-Path "release-assets/jpackage" $targetName)
 
       - name: Upload jpackage release asset
         uses: actions/upload-artifact@v4
         with:
-          name: demo-jpackage-${{ matrix.os_id }}
+          name: demo-jpackage-${{ matrix.platform }}
           path: release-assets/jpackage/*.zip
+          if-no-files-found: error
+
+  release-gate:
+    needs: [build-release-assets, build-demo-jpackage]
+    if: ${{ !cancelled() && needs.build-release-assets.result == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      platforms: ${{ steps.gate.outputs.platforms }}
+      existing: ${{ steps.gate.outputs.existing }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_demos.py gate
+
+  append-demos:
+    needs: [build-demo-jpackage, release-gate]
+    if: >-
+      !cancelled() && (needs.release-gate.outputs.existing == 'true' ||
+      (github.event_name == 'workflow_dispatch' && needs.build-demo-jpackage.result == 'success'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Append missing demos and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORMS: ${{ inputs.platform || needs.release-gate.outputs.platforms }}
+        run: python3 scripts/release_demos.py append
 
   publish-maven-central:
-    if: ${{ !contains(github.ref_name, '-') }}
-    needs:
-      - build-release-assets
+    if: >-
+      !cancelled() && needs.release-gate.result == 'success' &&
+      needs.release-gate.outputs.existing == 'false' && !contains(github.ref_name, '-')
+    needs: release-gate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -127,7 +172,7 @@ jobs:
         shell: bash
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          IFS='.' read -r major minor patch <<< "$tag"
+          IFS='.' read -r major minor _ <<< "$tag"
           if [[ -z "$major" || -z "$minor" || "$major" =~ [^0-9] || "$minor" =~ [^0-9] ]]; then
             echo "::warning::Could not parse semantic version from tag '${GITHUB_REF_NAME}'. Skipping Maven Central publish."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
@@ -169,10 +214,11 @@ jobs:
 
   publish-release:
     needs:
-      - build-release-assets
-      - build-demo-jpackage
+      - release-gate
       - publish-maven-central
-    if: ${{ needs.build-release-assets.result == 'success' && needs.build-demo-jpackage.result == 'success' && (needs.publish-maven-central.result == 'success' || needs.publish-maven-central.result == 'skipped') }}
+    if: >-
+      !cancelled() && needs.release-gate.result == 'success' && needs.release-gate.outputs.existing == 'false' &&
+      (needs.publish-maven-central.result == 'success' || contains(github.ref_name, '-'))
     runs-on: ubuntu-latest
     env:
       DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
@@ -191,28 +237,14 @@ jobs:
           name: release-base-assets
           path: release-assets/base
 
-      - name: Download jpackage release assets
-        uses: actions/download-artifact@v4
-        with:
-          pattern: demo-jpackage-*
-          merge-multiple: true
-          path: release-assets/jpackage
+      - name: Download available demos and generate SHA256 checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORMS: ${{ needs.release-gate.outputs.platforms }}
+        run: python3 scripts/release_demos.py prepare
 
       - name: List release assets
         run: ls -R release-assets
-
-      - name: Generate SHA256 checksums
-        shell: pwsh
-        run: |
-          $assetFiles = Get-ChildItem -Path release-assets -Recurse -File |
-            Where-Object { $_.Extension -in @(".zip", ".tar", ".jar") }
-          if (-not $assetFiles) {
-            throw "No release assets found for checksum generation."
-          }
-          foreach ($assetFile in $assetFiles) {
-            $hash = (Get-FileHash -Path $assetFile.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $($assetFile.Name)" | Set-Content -Path ($assetFile.FullName + ".sha256") -Encoding ascii
-          }
 
       - name: Generate release notes (git-cliff)
         id: git-cliff
@@ -232,12 +264,10 @@ jobs:
           fail_on_unmatched_files: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
-            release-assets/base/*.zip
+            release-assets/**/*.zip
             release-assets/base/*.tar
             release-assets/base/*.jar
-            release-assets/base/*.sha256
-            release-assets/jpackage/*.zip
-            release-assets/jpackage/*.sha256
+            release-assets/**/*.sha256
 
       - name: Notify Discord about release notes
         if: ${{ env.DISCORD_RELEASE_WEBHOOK != '' }}

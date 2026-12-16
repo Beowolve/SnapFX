@@ -16,6 +16,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Build and Tooling
+- ✅ Gate GitHub and Maven publication on demo build results while allowing unassigned hosted runners to defer individual demo ZIPs and checksums to a later retry.
+
 ## v0.9.1 - 2026-12-15
 
 ### Fixes

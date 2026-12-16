@@ -790,6 +790,10 @@ snapFX.setLocked(true);
 // Prevents accidental rearranging
 ```
 
+## 11. Release publication
+
+The tag workflow checks base assets and per-platform demo results before publishing to Maven Central or GitHub. A confirmed failure to acquire a hosted runner permits a partial set of demos. Once the GitHub release exists, retries can only append missing demo files and checksums. See [ADR 0012](docs/adr/0012-deferred-demo-assets.md).
+
 ## Summary
 
 SnapFX provides a clean architecture with:

@@ -63,15 +63,29 @@ Optional push using helper:
 
 - CI workflow (`.github/workflows/ci.yml`) runs tests on every push and pull request.
 - Release workflow (`.github/workflows/release.yml`) runs when a `v*` tag is pushed.
-- Release workflow runs as a four-stage pipeline:
+- Release workflow runs the following jobs:
   - `build-release-assets` (Linux): `clean test`, `:snapfx-core:jar`, `:snapfx-demo:distZip`, `:snapfx-demo:distTar`
   - `build-demo-jpackage` (matrix: Windows/macOS/Linux): `:snapfx-demo:jpackageImage` + `:snapfx-demo:packageJPackageImageZip`
+  - `release-gate`: requires successful base assets and checks the latest attempt for each demo before either publication. Only a cancelled job with no runner, no steps and GitHub's explicit hosted-runner acquisition failure may be deferred. Build failures, ambiguous cancellations and missing job data block publication.
   - `publish-maven-central` (Linux, stable tags `>= v1.0.0`): publishes `:snapfx-core` to Sonatype Central via the OSSRH staging API compatibility endpoint
-  - `publish-release` (Linux): collects all artifacts, generates SHA256 checksums (`*.sha256`), generates notes with `git-cliff`, publishes one GitHub Release, and posts the release notes to Discord when `DISCORD_RELEASE_WEBHOOK` is configured
+  - `publish-release` (Linux): collects base assets and successful demos, generates SHA256 checksums (`*.sha256`) and notes with `git-cliff`, publishes one GitHub Release, and posts the release notes to Discord when `DISCORD_RELEASE_WEBHOOK` is configured
+  - `append-demos`: adds missing demo assets to an existing release without repeating Maven publication, release notes or Discord notifications.
 - Demo `jpackage` assets are published with OS-specific names:
   - `snapfx-demo-jpackage-image-windows-<tag>.zip`
   - `snapfx-demo-jpackage-image-macos-<tag>.zip`
   - `snapfx-demo-jpackage-image-linux-<tag>.zip`
+
+### Recover a deferred demo
+
+The Actions run can remain red after a runner shortage. Check the release and the gate warning, then re-run the affected matrix job. Its dependent jobs check the release again and append the missing ZIP and SHA256 file. Never move the tag.
+
+For an expired run, choose **Actions → Release → Run workflow** on the default branch and supply the existing tag and platform. For example:
+
+```powershell
+gh workflow run release.yml -f tag=v0.9.1 -f platform=macos
+```
+
+Manual runs build only the selected platform from the tag and cannot create releases. Existing pairs are skipped. A missing checksum can be repaired only if the ZIP digest matches. Investigate mismatches manually. This recovery path requires mutable releases.
 
 ### Optional GitHub Secret (Discord Notification)
 
