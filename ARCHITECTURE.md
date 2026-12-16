@@ -436,6 +436,9 @@ The facade owns its live layout engine and drag handlers. Applications can edit 
 Content serializers exchange JSON object text. The layout serializer validates and embeds that object under `contentData`, preserving the existing file structure without exposing Gson types. See [ADR 0013](docs/adr/0013-facade-and-content-boundaries.md).
 
 ### SnapFX (Main class)
+
+Close requests reserve their panel identities through the decision, state change and completion callback. Nested requests involving any reserved panel are ignored as a group. Unrelated panels can still close. Removing a floating window disconnects its callbacks and shortcuts before further window cleanup. See [ADR 0014](docs/adr/0014-close-request-lifecycle.md).
+
 **Purpose**: Simple, fluent API for end users.
 
 ```java

@@ -83,6 +83,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -157,6 +158,7 @@ public class SnapFX {
     private DockCloseBehavior defaultCloseBehavior = DockCloseBehavior.HIDE;
     private Function<DockCloseRequest, DockCloseDecision> onCloseRequest;
     private Consumer<DockCloseResult> onCloseHandled;
+    private final Set<DockNode> closingNodes = Collections.newSetFromMap(new IdentityHashMap<>());
     private DockFloatingPinButtonMode floatingPinButtonMode = DockFloatingPinButtonMode.AUTO;
     private boolean defaultFloatingAlwaysOnTop = true;
     private boolean allowFloatingPinToggle = true;
@@ -1624,6 +1626,8 @@ public class SnapFX {
     /**
      * Programmatically requests a close action for a DockNode.
      * The request is processed using the configured close behavior and callbacks.
+     * A nested request involving a node already being closed is ignored until
+     * the original request and its callbacks finish.
      *
      * @param node node to close
      */
@@ -1954,11 +1958,10 @@ public class SnapFX {
      * @param floatingWindow floating window to attach back
      */
     public void attachFloatingWindow(DockFloatingWindow floatingWindow) {
-        if (!floatingController.removeFloatingWindow(floatingWindows, floatingWindow)) {
+        if (!unregisterFloatingWindow(floatingWindow)) {
             return;
         }
 
-        shortcutController.unbindFloatingShortcutScene(floatingWindow, shortcutKeyEventFilter);
         floatingWindow.closeWithoutNotification();
         floatingController.rememberFloatingBoundsForNodes(floatingWindow);
 
@@ -1990,6 +1993,7 @@ public class SnapFX {
 
     /**
      * Closes all currently open floating windows.
+     * Removed windows no longer forward close requests to this instance.
      *
      * @param attachBack whether floating nodes should be attached back to the main layout
      */
@@ -2372,11 +2376,7 @@ public class SnapFX {
         floatingWindow.setTextResolver(this::text);
         floatingWindow.setOnAttachRequested(() -> attachFloatingWindow(floatingWindow));
         floatingWindow.setOnCloseRequested(() -> handleFloatingWindowCloseRequested(floatingWindow));
-        floatingWindow.setOnWindowClosed(window -> {
-            shortcutController.unbindFloatingShortcutScene(window, shortcutKeyEventFilter);
-            floatingController.clearActiveFloatingWindowIfMatches(window);
-            handleFloatingWindowClosed(window);
-        });
+        floatingWindow.setOnWindowClosed(this::handleFloatingWindowClosed);
         floatingWindow.setOnWindowActivated(() -> {
             shortcutController.bindFloatingShortcutScene(floatingWindow, shortcutKeyEventFilter);
             floatingController.setActiveFloatingWindow(floatingWindow);
@@ -2502,7 +2502,7 @@ public class SnapFX {
     }
 
     private boolean handleFloatingWindowCloseRequested(DockFloatingWindow floatingWindow) {
-        if (floatingWindow == null) {
+        if (!floatingWindows.contains(floatingWindow)) {
             return false;
         }
 
@@ -2522,10 +2522,19 @@ public class SnapFX {
     }
 
     private void processCloseRequest(DockCloseRequest request) {
-        if (request == null || request.nodes().isEmpty()) {
+        if (request == null || request.nodes().isEmpty() || request.nodes().stream().anyMatch(closingNodes::contains)) {
             return;
         }
 
+        closingNodes.addAll(request.nodes());
+        try {
+            resolveCloseRequest(request);
+        } finally {
+            request.nodes().forEach(closingNodes::remove);
+        }
+    }
+
+    private void resolveCloseRequest(DockCloseRequest request) {
         DockCloseDecision decision = DockCloseDecision.DEFAULT;
         if (onCloseRequest != null) {
             DockCloseDecision resolved = onCloseRequest.apply(request);
@@ -2733,6 +2742,9 @@ public class SnapFX {
 
     /**
      * Sets the close-request decision callback.
+     * Nested requests for unrelated nodes are allowed. A request that overlaps
+     * an active request is ignored as a whole, including floating window groups.
+     * Exceptions propagate before the requested close behavior is applied.
      *
      * @param handler callback that decides close handling, or {@code null}
      */
@@ -2742,6 +2754,8 @@ public class SnapFX {
 
     /**
      * Sets the callback invoked after close handling is resolved.
+     * The request remains active during this callback to prevent recursive closes.
+     * Exceptions propagate without rolling back an applied close.
      *
      * @param handler close-handled callback, or {@code null}
      */
@@ -3047,8 +3061,26 @@ public class SnapFX {
         }
     }
 
-    private void handleFloatingWindowClosed(DockFloatingWindow floatingWindow) {
+    private boolean unregisterFloatingWindow(DockFloatingWindow floatingWindow) {
         if (!floatingController.removeFloatingWindow(floatingWindows, floatingWindow)) {
+            return false;
+        }
+        shortcutController.unbindFloatingShortcutScene(floatingWindow, shortcutKeyEventFilter);
+        floatingWindow.setOnCloseRequested(null);
+        floatingWindow.setOnWindowClosed(null);
+        floatingWindow.setOnWindowActivated(null);
+        floatingWindow.setOnAttachRequested(null);
+        floatingWindow.setOnNodeCloseRequest(null);
+        floatingWindow.setOnNodeFloatRequest(null);
+        floatingWindow.setOnNodePinToSideBarRequest(null);
+        floatingWindow.setOnAlwaysOnTopChanged(null);
+        floatingWindow.setSnapPeerWindowsSupplier(null);
+        floatingWindow.setTextResolver(null);
+        return true;
+    }
+
+    private void handleFloatingWindowClosed(DockFloatingWindow floatingWindow) {
+        if (!unregisterFloatingWindow(floatingWindow)) {
             return;
         }
         floatingController.rememberFloatingBoundsForNodes(floatingWindow);
@@ -3063,11 +3095,9 @@ public class SnapFX {
     }
 
     private void removeFloatingWindowSilently(DockFloatingWindow floatingWindow) {
-        if (!floatingController.removeFloatingWindow(floatingWindows, floatingWindow)) {
-            return;
+        if (unregisterFloatingWindow(floatingWindow)) {
+            floatingWindow.closeWithoutNotification();
         }
-        shortcutController.unbindFloatingShortcutScene(floatingWindow, shortcutKeyEventFilter);
-        floatingWindow.closeWithoutNotification();
     }
 
     /**

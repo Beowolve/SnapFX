@@ -969,6 +969,49 @@ class SnapFXTest {
     }
 
     @Test
+    void testCloseIgnoresOverlappingRequestsThroughBothCallbacks() {
+        DockNode node = snapFX.dock(new Label("Panel"), "Panel");
+        AtomicInteger requests = new AtomicInteger();
+        AtomicInteger results = new AtomicInteger();
+        snapFX.setOnCloseRequest(request -> {
+            if (requests.incrementAndGet() == 1) {
+                snapFX.close(node);
+            }
+            return DockCloseDecision.CANCEL;
+        });
+        snapFX.setOnCloseHandled(result -> {
+            if (results.incrementAndGet() == 1) {
+                snapFX.close(node);
+            }
+        });
+        snapFX.close(node);
+        assertEquals(1, requests.get());
+        assertEquals(1, results.get());
+        assertSame(node, snapFX.getDockGraph().getRoot());
+        snapFX.close(node);
+        assertEquals(2, results.get());
+    }
+
+    @Test
+    void testCloseAllowsOtherNodesAndReleasesGuardAfterException() {
+        DockNode first = snapFX.dock(new Label("First"), "First");
+        DockNode second = snapFX.dock(new Label("Second"), "Second");
+        snapFX.setOnCloseRequest(request -> {
+            if (request.nodes().contains(first)) {
+                snapFX.close(second);
+                throw new IllegalStateException("Decision failed");
+            }
+            return DockCloseDecision.HIDE;
+        });
+        assertThrows(IllegalStateException.class, () -> snapFX.close(first));
+        assertTrue(snapFX.getHiddenNodes().contains(second));
+        assertFalse(snapFX.getHiddenNodes().contains(first));
+        snapFX.setOnCloseRequest(null);
+        snapFX.close(first);
+        assertTrue(snapFX.getHiddenNodes().contains(first));
+    }
+
+    @Test
     void testFloatNodeRemovesNodeFromGraphAndTracksFloatingWindow() {
         DockNode node1 = new DockNode("node1", new Label("Node 1"), "Node 1");
         DockNode node2 = new DockNode("node2", new Label("Node 2"), "Node 2");
@@ -1076,6 +1119,41 @@ class SnapFXTest {
         assertTrue(snapFX.getFloatingWindows().isEmpty());
         assertTrue(snapFX.getHiddenNodes().isEmpty());
         assertFalse(isInGraph(snapFX, node1));
+    }
+
+    @Test
+    void testCloseIgnoresDiscardedFloatingWindowAfterRedocking() {
+        DockNode node = snapFX.dock(new Label("Panel"), "Panel");
+        DockFloatingWindow oldWindow = snapFX.floatNode(node);
+        snapFX.closeFloatingWindows(false);
+        snapFX.dock(node, null, DockPosition.CENTER);
+        AtomicInteger requests = new AtomicInteger();
+        snapFX.setOnCloseHandled(result -> requests.incrementAndGet());
+        oldWindow.close();
+        assertEquals(0, requests.get());
+        assertSame(node, snapFX.getDockGraph().getRoot());
+        assertTrue(snapFX.getHiddenNodes().isEmpty());
+    }
+
+    @Test
+    void testCloseRejectsOverlappingFloatingGroupAsAWhole() {
+        DockNode first = snapFX.dock(new Label("First"), "First");
+        DockNode second = snapFX.dock(new Label("Second"), "Second");
+        DockFloatingWindow window = snapFX.floatNode(first);
+        snapFX.getDockGraph().undock(second);
+        window.dockNode(second, first, DockPosition.CENTER, null);
+        snapFX.setOnCloseRequest(request -> {
+            if (request.nodes().size() == 1) {
+                window.close();
+                return DockCloseDecision.CANCEL;
+            }
+            return DockCloseDecision.REMOVE;
+        });
+        snapFX.close(first);
+        assertTrue(window.containsNode(first));
+        assertTrue(window.containsNode(second));
+        window.close();
+        assertTrue(snapFX.getFloatingWindows().isEmpty());
     }
 
     @Test
