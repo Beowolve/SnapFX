@@ -27,6 +27,7 @@ filter_unconventional = false
 sort_commits = "newest"
 
 commit_parsers = [
+  { message = '^chore\(release\): prepare v[0-9]+\.[0-9]+\.[0-9]+\b', skip = true },
   { message = "^(feat|feature)(\\(.+\\))?:", group = "Features" },
   { message = "^(fix|bugfix|hotfix)(\\(.+\\))?:", group = "Fixes" },
   { message = "^(floating|dnd|ui|demo)(\\(.+\\))?:", group = "UI and Interaction" },

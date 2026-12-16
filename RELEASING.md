@@ -211,5 +211,5 @@ Out of scope for pure CI startup smoke:
 ## Release Notes
 
 - Release notes are generated with `git-cliff` (`cliff.toml`).
-- Notes are grouped by commit prefix between tags.
+- Notes are grouped by commit prefix between tags. Version preparation commits (`chore(release): prepare vX.Y.Z`) are omitted from GitHub and Discord release notes.
 - Keep [CHANGELOG.md](CHANGELOG.md) aligned with tagged releases by moving `Unreleased` entries into the new tag section.
