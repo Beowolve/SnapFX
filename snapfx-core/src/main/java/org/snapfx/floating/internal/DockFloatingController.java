@@ -1,4 +1,10 @@
-package org.snapfx.floating;
+package org.snapfx.floating.internal;
+
+import org.snapfx.floating.DockFloatingPinButtonMode;
+import org.snapfx.floating.DockFloatingPinLockedBehavior;
+import org.snapfx.floating.DockFloatingPinSource;
+import org.snapfx.floating.DockFloatingSnapTarget;
+import org.snapfx.floating.DockFloatingWindow;
 
 import org.snapfx.model.DockNode;
 import javafx.scene.Scene;

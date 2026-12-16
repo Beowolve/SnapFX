@@ -16,6 +16,16 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Fixes
+- ✅ Protect the live hidden-node list from external changes that could prevent panel restoration. Use `hide`, `restore` or `remove` to change membership.
+
+### UI and Interaction
+- ✅ Open the graph inspector and toggle the drag overlay from MainDemo settings.
+
+### Refactoring
+- ✅ **Breaking:** Replace public access to the running layout engine and drag service with `createGraphDebugView()` and `createDebugOverlay()` for diagnostics. Move shortcut, floating and sidebar controllers and the snapshot service into non-exported packages.
+- ✅ **Breaking:** Change `DockNodeContentSerializer` from Gson objects to JSON object strings. Return object text from `serializeContent()` and parse it in `deserializeContent(String)`. Existing layout files keep their nested object format.
+
 ### Build and Tooling
 - ✅ Gate GitHub and Maven publication on demo build results while allowing unassigned hosted runners to defer individual demo ZIPs and checksums to a later retry.
 

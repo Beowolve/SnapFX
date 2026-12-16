@@ -2,6 +2,7 @@ package org.snapfx.demo.editor;
 
 import org.snapfx.persistence.DockNodeContentSerializer;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import javafx.scene.control.TextArea;
 
 /**
@@ -30,15 +31,16 @@ public class SerializableEditor extends TextArea implements DockNodeContentSeria
     }
 
     @Override
-    public JsonObject serializeContent() {
+    public String serializeContent() {
         JsonObject data = new JsonObject();
         data.addProperty(TEXT, getText());
         data.addProperty(CARET_POSITION, getCaretPosition());
-        return data;
+        return data.toString();
     }
 
     @Override
-    public void deserializeContent(JsonObject data) {
+    public void deserializeContent(String json) {
+        JsonObject data = JsonParser.parseString(json).getAsJsonObject();
         if (data.has(TEXT)) {
             setText(data.get(TEXT).getAsString());
         }

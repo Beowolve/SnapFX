@@ -1,4 +1,6 @@
-package org.snapfx.shortcuts;
+package org.snapfx.shortcuts.internal;
+
+import org.snapfx.shortcuts.DockShortcutAction;
 
 import org.snapfx.floating.DockFloatingWindow;
 import org.snapfx.model.DockContainer;

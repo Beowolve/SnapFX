@@ -1,4 +1,8 @@
-package org.snapfx.persistence;
+package org.snapfx.persistence.internal;
+
+import org.snapfx.persistence.DockLayoutSerializer;
+import org.snapfx.persistence.DockLayoutLoadException;
+import org.snapfx.persistence.DockNodeFactory;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;

@@ -58,6 +58,7 @@ public class DockLayoutSerializer {
 
     private final DockGraph dockGraph;
     private final Gson gson;
+    private static final Gson CONTENT_JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     private final Map<String, DockNode> nodeRegistry;
     private DockNodeFactory nodeFactory;
     private BiFunction<String, Object[], String> textResolver = DEFAULT_TEXT_RESOLVER;
@@ -112,6 +113,7 @@ public class DockLayoutSerializer {
      * Serializes the DockGraph to JSON.
      *
      * @return serialized layout JSON document
+     * @throws IllegalArgumentException if a content serializer returns invalid JSON or a non-object
      */
     public String serialize() {
         DockElement root = dockGraph.getRoot();
@@ -212,7 +214,7 @@ public class DockLayoutSerializer {
 
                 // Check if content implements DockNodeContentSerializer
                 if (node.getContent() instanceof DockNodeContentSerializer serializer) {
-                    data.contentData = serializer.serializeContent();
+                    data.contentData = parseContent(serializer.serializeContent());
                 }
             }
             case DockSplitPane splitPane -> {
@@ -506,12 +508,27 @@ public class DockLayoutSerializer {
         }
     }
 
+    private static JsonObject parseContent(String json) {
+        if (json == null) {
+            return null;
+        }
+        try {
+            JsonElement value = CONTENT_JSON.fromJson(json, JsonElement.class);
+            if (value != null && value.isJsonObject()) {
+                return value.getAsJsonObject();
+            }
+        } catch (JsonParseException e) {
+            throw new IllegalArgumentException("Invalid DockNode content JSON", e);
+        }
+        throw new IllegalArgumentException("DockNode content must be a JSON object");
+    }
+
     private void restoreNodeContentData(DockNode node, JsonObject contentData, String path) throws DockLayoutLoadException {
         if (node == null || contentData == null || !(node.getContent() instanceof DockNodeContentSerializer serializer)) {
             return;
         }
         try {
-            serializer.deserializeContent(contentData);
+            serializer.deserializeContent(contentData.toString());
         } catch (RuntimeException e) {
             throw loadError("DockNode content could not be deserialized: " + e.getMessage(),
                 path + ".contentData", e);

@@ -5,6 +5,8 @@ import org.snapfx.close.DockCloseDecision;
 import org.snapfx.close.DockCloseRequest;
 import org.snapfx.close.DockCloseResult;
 import org.snapfx.close.DockCloseSource;
+import org.snapfx.debug.DockDebugOverlay;
+import org.snapfx.debug.DockGraphDebugView;
 import org.snapfx.dnd.DockDragData;
 import org.snapfx.dnd.DockDragService;
 import org.snapfx.dnd.DockDropVisualizationMode;
@@ -15,17 +17,17 @@ import org.snapfx.floating.DockFloatingPinChangeEvent;
 import org.snapfx.floating.DockFloatingPinLockedBehavior;
 import org.snapfx.floating.DockFloatingPinSource;
 import org.snapfx.floating.DockFloatingSnapTarget;
-import org.snapfx.floating.DockFloatingController;
+import org.snapfx.floating.internal.DockFloatingController;
 import org.snapfx.floating.DockFloatingWindow;
 import org.snapfx.model.*;
 import org.snapfx.persistence.DockLayoutSerializer;
 import org.snapfx.persistence.DockLayoutLoadException;
-import org.snapfx.persistence.DockLayoutSnapshotService;
+import org.snapfx.persistence.internal.DockLayoutSnapshotService;
 import org.snapfx.persistence.DockNodeFactory;
 import org.snapfx.sidebar.DockSideBarMode;
-import org.snapfx.sidebar.DockSideBarController;
+import org.snapfx.sidebar.internal.DockSideBarController;
 import org.snapfx.shortcuts.DockShortcutAction;
-import org.snapfx.shortcuts.DockShortcutController;
+import org.snapfx.shortcuts.internal.DockShortcutController;
 import org.snapfx.theme.DockThemeCatalog;
 import org.snapfx.theme.DockThemeStyleClasses;
 import org.snapfx.theme.DockThemeStylesheetManager;
@@ -144,6 +146,7 @@ public class SnapFX {
 
     // Hidden nodes (removed from layout but not destroyed)
     private final ObservableList<DockNode> hiddenNodes;
+    private final ObservableList<DockNode> readOnlyHiddenNodes;
     private final ObservableList<DockFloatingWindow> floatingWindows;
     private final ObservableList<DockFloatingWindow> readOnlyFloatingWindows;
     private final EnumMap<Side, VBox> renderedSideBarStrips;
@@ -211,6 +214,7 @@ public class SnapFX {
         this.primaryStageSceneListener = (obs, oldScene, newScene) -> applyManagedThemeStylesheet(newScene, null);
         this.dockPlacementMemory = new HashMap<>();
         this.hiddenNodes = FXCollections.observableArrayList();
+        this.readOnlyHiddenNodes = FXCollections.unmodifiableObservableList(hiddenNodes);
         this.floatingWindows = FXCollections.observableArrayList();
         this.readOnlyFloatingWindows = FXCollections.unmodifiableObservableList(floatingWindows);
         this.renderedSideBarStrips = new EnumMap<>(Side.class);
@@ -1523,6 +1527,7 @@ public class SnapFX {
      * Saves the current layout as JSON.
      *
      * @return serialized layout snapshot JSON
+     * @throws IllegalArgumentException if node content is not a valid JSON object
      */
     public String saveLayout() {
         String mainLayoutJson = serializer.serialize();
@@ -2594,12 +2599,13 @@ public class SnapFX {
     }
 
     /**
-     * Returns the observable list of currently hidden nodes.
+     * Returns a live, read-only view of hidden nodes. Use {@link #hide(DockNode)},
+     * {@link #restore(DockNode)} or {@link #remove(DockNode)} to change membership.
      *
-     * @return hidden-node list
+     * @return unmodifiable observable list of hidden nodes
      */
     public ObservableList<DockNode> getHiddenNodes() {
-        return hiddenNodes;
+        return readOnlyHiddenNodes;
     }
 
     /**
@@ -2611,23 +2617,32 @@ public class SnapFX {
         return dockGraph;
     }
 
-    /**
-     * Returns the layout engine used by this SnapFX instance.
-     *
-     * @return layout engine
-     */
-    @SuppressWarnings("unused")
-    public DockLayoutEngine getLayoutEngine() {
+    DockLayoutEngine getLayoutEngine() {
         return layoutEngine;
     }
 
-    /**
-     * Returns the drag service used by this SnapFX instance.
-     *
-     * @return drag service
-     */
-    public DockDragService getDragService() {
+    DockDragService getDragService() {
         return dragService;
+    }
+
+    /**
+     * Creates a graph inspector connected to this layout without exposing its drag handlers.
+     * Reuse the inspector when toggling diagnostics because it observes live layout state.
+     *
+     * @return a new inspector for this instance
+     */
+    public DockGraphDebugView createGraphDebugView() {
+        return new DockGraphDebugView(dockGraph, dragService);
+    }
+
+    /**
+     * Creates an overlay connected to this layout's drag state.
+     * Reuse the overlay when toggling diagnostics because it observes live layout state.
+     *
+     * @return a new debug overlay for this instance
+     */
+    public DockDebugOverlay createDebugOverlay() {
+        return new DockDebugOverlay(dockGraph, dragService);
     }
 
     /**

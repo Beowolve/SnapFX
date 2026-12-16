@@ -1,4 +1,6 @@
-package org.snapfx.sidebar;
+package org.snapfx.sidebar.internal;
+
+import org.snapfx.sidebar.DockSideBarMode;
 
 import org.snapfx.model.DockNode;
 import javafx.geometry.Side;

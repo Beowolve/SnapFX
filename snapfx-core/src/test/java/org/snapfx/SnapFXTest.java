@@ -198,6 +198,26 @@ class SnapFXTest {
     }
 
     @Test
+    void testFacadeKeepsLiveServicesPrivate() {
+        assertThrows(NoSuchMethodException.class, () -> SnapFX.class.getMethod("getDragService"));
+        assertThrows(NoSuchMethodException.class, () -> SnapFX.class.getMethod("getLayoutEngine"));
+    }
+
+    @Test
+    void testHiddenNodesAreLiveAndReadOnly() {
+        var hidden = snapFX.getHiddenNodes();
+        DockNode node = snapFX.dock(new Label("Panel"), "Panel");
+        snapFX.hide(node);
+        assertTrue(hidden.contains(node));
+        assertThrows(UnsupportedOperationException.class, hidden::clear);
+        snapFX.restore(node);
+        assertTrue(hidden.isEmpty());
+        snapFX.hide(node);
+        snapFX.remove(node);
+        assertTrue(hidden.isEmpty());
+    }
+
+    @Test
     void testShortcutActionCloseActiveNodeUsesSelectedTab() {
         DockNode node1 = new DockNode("node1", new Label("Node 1"), "Node 1");
         DockNode node2 = new DockNode("node2", new Label("Node 2"), "Node 2");

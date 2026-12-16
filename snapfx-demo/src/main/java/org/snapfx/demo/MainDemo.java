@@ -98,7 +98,6 @@ public class MainDemo extends Application {
     private static final String SAVE_EDITOR_CHOOSER_TITLE = "Save editor content";
     private static final String DEFAULT_LAYOUT_FILE_NAME = "snapfx-layout.json";
     private static final String DOCUMENTS_DIRECTORY_NAME = "Documents";
-    private static final boolean ENABLE_DOCK_DEBUG_HUD = false;
     private static final double SETTINGS_LABEL_MIN_WIDTH = 120.0;
     private static final double SETTINGS_CONTROL_MIN_WIDTH = 120.0;
     private static final double SETTINGS_SECTION_MIN_WIDTH = 250.0;
@@ -145,6 +144,8 @@ public class MainDemo extends Application {
     private ComboBox<Locale> localeComboBox;
     private DockGraphDebugView debugView;
     private DockDebugOverlay debugOverlay;
+    private final StackPane debugHost = new StackPane();
+    private Tab debugTab;
     private final DemoLocalizationService demoTextLocalization = new DemoLocalizationService(MainDemo.class.getModule());
     private final DockLocalizationProvider demoLocalizationProvider = new DockResourceBundleLocalizationProvider(
         "org.snapfx.demo.i18n.snapfx",
@@ -264,10 +265,6 @@ public class MainDemo extends Application {
 
     SnapFX getSnapFXForAutomation() {
         return snapFX;
-    }
-
-    static boolean isDockDebugHudEnabled() {
-        return ENABLE_DOCK_DEBUG_HUD;
     }
 
     static String resolveThemeNameByStylesheetPath(String stylesheetResourcePath) {
@@ -1296,7 +1293,7 @@ public class MainDemo extends Application {
             snapFX.setLocked(false);
         }
         snapFX.closeFloatingWindows(false);
-        snapFX.getHiddenNodes().clear();
+        List.copyOf(snapFX.getHiddenNodes()).forEach(snapFX::remove);
         snapFX.getDockGraph().clearSideBars();
         createDemoLayout();
         updateDockLayout();
@@ -1317,7 +1314,10 @@ public class MainDemo extends Application {
             dockLayoutHost.getChildren().setAll(dockLayout);
         }
 
-        debugView = new DockGraphDebugView(snapFX.getDockGraph(), snapFX.getDragService());
+        debugView = snapFX.createGraphDebugView();
+        debugOverlay = snapFX.createDebugOverlay();
+        StackPane.setAlignment(debugOverlay, Pos.TOP_LEFT);
+        StackPane.setMargin(debugOverlay, new Insets(10));
         debugView.setPrefWidth(420);
 
         // Enable auto-export by default
@@ -1327,7 +1327,7 @@ public class MainDemo extends Application {
         debugTabs.setPrefWidth(420);
         debugTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
-        Tab debugTab = new Tab(null, debugView);
+        debugTab = new Tab(null, debugView);
         demoTextLocalization.bind(debugTab, "demo.tab.debug");
         debugTab.setGraphic(IconUtil.loadIcon("bug.png"));
         Tab settingsTab = new Tab(null, createSettingsPanel());
@@ -1340,22 +1340,22 @@ public class MainDemo extends Application {
         mainSplit.getItems().addAll(dockLayoutHost, debugTabs);
         mainSplit.setDividerPositions(0.72);
 
-        if (ENABLE_DOCK_DEBUG_HUD) {
-            // Local demo HUD for D&D diagnostics.
-            debugOverlay = new DockDebugOverlay(snapFX.getDockGraph(), snapFX.getDragService());
-            StackPane stack = new StackPane(mainSplit, debugOverlay);
-            StackPane.setAlignment(debugOverlay, Pos.TOP_LEFT);
-            StackPane.setMargin(debugOverlay, new Insets(10));
-            mainLayout.setCenter(stack);
-        } else {
-            debugOverlay = null;
-            mainLayout.setCenter(mainSplit);
-        }
+        debugHost.getChildren().setAll(mainSplit);
+        mainLayout.setCenter(debugHost);
         // Rebuild debug tree when layout is rebuilt
         debugView.rebuildTree();
 
         // Expand debug tree by default
         debugView.expandAll();
+    }
+
+    private void setDebugOverlayEnabled(boolean enabled) {
+        if (enabled) {
+            debugHost.getChildren().add(debugOverlay);
+        } else {
+            // Detaching stops the overlay's animation timer.
+            debugHost.getChildren().remove(debugOverlay);
+        }
     }
 
     private Parent createSettingsPanel() {
@@ -1411,6 +1411,19 @@ public class MainDemo extends Application {
         configureSettingsValueNode(lockCheckBox);
         lockCheckBox.selectedProperty().bindBidirectional(lockLayoutProperty);
         addLocalizedSettingsRow(layoutGrid, 3, "demo.settings.label.layoutLock", lockCheckBox);
+        if (debugTab != null) {
+            Button inspector = new Button();
+            inspector.setId("open-debug-view");
+            demoTextLocalization.bind(inspector, "demo.tab.debug");
+            inspector.setOnAction(event -> debugTab.getTabPane().getSelectionModel().select(debugTab));
+            CheckBox overlay = new CheckBox();
+            overlay.setId("drag-overlay");
+            demoTextLocalization.bind(overlay, "demo.settings.value.dragOverlay");
+            overlay.setOnAction(event -> setDebugOverlayEnabled(overlay.isSelected()));
+            HBox diagnostics = new HBox(8, inspector, overlay);
+            diagnostics.setAlignment(Pos.CENTER_LEFT);
+            addLocalizedSettingsRow(layoutGrid, 4, "demo.settings.label.diagnostics", diagnostics);
+        }
         VBox layoutSection = createLocalizedSettingsSection("demo.settings.section.layout", layoutGrid);
 
         GridPane floatingGrid = createSettingsGrid();

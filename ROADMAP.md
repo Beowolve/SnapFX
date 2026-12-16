@@ -1,6 +1,6 @@
 # SnapFX Development Roadmap
 
-**Last Updated**: 2026-04-29
+**Last Updated**: 2026-12-16
 
 This document tracks planned and proposed work for SnapFX.
 This roadmap keeps a high-level progress view plus planned/proposed work; detailed completed/fixed release history is tracked in [CHANGELOG.md](CHANGELOG.md).
@@ -447,12 +447,12 @@ examples of how this can be done.
 ### 8.1.1 Release-Ready Version Lane (`0.5.x` to `1.0.0`)
 **Priority**: 🟡 High
 
-- 📋 **Policy baseline (not release-now)**: Keep SnapFX continuously release-ready while feature development continues; cut `1.0.0` only after an explicit go-public decision.
+- 🚧 **1.0 feature freeze**: Defer new features. Address stability and API risks, then validate the release candidate before an explicit go-public decision.
 - ✅ **`0.5.x` Documentation baseline**: Public API JavaDoc is now warning-free for `snapfx-core` (`./gradlew :snapfx-core:javadoc --rerun-tasks`), and AGENTS workflow rules now enforce immediate complete JavaDoc updates for API changes.
 - ✅ **`0.6.x` Public docs + domain baseline**: GitHub Pages now publishes a Docusaurus documentation portal at `https://snapfx.org/` and generated JavaDoc at `https://snapfx.org/api/`, with `CNAME`-based domain routing and release docs covering setup/validation flow.
 - ✅ **`0.7.x` Packaging hardening**: Cross-platform demo packaging baseline, smoke-check policy, and release-asset checksum flow are in place.
 - ✅ **`0.8.x` Publishing readiness**: Prepared in `v0.8.0`; Maven Central CI/signing/checklist baseline is complete, including stable-tag publish policy gating (`>= v1.0.0`)
-- 🚧 **`0.9.x` Release rehearsal + freeze**: Active: run end-to-end RC drills (`v0.9.x-rc.y`), close final blockers, and freeze public API for `1.0.0`.
+- 🚧 **`0.9.x` API freeze and release rehearsal**: Review extension points, verify external consumer builds, freeze the supported API and run an end-to-end RC drill (`v0.9.x-rc.y`).
 - 📋 **`1.0.0` stable cut**: Tag and publish the first stable public release once all release-readiness gates are green.
 - 📋 **Scope guard**: Keep optional backlog items (for example video tutorials, layout designer, major UX expansions) out of the `1.0.0` critical path unless explicitly promoted.
 

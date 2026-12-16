@@ -335,8 +335,12 @@ public class MainDemoGifGenerator extends Application {
     private Point2D dockHeaderPoint(String dockNodeId, double horizontalRatio) {
         DockNode dockNode = findDockNodeById(snapFX.getDockGraph().getRoot(), dockNodeId);
         if (dockNode != null) {
-            DockNodeView nodeView = snapFX.getLayoutEngine().getDockNodeView(dockNode);
-            Node header = nodeView == null ? null : nodeView.getHeader();
+            Node current = dockNode.getContent();
+            while (current != null && !(current instanceof DockNodeView)) {
+                current = current.getParent();
+            }
+            Node header = current instanceof DockNodeView view && view.getDockNode() == dockNode
+                ? view.getHeader() : null;
             Bounds bounds = resolveScreenBoundsWithRetry(header);
             if (bounds != null) {
                 double x = bounds.getMinX() + bounds.getWidth() * Math.clamp(horizontalRatio, 0.0, 1.0);

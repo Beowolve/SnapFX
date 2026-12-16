@@ -1,5 +1,7 @@
 package org.snapfx.sidebar;
 
+import org.snapfx.sidebar.internal.DockSideBarController;
+
 import org.snapfx.model.DockNode;
 import javafx.geometry.Side;
 import org.junit.jupiter.api.Test;

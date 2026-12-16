@@ -2,7 +2,6 @@ package org.snapfx.demo;
 
 import org.snapfx.SnapFX;
 import org.snapfx.DockUserAgentThemeMode;
-import org.snapfx.debug.DockGraphDebugView;
 import org.snapfx.dnd.DockDragService;
 import org.snapfx.floating.DockFloatingSnapTarget;
 import org.snapfx.model.DockNode;
@@ -40,6 +39,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ComboBox;
@@ -47,6 +47,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tab;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToolBar;
 import javafx.scene.image.Image;
@@ -434,7 +435,7 @@ class MainDemoTest {
 
                 Parent layout = new VBox(
                     framework.buildLayout(),
-                    new DockGraphDebugView(framework.getDockGraph(), framework.getDragService())
+                    framework.createGraphDebugView()
                 );
                 stage.setScene(new Scene(layout, 800, 600));
                 framework.initialize(stage);
@@ -529,6 +530,29 @@ class MainDemoTest {
                 Application.setUserAgentStylesheet(previousStylesheet.get());
             });
         }
+    }
+
+    @Test
+    void testDiagnosticsReuseOverlayAndSelectInspector() {
+        runOnFxThreadAndWait(() -> {
+            MainDemo demo = new MainDemo();
+            BorderPane root = new BorderPane();
+            setPrivateField(demo, "mainLayout", root);
+            setPrivateField(demo, "snapFX", new SnapFX());
+            invokePrivateMethod(demo, "installDebugPanel");
+            new Scene(root, 1200, 800);
+            root.applyCss();
+            StackPane host = assertInstanceOf(StackPane.class, root.getCenter());
+            CheckBox toggle = assertInstanceOf(CheckBox.class, root.lookup("#drag-overlay"));
+            toggle.fire();
+            Node overlay = host.getChildren().getLast();
+            toggle.fire();
+            assertFalse(host.getChildren().contains(overlay));
+            toggle.fire();
+            assertSame(overlay, host.getChildren().getLast());
+            assertInstanceOf(Button.class, root.lookup("#open-debug-view")).fire();
+            assertTrue(readPrivateField(demo, "debugTab", Tab.class).isSelected());
+        });
     }
 
     @Test

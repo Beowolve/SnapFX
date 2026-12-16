@@ -1,5 +1,7 @@
 package org.snapfx.floating;
 
+import org.snapfx.floating.internal.DockFloatingController;
+
 import org.snapfx.model.DockNode;
 import org.snapfx.model.DockPosition;
 import javafx.application.Platform;

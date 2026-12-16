@@ -34,6 +34,38 @@ class DockLayoutSerializerTest {
     }
 
     @Test
+    void testContentContractPreservesExistingJsonObjects() throws DockLayoutLoadException {
+        class Panel extends Label implements DockNodeContentSerializer {
+            private String state;
+
+            @Override
+            public String serializeContent() {
+                return state;
+            }
+
+            @Override
+            public void deserializeContent(String json) {
+                state = json;
+            }
+        }
+        Panel panel = new Panel();
+        serializer.setNodeFactory(id -> new DockNode(id, panel, "Editor"));
+        serializer.deserialize("""
+            {"root":{"id":"layout-node-1","dockNodeId":"editor","type":"DockNode",
+            "title":"Editor","contentData":{"text":"Hello","nested":[1,true]}}}
+            """);
+        assertEquals("{\"text\":\"Hello\",\"nested\":[1,true]}", panel.state);
+        String saved = serializer.serialize();
+        panel.state = null;
+        serializer.deserialize(saved);
+        assertEquals("{\"text\":\"Hello\",\"nested\":[1,true]}", panel.state);
+        panel.state = "[]";
+        assertThrows(IllegalArgumentException.class, serializer::serialize);
+        panel.state = null;
+        assertFalse(serializer.serialize().contains("contentData"));
+    }
+
+    @Test
     void testSerializeEmptyGraph() {
         String json = serializer.serialize();
         assertNotNull(json);
