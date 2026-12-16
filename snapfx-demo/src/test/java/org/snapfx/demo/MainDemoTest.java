@@ -19,7 +19,7 @@ import javafx.geometry.Side;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -490,8 +490,12 @@ class MainDemoTest {
         });
     }
 
+    private static List<String> atlantaFxThemes() {
+        return List.copyOf(MainDemo.getAtlantaFxThemeStylesheets().keySet());
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"Primer Light", "Primer Dark"})
+    @MethodSource("atlantaFxThemes")
     void testAtlantaFxStylesDockChromeWithoutCssErrors(String theme) {
         runOnFxThreadAndWait(() -> {
             String previousUserAgentStylesheet = Application.getUserAgentStylesheet();
@@ -504,6 +508,7 @@ class MainDemoTest {
                 DockNode editor = framework.dock(new Label("Editor"), "Editor");
                 DockNode output = framework.dock(new Label("Output"), "Output", editor, DockPosition.RIGHT);
                 framework.dock(new Label("Tasks"), "Tasks", output, DockPosition.CENTER);
+                var floating = framework.floatNode(framework.dock(new Label("Float"), "Float", editor, DockPosition.RIGHT));
                 DockNode tools = new DockNode(new Label("Tools"), "Tools");
                 framework.pinToSideBar(tools, Side.LEFT);
                 framework.pinOpenSideBar(Side.LEFT);
@@ -514,6 +519,11 @@ class MainDemoTest {
                 );
                 stage.setScene(new Scene(layout, 800, 600));
                 framework.initialize(stage);
+                String compat = SnapFX.class.getResource("/snapfx-atlantafx-compat.css").toExternalForm();
+                assertTrue(stage.getScene().getStylesheets().contains(compat));
+                assertNotNull(floating.getScene());
+                assertTrue(floating.getScene().getStylesheets().contains(compat));
+                floating.getScene().getRoot().applyCss();
                 layout.applyCss();
                 layout.layout();
                 layout.applyCss();
@@ -528,13 +538,6 @@ class MainDemoTest {
                 closeButton.pseudoClassStateChanged(PseudoClass.getPseudoClass("hover"), true);
                 layout.applyCss();
 
-                List<String> snapFxCssErrors = cssErrors.subList(previousErrorCount, cssErrors.size()).stream()
-                    .map(CssParser.ParseError::getMessage)
-                    .filter(message -> message.contains("snapfx.css") || message.contains("snapfx-atlantafx-compat.css")
-                        || message.contains("snapfx-splitters"))
-                    .toList();
-                assertTrue(snapFxCssErrors.isEmpty(), () -> String.join(System.lineSeparator(), snapFxCssErrors));
-
                 for (String selector : List.of(
                     ".dock-split-pane", ".dock-split-pane .split-pane-divider", ".dock-node-content",
                     ".dock-sidebar-panel-content", ".dock-node-close-button:hover .dock-control-icon", ".dock-debug-panel"
@@ -544,7 +547,21 @@ class MainDemoTest {
                     Color fill = assertInstanceOf(Color.class, region.getBackground().getFills().getFirst().getFill(), selector);
                     assertTrue(fill.getOpacity() > 0, selector);
                 }
+
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+                framework.refreshUserAgentThemeIntegration();
+                assertFalse(stage.getScene().getStylesheets().contains(compat));
+                assertFalse(floating.getScene().getStylesheets().contains(compat));
+                layout.applyCss();
+                floating.getScene().getRoot().applyCss();
+                List<String> snapFxCssErrors = cssErrors.subList(previousErrorCount, cssErrors.size()).stream()
+                    .map(CssParser.ParseError::getMessage)
+                    .filter(message -> message.contains("snapfx.css") || message.contains("snapfx-atlantafx-compat.css")
+                        || message.contains("snapfx-splitters"))
+                    .toList();
+                assertTrue(snapFxCssErrors.isEmpty(), () -> String.join(System.lineSeparator(), snapFxCssErrors));
             } finally {
+                framework.closeFloatingWindows(false);
                 Application.setUserAgentStylesheet(previousUserAgentStylesheet);
                 stage.close();
                 closeGhostStage(framework);

@@ -438,49 +438,6 @@ class SnapFXTest {
     }
 
     @Test
-    void testRefreshUserAgentThemeIntegrationAutoDetectsAtlantaFxAndThenRemovesCompatForModena() {
-        runOnFxThreadAndWait(() -> {
-            String previousUserAgentStylesheet = Application.getUserAgentStylesheet();
-            SnapFX framework = null;
-            Stage stage = null;
-            try {
-                Application.setUserAgentStylesheet("data:text/css,/*atlantafx*/.root{-fx-base:white;}");
-                framework = new SnapFX();
-                DockNode nodeMain = new DockNode("nodeMain", new Label("Main"), "Main");
-                DockNode nodeFloat = new DockNode("nodeFloat", new Label("Float"), "Float");
-                framework.dock(nodeMain, null, DockPosition.CENTER);
-                framework.dock(nodeFloat, nodeMain, DockPosition.RIGHT);
-                DockFloatingWindow floatingWindow = framework.floatNode(nodeFloat);
-
-                stage = new Stage();
-                Scene scene = new Scene(framework.buildLayout(), 640, 480);
-                stage.setScene(scene);
-                framework.initialize(stage);
-
-                String compatStylesheetUrl = SnapFX.class.getResource("/snapfx-atlantafx-compat.css").toExternalForm();
-                assertTrue(scene.getStylesheets().contains(compatStylesheetUrl));
-                assertNotNull(floatingWindow.getScene());
-                assertTrue(floatingWindow.getScene().getStylesheets().contains(compatStylesheetUrl));
-
-                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
-                framework.refreshUserAgentThemeIntegration();
-
-                assertFalse(scene.getStylesheets().contains(compatStylesheetUrl));
-                assertFalse(floatingWindow.getScene().getStylesheets().contains(compatStylesheetUrl));
-            } finally {
-                Application.setUserAgentStylesheet(previousUserAgentStylesheet);
-                if (framework != null) {
-                    framework.closeFloatingWindows(false);
-                }
-                if (stage != null) {
-                    stage.close();
-                }
-                closeGhostStage(framework);
-            }
-        });
-    }
-
-    @Test
     void testUserAgentThemeModeOverrideRespectsModenaAndAtlantaFxCompat() {
         runOnFxThreadAndWait(() -> {
             String previousUserAgentStylesheet = Application.getUserAgentStylesheet();
