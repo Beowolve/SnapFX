@@ -16,6 +16,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+## v0.10.0 - 2026-12-16
+
+**Upgrade from v0.9.1:** Applications that access runtime services directly or implement `DockNodeContentSerializer` need source changes. See **Refactoring** below for migration details. Existing layout files remain compatible.
+
 ### Fixes
 - ✅ Expose JavaFX types used by the SnapFX API to modular consumers and include JavaFX Controls in the published compile dependencies.
 - ✅ Release detached debug inspectors and overlays, pause automatic exports while detached and stop polling drag targets in idle or hidden windows.
