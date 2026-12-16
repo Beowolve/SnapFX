@@ -200,6 +200,10 @@ class CentralValidationTest(unittest.TestCase):
 
     def test_workflow_separates_signing_from_upload(self):
         workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/central-validation.yml").read_text()
+        self.assertIn('git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"', workflow)
+        self.assertLess(workflow.index("git fetch --force"), workflow.index("./gradlew"))
+        self.assertIn('git rev-parse "$GITHUB_REF^{commit}"', workflow)
+        self.assertIn('git cat-file -t "$GITHUB_REF"', workflow)
         self.assertIn("on:\n  workflow_dispatch:\n    inputs:", workflow)
         self.assertIn("workflow_call:", workflow)
         self.assertIn("ORG_GRADLE_PROJECT_releaseTag", workflow)

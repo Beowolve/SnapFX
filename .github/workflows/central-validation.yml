@@ -61,6 +61,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Restore and verify the annotated release tag for jgitver
+        if: github.ref_type == 'tag'
+        run: |
+          # Checkout can point the local tag directly at the event commit.
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          [[ "$(git cat-file -t "$GITHUB_REF")" == tag ]]
+          [[ "$(git rev-parse "$GITHUB_REF^{commit}")" == "$GITHUB_SHA" ]]
+
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
