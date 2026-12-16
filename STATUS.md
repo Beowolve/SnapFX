@@ -24,7 +24,7 @@
 
 ## Open Items
 
-- 🚧 **Maven Central**: Manual validation is available in the workflow source. A live rehearsal and the stable release handoff to the Portal are pending.
+- ⚠️ **Maven Central**: Manual validation is available in the workflow source. A live rehearsal and the stable release handoff to the Portal are pending.
 
 - ⚠️ **Performance**: [Large-layout and documentation measurements](docs/QUALITY.md) are available. Trend tracking is still open.
 - ⚠️ **Memory**: Automated heap profiling in CI is not implemented
