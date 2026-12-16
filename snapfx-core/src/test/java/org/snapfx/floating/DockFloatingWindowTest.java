@@ -1271,6 +1271,55 @@ class DockFloatingWindowTest {
     }
 
     @Test
+    void testFloatingLayoutBuildsViewsOnlyWhenShown() {
+        var windowRef = new AtomicReference<DockFloatingWindow>();
+        var first = new DockNode(new Label("First"), "First");
+        var second = new DockNode(new Label("Second"), "Second");
+        runOnFxThreadAndWait(() -> {
+            var window = new DockFloatingWindow(first);
+            windowRef.set(window);
+            window.dockNode(second, first, DockPosition.RIGHT, null);
+        });
+        // Let any queued graph callbacks run before checking the unopened window.
+        runOnFxThreadAndWait(() -> {
+            var window = windowRef.get();
+            try {
+                assertNull(window.getDockNodeView(first));
+                assertNull(window.getDockNodeView(second));
+                window.show(null);
+                assertNotNull(window.getDockNodeView(first));
+                assertNotNull(window.getDockNodeView(second));
+            } finally {
+                window.closeWithoutNotification();
+            }
+        });
+    }
+
+    @Test
+    void testFloatingLayoutUsesCurrentRootWhenQueuedChangesRun() {
+        var windowRef = new AtomicReference<DockFloatingWindow>();
+        var replacement = new DockNode(new Label("New"), "New");
+        try {
+            runOnFxThreadAndWait(() -> {
+                var window = new DockFloatingWindow(new DockNode(new Label("Old"), "Old"));
+                windowRef.set(window);
+                window.show(null);
+                window.getDockGraph().setRoot(null);
+                window.getDockGraph().setRoot(replacement);
+            });
+            runOnFxThreadAndWait(() -> {
+                var window = windowRef.get();
+                assertTrue(window.isShowing());
+                assertNotNull(window.getDockNodeView(replacement));
+                window.getDockGraph().setRoot(null);
+            });
+            runOnFxThreadAndWait(() -> assertFalse(windowRef.get().isShowing()));
+        } finally {
+            runOnFxThreadAndWait(() -> windowRef.get().closeWithoutNotification());
+        }
+    }
+
+    @Test
     void testClosedWindowReleasesViewsUntilShownAgain() {
         runOnFxThreadAndWait(() -> {
             DockNode node = new DockNode(new Label("Panel"), "Panel");

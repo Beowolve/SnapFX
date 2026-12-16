@@ -20,6 +20,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 - Choose native, docking-only (default) or scene-wide split dividers at runtime. Compact dividers use a subtle gradient and theme-colored hover. The default preserves ordinary split panes inside docked panels.
 
 ### Fixes
+- Defer floating layout rendering until the window opens and keep it open when a layout edit temporarily clears its root.
 - Prevent JavaFX exceptions when switching repeatedly between internal and AtlantaFX themes in MainDemo.
 
 ### UI and Interaction

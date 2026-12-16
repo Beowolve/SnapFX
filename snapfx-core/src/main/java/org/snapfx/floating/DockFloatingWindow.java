@@ -123,6 +123,7 @@ public final class DockFloatingWindow {
     private final List<Runnable> tabSelectionListenersCleanup;
 
     private Stage stage;
+    private Stage pendingLayoutStage;
     private boolean closed;
     private Double preferredX;
     private Double preferredY;
@@ -263,17 +264,8 @@ public final class DockFloatingWindow {
         this.dropZonesOverlay.setManaged(false);
 
         floatingGraph.setRoot(rootElement);
-        floatingGraph.revisionProperty().addListener((obs, oldValue, newValue) ->
-            Platform.runLater(this::rebuildLayout)
-        );
-        floatingGraph.rootProperty().addListener((obs, oldValue, newValue) ->
-            Platform.runLater(() -> {
-                rebuildLayout();
-                if (newValue == null && stage != null && stage.isShowing()) {
-                    closeWithoutNotification();
-                }
-            })
-        );
+        floatingGraph.revisionProperty().addListener((obs, oldValue, newValue) -> requestLayoutUpdate());
+        floatingGraph.rootProperty().addListener((obs, oldValue, newValue) -> requestLayoutUpdate());
         floatingGraph.lockedProperty().addListener((obs, oldValue, newValue) -> updatePinButtonVisibility());
     }
 
@@ -508,6 +500,9 @@ public final class DockFloatingWindow {
 
     /**
      * Shows this floating window and rebuilds its layout.
+     * Before the first show, structural changes only update the model. Once shown,
+     * edit the graph on the JavaFX Application Thread. Pending changes are rendered
+     * together using the current root, so a temporary empty root does not close the window.
      * Reopening creates fresh views and listeners for the retained model.
      *
      * @param ownerStage optional owner stage
@@ -623,10 +618,13 @@ public final class DockFloatingWindow {
 
     /**
      * Refreshes localized texts for this floating window without recreating it.
+     * An unopened window uses the current texts when first shown.
      */
     public void refreshLocalization() {
         floatingLayoutEngine.setTextResolver(textResolver);
-        rebuildLayout();
+        if (isShowing()) {
+            rebuildLayout();
+        }
         refreshTitleBarLocalization();
     }
 
@@ -2036,6 +2034,32 @@ public final class DockFloatingWindow {
     private record ResizeBounds(double x, double y, double width, double height) {
     }
 
+    private void requestLayoutUpdate() {
+        // show() builds the initial view after the model has been assembled.
+        if (stage == null || closed || pendingLayoutStage == stage) {
+            return;
+        }
+        Stage target = stage;
+        pendingLayoutStage = target;
+        Platform.runLater(() -> applyLayoutUpdate(target));
+    }
+
+    private void applyLayoutUpdate(Stage target) {
+        if (pendingLayoutStage != target) {
+            return;
+        }
+        pendingLayoutStage = null;
+        if (stage != target || !isShowing()) {
+            return;
+        }
+        // A multi-step edit may temporarily clear the root before replacing it.
+        if (floatingGraph.getRoot() == null) {
+            closeWithoutNotification();
+        } else {
+            rebuildLayout();
+        }
+    }
+
     private void rebuildLayout() {
         if (closed || layoutContainer == null) {
             return;
@@ -2495,6 +2519,7 @@ public final class DockFloatingWindow {
     private void releaseLayoutViews() {
         // Queued graph updates must not recreate listeners after the window closes.
         closed = true;
+        pendingLayoutStage = null;
         clearTabSelectionListeners();
         floatingLayoutEngine.clearCache();
         layoutContainer.getChildren().clear();

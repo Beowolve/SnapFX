@@ -281,7 +281,7 @@ DockLayoutEngine {
 3. Binds properties (bidirectional)
 4. Caches views for performance
 
-Incremental tab and split updates dispose evicted views through the same cleanup tasks as a full rebuild. A closed floating window drops its cached views and overlay bindings. Queued rebuilds stay inactive until the window is shown again.
+Incremental tab and split updates dispose evicted views through the same cleanup tasks as a full rebuild. A floating window builds its first view on show. While open, root and revision changes schedule one pending update per stage. That update checks the current root before closing an empty window or rebuilding its views. Closing releases cached views and overlay bindings and invalidates queued work, including across a reopen.
 
 **Example**:
 ```java
