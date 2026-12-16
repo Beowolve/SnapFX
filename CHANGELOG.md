@@ -16,6 +16,8 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+## v0.11.0 - 2026-12-16
+
 ### Features
 - Choose native, docking-only (default) or scene-wide split dividers at runtime. Compact dividers use a subtle gradient and theme-colored hover. The default preserves ordinary split panes inside docked panels.
 
@@ -28,6 +30,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 ### UI and Interaction
 - Remove the extra panel frame inside docking tabs so the selected tab joins its content seamlessly.
 - Use the active JavaFX theme's tab sizing, typography, backgrounds and close buttons for docking tabs while retaining docking controls.
+
+### Documentation
+- Document local installation for Gradle and Maven applications, including JavaFX platform selection and JPMS setup.
 
 ### Build and Tooling
 - Reject release builds when the Gradle version differs from the requested tag.
