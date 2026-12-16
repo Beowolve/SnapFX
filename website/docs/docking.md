@@ -10,6 +10,8 @@ The **target** determines the region to change. The **position** determines how 
 
 ## Choose the target
 
+Drag and drop a panel by its header. Pause over the intended target to check the highlighted area before releasing.
+
 ```java
 DockNode editor = workspace.dock(new TextArea(), "Editor");
 DockNode console = workspace.dock(new TextArea(), "Console",

@@ -42,6 +42,27 @@ test("guide sources are UTF-8 and avoid stale roadmap copy", () => {
   }
 });
 
+test("search ranks the right guide section for tasks, identifiers and typos", () => {
+  const {matches} = require("../search.cjs");
+  const guides = JSON.parse(read(".generated/index.json"));
+  for (const [query, expected] of Object.entries({
+    "save layout": "/persistence#try-two-sessions",
+    "restore workspace": "/persistence",
+    "reorder tabs": "/docking#reorder-tabs",
+    "setNodeFactory": "/persistence",
+    "splitter": "/splitters",
+    "floating window": "/floating",
+    "dark mode": "/themes",
+    "sideabr": "/sidebars",
+    "drag and drop": "/docking"
+  })) {
+    const first = matches(query, guides)[0];
+    assert.equal(expected.includes("#") ? first?.url : first?.url.split("#")[0], expected, query);
+  }
+  assert.deepEqual(matches("  ", guides), []);
+  assert.deepEqual(matches("zzzunknown999", guides), []);
+});
+
 test("the sidebar includes every guide exactly once", () => {
   const ids = [];
   function collect(items) {

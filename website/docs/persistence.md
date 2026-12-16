@@ -10,6 +10,8 @@ Keep layout state separate from document data. A saved split ratio describes whe
 
 ## Try two sessions
 
+Save a layout with `saveLayout()` and restore it with `loadLayout(json)`. Register your factory with `setNodeFactory` first.
+
 <Walkthrough name="Persistence" />
 
 The clip uses an in-memory snapshot. To keep the layout across launches, follow the file-based exercise below.

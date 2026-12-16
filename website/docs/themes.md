@@ -6,6 +6,8 @@ SnapFX has a workspace stylesheet and an integration mode for the JavaFX user-ag
 
 ## Built-in themes
 
+Dark mode uses the Dark stylesheet. Switch back to Light with the same API.
+
 <Walkthrough name="Themes" />
 
 ```java

@@ -398,7 +398,7 @@ examples of how this can be done.
 #### Documentation excellence — mandatory for v1.0.0
 
 - ✅ **1. Onboarding** — install the tagged artifact in external Gradle and Maven projects and run the first layout.
-- ✅ **2. Discovery** — group guides by task and provide local search, a visual landing page and responsive light and dark themes.
+- ✅ **2. Discovery** — group guides by task and provide section search with keyboard navigation and matching JavaDoc lookup, a visual landing page and responsive light and dark themes.
 - ✅ **3. Coverage** — explain layout ownership, lifecycle, runtime options, defaults and extension points with links to the API.
 - ✅ **4. Visual learning** — include interactive docking, step-by-step recordings, real theme comparisons and diagrams with text alternatives.
 - ✅ **5. Executable documentation** — compile published snippets, run JavaFX examples and validate generated pages and JavaDoc links in the release build.

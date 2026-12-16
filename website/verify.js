@@ -47,6 +47,12 @@ const archives = fs.existsSync(path.join(__dirname, "versions.json")) ? require(
 const archivedPages = archives.flatMap(version =>
   fs.readdirSync(path.join(__dirname, "versioned_docs/version-" + version))
     .filter(file => /\.mdx?$/.test(file)).map(file => "/" + version + "/" + path.parse(file).name));
+const indexes = [pages, ...Object.values(require("./.generated/archives.json"))];
+for (const guide of indexes.flat()) {
+  for (const section of guide.sections) {
+    if (section.fragment) checkLink(guide.url, guide.url + "#" + section.fragment);
+  }
+}
 for (const source of ["/", ...pages.map(page => page.url), ...archivedPages]) {
   const html = documentAt(source);
   if (!html) errors.add("Missing output for " + source);
