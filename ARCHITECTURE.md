@@ -613,6 +613,8 @@ Tab.text (if used in a TabPane)
 
 SnapFX uses host-aware placement memory to restore nodes after floating-window attach operations.
 
+Placement history uses weak keys and weak references to hosts and neighboring elements. The active layout owns live targets. A discarded target follows the existing fallback path. Permanent removal drops the entry immediately, and successful layout replacement clears the previous history. Failed decoding preserves it. See [ADR 0001](docs/adr/0001-floating-reattach-placement-strategy.md).
+
 - Placement capture happens before undocking from either the main layout or a floating layout.
 - Captured anchors include preferred target/position/tab-index, previous and next sibling anchors, and source host context (main layout or specific floating window).
 - During `attachFloatingWindow(...)`, restore is attempted in this order:

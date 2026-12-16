@@ -81,17 +81,18 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 
 import java.net.URL;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -272,7 +273,7 @@ public class SnapFX {
         this.sideBarOverlayMouseEventFilter = this::handleRootContainerMousePressed;
         this.rootContainerSceneListener = (obs, oldScene, newScene) -> rebindShortcutScene(newScene);
         this.primaryStageSceneListener = (obs, oldScene, newScene) -> applyManagedThemeStylesheet(newScene, null);
-        this.dockPlacementMemory = new HashMap<>();
+        this.dockPlacementMemory = new WeakHashMap<>();
         this.hiddenNodes = FXCollections.observableArrayList();
         this.readOnlyHiddenNodes = FXCollections.unmodifiableObservableList(hiddenNodes);
         this.floatingWindows = FXCollections.observableArrayList();
@@ -1618,6 +1619,7 @@ public class SnapFX {
             windows = layoutSnapshotService.loadSnapshot(snapshot, serializer, this::createLayoutSerializer);
         }
 
+        dockPlacementMemory.clear();
         closeAllFloatingWindows(false);
         sideBarController.resetTransientViewState();
         renderedSideBarStrips.clear();
@@ -1656,6 +1658,8 @@ public class SnapFX {
 
     /**
      * Removes a DockNode from layout/floating windows without adding it to the hidden list.
+     * Discards the framework's placement history for this node. Use {@link #hide(DockNode)}
+     * to retain a restorable panel.
      *
      * @param node node to remove
      */
@@ -1664,10 +1668,10 @@ public class SnapFX {
             return;
         }
 
+        dockPlacementMemory.remove(node);
         hiddenNodes.remove(node);
         DockFloatingWindow floatingWindow = floatingController.findFloatingWindowContainingNode(floatingWindows, node);
         if (floatingWindow != null) {
-            rememberLastKnownPlacement(node, floatingWindow);
             floatingController.rememberFloatingBoundsForNodes(floatingWindow);
             floatingWindow.undockNode(node);
             if (floatingWindow.isEmpty()) {
@@ -3243,14 +3247,14 @@ public class SnapFX {
         dockPlacementMemory.put(
             node,
             new DockPlacementMemory(
-                hostWindow,
-                preferredTarget,
+                new WeakReference<>(hostWindow),
+                new WeakReference<>(preferredTarget),
                 preferredPosition,
                 normalizedPreferredTabIndex,
-                previousNeighbor,
+                new WeakReference<>(previousNeighbor),
                 previousNeighborPosition,
                 previousNeighborTabIndex,
-                nextNeighbor,
+                new WeakReference<>(nextNeighbor),
                 nextNeighborPosition,
                 nextNeighborTabIndex
             )
@@ -3278,7 +3282,7 @@ public class SnapFX {
         if (placementMemory != null) {
             DockFloatingWindow preferredHost = floatingController.resolveActivePlacementHost(
                 floatingWindows,
-                placementMemory.hostWindow()
+                placementMemory.hostWindow().get()
             );
             if (tryDockUsingPlacementMemory(node, placementMemory, preferredHost)) {
                 return true;
@@ -3311,7 +3315,7 @@ public class SnapFX {
         if (tryDockInHost(
             node,
             hostWindow,
-            placementMemory.preferredTarget(),
+            placementMemory.preferredTarget().get(),
             placementMemory.preferredPosition(),
             placementMemory.preferredTabIndex()
         )) {
@@ -3320,7 +3324,7 @@ public class SnapFX {
         if (tryDockInHost(
             node,
             hostWindow,
-            placementMemory.previousNeighbor(),
+            placementMemory.previousNeighbor().get(),
             placementMemory.positionRelativeToPreviousNeighbor(),
             placementMemory.tabIndexRelativeToPreviousNeighbor()
         )) {
@@ -3329,7 +3333,7 @@ public class SnapFX {
         return tryDockInHost(
             node,
             hostWindow,
-            placementMemory.nextNeighbor(),
+            placementMemory.nextNeighbor().get(),
             placementMemory.positionRelativeToNextNeighbor(),
             placementMemory.tabIndexRelativeToNextNeighbor()
         );
@@ -3392,7 +3396,7 @@ public class SnapFX {
         DockPlacementMemory placementMemory = dockPlacementMemory.get(node);
         DockFloatingWindow preferredHost = placementMemory == null
             ? null
-            : floatingController.resolveActivePlacementHost(floatingWindows, placementMemory.hostWindow());
+            : floatingController.resolveActivePlacementHost(floatingWindows, placementMemory.hostWindow().get());
         if (preferredHost != null) {
             DockElement hostRoot = preferredHost.getDockGraph().getRoot();
             if (hostRoot == null) {
@@ -3478,15 +3482,16 @@ public class SnapFX {
         return value != null && Double.isFinite(value);
     }
 
+    // Strong anchors could retain the weak key through a neighboring panel's parent graph.
     private record DockPlacementMemory(
-        DockFloatingWindow hostWindow,
-        DockElement preferredTarget,
+        WeakReference<DockFloatingWindow> hostWindow,
+        WeakReference<DockElement> preferredTarget,
         DockPosition preferredPosition,
         Integer preferredTabIndex,
-        DockElement previousNeighbor,
+        WeakReference<DockElement> previousNeighbor,
         DockPosition positionRelativeToPreviousNeighbor,
         Integer tabIndexRelativeToPreviousNeighbor,
-        DockElement nextNeighbor,
+        WeakReference<DockElement> nextNeighbor,
         DockPosition positionRelativeToNextNeighbor,
         Integer tabIndexRelativeToNextNeighbor
     ) {

@@ -4,6 +4,7 @@ import javafx.beans.property.*;
 import javafx.scene.Node;
 import javafx.scene.image.Image;
 
+import java.lang.ref.WeakReference;
 import java.util.UUID;
 
 /**
@@ -37,7 +38,7 @@ public class DockNode implements DockElement {
     private DockContainer parent;
 
     // Store last known position for restore
-    private DockElement lastKnownTarget;
+    private WeakReference<DockElement> lastKnownTarget;
     private DockPosition lastKnownPosition;
     private Integer lastKnownTabIndex;
     private Double lastFloatingX;
@@ -221,19 +222,20 @@ public class DockNode implements DockElement {
     /**
      * Returns the remembered restore target element used for hidden/sidebar/floating restore flows.
      *
-     * @return last known target element, or {@code null}
+     * @return last known target element, or {@code null} if unset or no longer reachable
      */
     public DockElement getLastKnownTarget() {
-        return lastKnownTarget;
+        return lastKnownTarget == null ? null : lastKnownTarget.get();
     }
 
     /**
      * Sets the remembered restore target element.
+     * The reference is weak so that a hidden node cannot keep an obsolete layout alive.
      *
      * @param lastKnownTarget remembered target element, or {@code null}
      */
     public void setLastKnownTarget(DockElement lastKnownTarget) {
-        this.lastKnownTarget = lastKnownTarget;
+        this.lastKnownTarget = lastKnownTarget == null ? null : new WeakReference<>(lastKnownTarget);
     }
 
     /**

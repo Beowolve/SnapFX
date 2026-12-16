@@ -17,6 +17,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 ## Unreleased
 
 ### Fixes
+- ✅ Release obsolete panel placement history on removal and layout replacement so restore targets cannot keep discarded panels or windows alive.
 - ✅ Release obsolete views and their listeners during tab and split changes and prevent queued layout updates from rebuilding closed floating windows.
 - ✅ Restore panels once per saved entry, preserve open windows on decoding failures and report malformed floating entries and factory errors with their JSON paths.
 - ✅ Enforce JavaFX thread checks when binding or unbinding localization properties and preserve the last accepted value when a one-way source changes off-thread.

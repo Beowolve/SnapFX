@@ -205,6 +205,35 @@ class SnapFXTest {
     }
 
     @Test
+    void testPermanentRemovalDropsPlacementHistoryAfterRepeatedFloating() throws ReflectiveOperationException {
+        DockNode anchor = snapFX.dock(new Label("Anchor"), "Anchor");
+        for (int i = 0; i < 30; i++) {
+            DockNode panel = snapFX.dock(new Label("Panel"), "Panel", anchor, DockPosition.RIGHT);
+            snapFX.floatNode(panel);
+            snapFX.remove(panel);
+        }
+        assertTrue(placementHistory().isEmpty());
+        assertTrue(snapFX.getFloatingWindows().isEmpty());
+    }
+
+    @Test
+    void testPlacementHistorySurvivesFailedLoadButNotReplacement() throws Exception {
+        DockNode anchor = snapFX.dock(new Label("Anchor"), "Anchor");
+        DockNode panel = snapFX.dock(new Label("Panel"), "Panel", anchor, DockPosition.RIGHT);
+        snapFX.floatNode(panel);
+        assertThrows(DockLayoutLoadException.class, () -> snapFX.loadLayout("{ invalid"));
+        assertTrue(placementHistory().containsKey(panel));
+        snapFX.loadLayout("{}");
+        assertTrue(placementHistory().isEmpty());
+    }
+
+    private Map<?, ?> placementHistory() throws ReflectiveOperationException {
+        Field field = SnapFX.class.getDeclaredField("dockPlacementMemory");
+        field.setAccessible(true);
+        return (Map<?, ?>) field.get(snapFX);
+    }
+
+    @Test
     void testHiddenNodesAreLiveAndReadOnly() {
         var hidden = snapFX.getHiddenNodes();
         DockNode node = snapFX.dock(new Label("Panel"), "Panel");

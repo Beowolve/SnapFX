@@ -49,6 +49,12 @@ No dialogs are shown when anchors are invalid; attach always completes via fallb
 
 For multi-node attach, placement restore runs in retry passes so nodes depending on other nodes from the same attach batch can still resolve anchors before fallback.
 
+### Placement lifetime
+
+The facade stores weak panel keys. Hosts and anchors are weak as well because a neighboring element can reach the key through its parent graph. The node's own remembered target follows the same rule. Live graphs and the pending attach batch keep valid targets reachable. If a target is collected, restoration uses the same fallback as for a detached target.
+
+Permanent removal deletes the entry immediately. Loading a replacement layout clears the history only after decoding succeeds. Hiding a panel retains its entry for restoration.
+
 ## Consequences
 
 Positive:
