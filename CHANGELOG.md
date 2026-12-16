@@ -19,6 +19,9 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 ### Features
 - Choose native, docking-only (default) or scene-wide split dividers at runtime. Compact dividers use a subtle gradient and theme-colored hover. The default preserves ordinary split panes inside docked panels.
 
+### Fixes
+- Prevent JavaFX exceptions when switching repeatedly between internal and AtlantaFX themes in MainDemo.
+
 ### UI and Interaction
 - Remove the extra panel frame inside docking tabs so the selected tab joins its content seamlessly.
 - Use the active JavaFX theme's tab sizing, typography, backgrounds and close buttons for docking tabs while retaining docking controls.

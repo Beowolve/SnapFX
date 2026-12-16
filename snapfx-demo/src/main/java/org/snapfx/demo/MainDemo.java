@@ -45,6 +45,7 @@ import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -53,7 +54,6 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -993,17 +993,20 @@ public class MainDemo extends Application {
         }
         updatingThemeSettingsControls = true;
         try {
-            if (source == DemoThemeSource.INTERNAL) {
-                themeComboBox.getItems().setAll(SnapFX.getAvailableThemeNames());
-                themeComboBox.setValue(resolveInternalThemeSelection());
-            } else {
-                themeComboBox.getItems().setAll(getAtlantaFxThemeStylesheets().keySet());
-                themeComboBox.setValue(resolveAtlantaFxThemeSelection());
-            }
+            replaceThemeChoices(source);
         } finally {
             updatingThemeSettingsControls = false;
         }
         applyThemeSelection();
+    }
+
+    private void replaceThemeChoices(DemoThemeSource source) {
+        // Disposed JavaFX 21 popup skins can still observe the previous items list.
+        // Replace it rather than sending list changes to detached skins.
+        boolean internal = source == DemoThemeSource.INTERNAL;
+        var choices = internal ? SnapFX.getAvailableThemeNames() : getAtlantaFxThemeStylesheets().keySet();
+        themeComboBox.setItems(FXCollections.observableArrayList(choices));
+        themeComboBox.setValue(internal ? resolveInternalThemeSelection() : resolveAtlantaFxThemeSelection());
     }
 
     private void applyThemeSelection() {
@@ -1062,15 +1065,6 @@ public class MainDemo extends Application {
             return;
         }
 
-        Scene scene = themeComboBox.getScene();
-        if (scene != null) {
-            // JavaFX 21 ComboBox popups can retain color lookups from the previous theme.
-            for (Node node : scene.getRoot().lookupAll(".combo-box")) {
-                if (node instanceof ComboBox<?> comboBox && comboBox.getSkin() instanceof ComboBoxListViewSkin<?>) {
-                    comboBox.setSkin(null);
-                }
-            }
-        }
         Application.setUserAgentStylesheet(stylesheet);
     }
 
@@ -1110,13 +1104,7 @@ public class MainDemo extends Application {
         try {
             DemoThemeSource source = resolveThemeSourceFromRuntime();
             themeSourceComboBox.setValue(source);
-            if (source == DemoThemeSource.INTERNAL) {
-                themeComboBox.getItems().setAll(SnapFX.getAvailableThemeNames());
-                themeComboBox.setValue(resolveInternalThemeSelection());
-                return;
-            }
-            themeComboBox.getItems().setAll(getAtlantaFxThemeStylesheets().keySet());
-            themeComboBox.setValue(resolveAtlantaFxThemeSelection());
+            replaceThemeChoices(source);
         } finally {
             updatingThemeSettingsControls = false;
         }

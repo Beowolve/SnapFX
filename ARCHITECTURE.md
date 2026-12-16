@@ -539,7 +539,7 @@ User-agent theme compatibility behavior is coordinated by `SnapFX`:
 - `ATLANTAFX_COMPAT`: forces compatibility layer on
 - `refreshUserAgentThemeIntegration()`: reapplies compatibility state to primary/floating managed scenes (for runtime user-agent stylesheet changes)
 - Compatibility styling is additive (`/snapfx-atlantafx-compat.css`) and keeps `snapfx-core` free of hard AtlantaFX module dependencies. Split panes expose AtlantaFX colors through SnapFX-specific lookups consumed by the active divider stylesheet.
-- MainDemo applies user-agent theme changes after the theme selector's popup closes. It recreates the main scene's standard ComboBox skins so their popups resolve colors from the selected theme.
+- MainDemo applies user-agent theme changes after the selector popup closes. It keeps the live ComboBox skins and replaces the theme choices as a list when the source changes, avoiding callbacks into disposed JavaFX skins.
 
 Localization internals are split between public extension API and internal resolver service:
 

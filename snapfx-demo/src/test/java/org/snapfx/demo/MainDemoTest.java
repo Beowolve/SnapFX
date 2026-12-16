@@ -553,6 +553,46 @@ class MainDemoTest {
     }
 
     @Test
+    void testRepeatedThemeSourceSwitchDoesNotNotifyDisposedPopupSkins() {
+        runOnFxThreadAndWait(() -> {
+            var thread = Thread.currentThread();
+            var previousHandler = thread.getUncaughtExceptionHandler();
+            var previousStylesheet = Application.getUserAgentStylesheet();
+            var errors = new ArrayList<Throwable>();
+            var demo = new MainDemo();
+            var framework = new SnapFX();
+            var stage = new Stage();
+            try {
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+                setPrivateField(demo, "snapFX", framework);
+                Parent panel = invokePrivateMethodWithResult(demo, "createSettingsPanel", Parent.class);
+                stage.setScene(new Scene(panel, 500, 640));
+                framework.initialize(stage);
+                stage.show();
+                ComboBox<?> source = readPrivateField(demo, "themeSourceComboBox", ComboBox.class);
+                ComboBox<?> theme = readPrivateField(demo, "themeComboBox", ComboBox.class);
+                // JavaFX forwards exceptions thrown by observable-list listeners to this handler.
+                thread.setUncaughtExceptionHandler((ignored, error) -> errors.add(error));
+                for (int index : List.of(1, 0, 1, 0)) {
+                    panel.applyCss();
+                    theme.show();
+                    theme.hide();
+                    source.getSelectionModel().select(index);
+                    if (!errors.isEmpty()) {
+                        throw new AssertionError("Theme source switch failed", errors.getFirst());
+                    }
+                    assertTrue(theme.getItems().contains(theme.getValue()));
+                }
+            } finally {
+                thread.setUncaughtExceptionHandler(previousHandler);
+                stage.close();
+                Application.setUserAgentStylesheet(previousStylesheet);
+                closeGhostStage(framework);
+            }
+        });
+    }
+
+    @Test
     void testThemePopupCanReopenAfterSwitchingToAtlantaFx() {
         MainDemo demo = new MainDemo();
         AtomicReference<Stage> stageRef = new AtomicReference<>();
