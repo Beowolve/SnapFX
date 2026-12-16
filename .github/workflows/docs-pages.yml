@@ -5,6 +5,9 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
 
 jobs:
   deploy-docs:
@@ -86,14 +89,37 @@ jobs:
         run: |
           printf "snapfx.org\n" > website/build/CNAME
 
+      - name: Check the documented release before deploying
+        id: central
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from xml.etree import ElementTree
+          from scripts.release_demos import release
+          version = ElementTree.parse("examples/editor/pom.xml").findtext("{*}properties/{*}snapfx.version")
+          if not version:
+              raise ValueError("Missing example version")
+          published = release("v" + version)
+          available = bool(published and not published["draft"] and not published["prerelease"])
+          if not available:
+              print(f"Keeping the current site until SnapFX {version} is released.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("available=" + str(available).lower(), file=output)
+          PY
+
       - name: Configure Pages
+        if: steps.central.outputs.available == 'true'
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
+        if: steps.central.outputs.available == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: website/build
 
       - name: Deploy to GitHub Pages
+        if: steps.central.outputs.available == 'true'
         id: deployment
         uses: actions/deploy-pages@v4

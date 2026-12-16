@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
 
@@ -11,6 +12,28 @@ WRAPPER = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")
 
 
 class ReleaseVersionTest(unittest.TestCase):
+    def test_demo_preserves_numeric_version_without_suffix(self):
+        with tempfile.TemporaryDirectory() as directory:
+            init = Path(directory) / "demo-version.gradle"
+            init.write_text("""
+gradle.beforeProject { project ->
+    if (project.path == ':snapfx-demo') {
+        project.version = project.property('testDemoVersion')
+        project.afterEvaluate {
+            println "Demo version: ${project.extensions.jlink.jpackageData.get().appVersion}"
+        }
+    }
+}
+""", encoding="utf-8")
+            for version, expected in [("0.11.1-8-main", "0.11.1"), ("1.0.0", "1.0.0")]:
+                with self.subTest(version=version):
+                    result = subprocess.run(
+                        [str(WRAPPER), "-q", "-I", str(init), f"-PtestDemoVersion={version}", ":snapfx-demo:help"],
+                        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    self.assertIn(f"Demo version: {expected}\n", result.stdout)
+
     def run_version(self, tag=None):
         env = os.environ.copy()
         env.pop("ORG_GRADLE_PROJECT_releaseTag", None)

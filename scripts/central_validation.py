@@ -2,7 +2,7 @@
 import argparse
 from base64 import b64encode
 from hashlib import new as digest
-from http.client import HTTPSConnection
+from http.client import HTTPException, HTTPSConnection
 from io import BytesIO
 import json
 import os
@@ -91,7 +91,57 @@ def request(method, path, body=None, content_type=None):
         connection.close()
 
 
-def upload(version, entries):
+def stable_tag(tag):
+    return bool(re.fullmatch(r"v[1-9][0-9]*\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", tag))
+
+
+def public_file(version, suffix):
+    """Read from the public repository without Portal credentials."""
+    check_version(version)
+    path = f"/maven2/{ARTIFACT.as_posix()}/{version}/snapfx-core-{version}{suffix}"
+    connection = HTTPSConnection("repo.maven.apache.org", timeout=30)
+    try:
+        connection.request("GET", path, headers={"User-Agent": "SnapFX-Release/1.0"})
+        response = connection.getresponse()
+        if response.status == 404:
+            return None
+        if response.status != 200:
+            raise RuntimeError(f"Public Maven Central returned HTTP {response.status} for {path}")
+        return response.read()
+    finally:
+        connection.close()
+
+
+def wait_for_public(tag, expected, attempts=60):
+    """Require every public file to match the verified deployment before announcing it."""
+    if not stable_tag(tag) or set(expected) != set(SUFFIXES):
+        raise ValueError("Expected a stable tag and the complete deployment manifest")
+    pending = list(SUFFIXES)
+    for attempt in range(attempts):
+        if attempt:
+            time.sleep(60)
+        while pending:
+            suffix = pending[0]
+            try:
+                content = public_file(tag[1:], suffix)
+            except (OSError, HTTPException) as error:
+                print(f"Retrying public download after {type(error).__name__}", flush=True)
+                break
+            if content is None:
+                print(f"Waiting for {tag} on Maven Central ({suffix})", flush=True)
+                break
+            if digest("sha256", content).hexdigest() != expected[suffix]:
+                raise ValueError(f"Public {suffix} differs from the verified deployment")
+            pending.pop(0)
+        if not pending:
+            return
+    raise TimeoutError("Check manual Central approval and retry only the failed jobs.")
+
+
+def upload(version, entries, release_tag=None):
+    if release_tag is not None and (not stable_tag(release_tag) or release_tag != f"v{version}"):
+        raise ValueError("Stable tag must match the signed core version")
+    deployment_name = f"SnapFX release {release_tag}" if release_tag else f"SnapFX validation only {version}"
     data = BytesIO()
     with ZipFile(data, "w", ZIP_DEFLATED) as archive:
         for name, content in entries.items():
@@ -100,7 +150,7 @@ def upload(version, entries):
     body = (f'--{boundary}\r\nContent-Disposition: form-data; name="bundle"; filename="bundle.zip"\r\n'
             'Content-Type: application/octet-stream\r\n\r\n').encode()
     body += data.getvalue() + f"\r\n--{boundary}--\r\n".encode()
-    query = urlencode({"publishingType": "USER_MANAGED", "name": f"SnapFX validation only {version}"})
+    query = urlencode({"publishingType": "USER_MANAGED", "name": deployment_name})
     result = request("POST", "upload?" + query, body, "multipart/form-data; boundary=" + boundary)
     return str(UUID(result.decode().strip()))
 
@@ -143,10 +193,12 @@ def fetch_existing(deployment, version, destination, fingerprint):
     report(f"Verified the signed {jar.name} from deployment {deployment}. No upload requested.")
 
 
-def validate(version, entries, destination):
-    deployment = upload(version, entries)
+def validate(version, entries, destination, release_tag=None):
+    deployment = upload(version, entries, release_tag)
+    instruction = ("Approve only after the validation job passes and the public download check starts." if release_tag else
+                   "**Drop** this rehearsal after review.")
     report(f"**org.snapfx:snapfx-core:{version}** — deployment \x60{deployment}\x60. "
-           "[Open Central](https://central.sonatype.com/publishing) and **drop** this rehearsal after review.")
+           f"[Open Central](https://central.sonatype.com/publishing). {instruction}")
     wait_for_validation(deployment)
     report("**VALIDATED** — manual review required. No publication requested.")
     for name, expected in entries.items():
@@ -159,6 +211,11 @@ def validate(version, entries, destination):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(actual)
     report("All five downloaded artifacts match their verified originals.")
+    if release_tag and os.getenv("GITHUB_OUTPUT"):
+        base = f"{ARTIFACT.as_posix()}/{version}/snapfx-core-{version}"
+        hashes = {suffix: digest("sha256", entries[base + suffix]).hexdigest() for suffix in SUFFIXES}
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            print("hashes=" + json.dumps(hashes), file=output)
 
 
 if __name__ == "__main__":
@@ -168,13 +225,16 @@ if __name__ == "__main__":
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--repository", type=Path)
     source.add_argument("--existing", nargs=2, metavar=("DEPLOYMENT", "VERSION"))
+    parser.add_argument("--release-tag")
     args = parser.parse_args()
+    if args.release_tag and args.existing:
+        parser.error("--release-tag requires --repository")
     if args.existing:
         deployment, version = args.existing
         fetch_existing(deployment, version, args.destination, args.fingerprint)
     else:
         version, entries = build_bundle(args.repository, args.fingerprint)
-        validate(version, entries, args.destination)
+        validate(version, entries, args.destination, args.release_tag)
     if os.getenv("GITHUB_ENV"):
         jar = args.destination / ARTIFACT / version / f"snapfx-core-{version}.jar"
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:

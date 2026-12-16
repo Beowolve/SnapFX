@@ -10,9 +10,9 @@ A library consumer needs to reproduce the first layout outside the repository. T
 
 Publish the source files used by JavaFX example tests. Compile them as an independent module with the descriptor extracted from Getting Started. Compile short Java fragments as part of the demo test source set, which includes the optional AtlantaFX dependency. Keep the samples out of the shipped core JAR.
 
-Build the portal in the required base release job. Check generated links and local assets, including JavaDoc method anchors. Keep Pages deployment separate. Require a manual review of the published candidate for the first stable release.
+Build the portal in the required base release job. Check generated links and local assets, including JavaDoc method anchors. Keep Pages deployment separate. Require a manual review of the locally served production build for stable releases.
 
-Serve a single preview version until stable publication. After that, freeze guide text, sample sources and API pages at the same annotated release tag.
+For each stable release, freeze guide text, sample sources and API pages at the same annotated release tag.
 
 ## Consequences
 

@@ -137,9 +137,73 @@ class CentralValidationTest(unittest.TestCase):
                 central.fetch_existing(deployment, version, self.root, "key")
         request.assert_not_called()
 
-    def test_workflow_is_manual_and_separates_signing_from_upload(self):
+    @patch.object(central, "request")
+    def test_release_upload_requires_an_exact_stable_tag_and_manual_approval(self, request):
+        for tag in ("v0.11.0", "v1.0.0-rc.1", "v1.0.1", "1.0.0"):
+            with self.assertRaises(ValueError):
+                central.upload("1.0.0", {}, tag)
+        request.assert_not_called()
+        request.return_value = DEPLOYMENT.encode()
+        central.upload("1.0.0", {}, "v1.0.0")
+        self.assertEqual(request.call_args.args[1], "upload?publishingType=USER_MANAGED&name=SnapFX+release+v1.0.0")
+
+    @patch.object(central, "report")
+    @patch.object(central, "request")
+    def test_release_exports_verified_hashes_for_the_public_check(self, request, report):
+        files = {"org/snapfx/snapfx-core/1.0.0/snapfx-core-1.0.0" + suffix: suffix.encode()
+                 for suffix in central.SUFFIXES}
+        request.side_effect = [DEPLOYMENT.encode(), status("VALIDATED"), *files.values()]
+        output = self.root / "output"
+        with patch.dict(central.os.environ, {"GITHUB_OUTPUT": str(output)}):
+            central.validate("1.0.0", files, self.root, "v1.0.0")
+        hashes = json.loads(output.read_text().removeprefix("hashes="))
+        self.assertEqual(hashes, {suffix: central.digest("sha256", suffix.encode()).hexdigest()
+                                  for suffix in central.SUFFIXES})
+
+    def test_only_stable_tags_require_central_before_github_publication(self):
+        for tag in ("v1.0.0", "v2.12.3"):
+            self.assertTrue(central.stable_tag(tag))
+        for tag in ("v0.11.0", "v1.0.0-rc.1", "v1.0", "main"):
+            self.assertFalse(central.stable_tag(tag))
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/release.yml").read_text()
+        self.assertIn("uses: ./.github/workflows/central-validation.yml", workflow)
+        self.assertIn("needs.verify-public-central.result == 'success' || needs.release-gate.outputs.central == 'false'", workflow)
+
+        self.assertIn("needs: [release-gate, publish-maven-central]", workflow)
+        pages = (Path(__file__).resolve().parents[2] / ".github/workflows/docs-pages.yml").read_text()
+        self.assertIn("workflows: [Release]", pages)
+        self.assertIn("if: steps.central.outputs.available == 'true'", pages)
+
+    @patch.object(central.time, "sleep")
+    @patch.object(central, "HTTPSConnection")
+    def test_public_downloads_require_all_verified_bytes_without_credentials(self, connection, sleep):
+        client = connection.return_value
+        response = client.getresponse.return_value
+        response.read.return_value = b"verified"
+        expected = {suffix: central.digest("sha256", b"verified").hexdigest() for suffix in central.SUFFIXES}
+        response.status = 404
+        with self.assertRaises(TimeoutError):
+            central.wait_for_public("v1.0.0", expected, attempts=1)
+        response.status = 200
+        client.reset_mock()
+        central.wait_for_public("v1.0.0", expected, attempts=1)
+        self.assertEqual(client.request.call_count, len(expected))
+        for call in client.request.call_args_list:
+            self.assertEqual(call.args[0], "GET")
+            self.assertTrue(call.args[1].startswith("/maven2/org/snapfx/snapfx-core/1.0.0/snapfx-core-1.0.0"))
+            self.assertNotIn("Authorization", call.kwargs.get("headers", {}))
+        response.read.return_value = b"different"
+        with self.assertRaises(ValueError):
+            central.wait_for_public("v1.0.0", expected, attempts=1)
+        with self.assertRaises(ValueError):
+            central.wait_for_public("v1.0.0", {}, attempts=1)
+
+    def test_workflow_separates_signing_from_upload(self):
         workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/central-validation.yml").read_text()
         self.assertIn("on:\n  workflow_dispatch:\n    inputs:", workflow)
+        self.assertIn("workflow_call:", workflow)
+        self.assertIn("ORG_GRADLE_PROJECT_releaseTag", workflow)
+        self.assertIn('--release-tag "$GITHUB_REF_NAME"', workflow)
         self.assertIn("default: test-existing", workflow)
         self.assertIn("if: inputs.operation == 'upload-new'", workflow)
         self.assertIn("-PvalidatedCoreJar=$VALIDATED_CORE_JAR", workflow)

@@ -15,17 +15,39 @@ on:
       version:
         description: Existing snapfx-core version (test-existing only)
         type: string
+  workflow_call:
+    outputs:
+      hashes:
+        value: ${{ jobs.validate.outputs.hashes }}
+    inputs:
+      operation:
+        required: true
+        type: string
+    secrets:
+      MAVEN_CENTRAL_USERNAME:
+        required: true
+      MAVEN_CENTRAL_PASSWORD:
+        required: true
+      SIGNING_KEY:
+        required: true
+      SIGNING_PASSWORD:
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: central-validation
+  group: central-validation-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   validate:
-    if: github.ref == 'refs/heads/main' && github.repository == 'Beowolve/SnapFX'
+    outputs:
+      hashes: ${{ steps.submit.outputs.hashes }}
+    if: >-
+      github.repository == 'Beowolve/SnapFX' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'push' && github.ref_type == 'tag' && inputs.operation == 'upload-new'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -49,6 +71,9 @@ jobs:
           TOKEN_READY: ${{ secrets.MAVEN_CENTRAL_USERNAME != '' && secrets.MAVEN_CENTRAL_PASSWORD != '' }}
           SIGNING_READY: ${{ secrets.SIGNING_KEY != '' && secrets.SIGNING_PASSWORD != '' }}
         run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            echo "ORG_GRADLE_PROJECT_releaseTag=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          fi
           case "$OPERATION" in
             test-existing) [[ -n "$DEPLOYMENT_ID" && -n "$CORE_VERSION" ]] ;;
             upload-new) [[ -z "$DEPLOYMENT_ID" && -z "$CORE_VERSION" && "$SIGNING_READY" == true ]] ;;
@@ -85,13 +110,18 @@ jobs:
             :snapfx-core:publishMavenJavaPublicationToMavenLocal
 
       - name: Verify signatures, submit for manual validation and compare downloads
+        id: submit
         if: inputs.operation == 'upload-new'
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           GNUPGHOME: ${{ runner.temp }}/verify
         run: |
-          python3 -I scripts/central_validation.py "$SIGNER" "$RUNNER_TEMP/downloaded" --repository "$RUNNER_TEMP/signed"
+          args=(--repository "$RUNNER_TEMP/signed")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--release-tag "$GITHUB_REF_NAME")
+          fi
+          python3 -I scripts/central_validation.py "$SIGNER" "$RUNNER_TEMP/downloaded" "${args[@]}"
 
       - name: Retrieve and verify the existing deployment without uploading
         if: inputs.operation == 'test-existing'

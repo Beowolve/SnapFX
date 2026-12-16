@@ -14,13 +14,12 @@ Inspect the resolved version:
 ./gradlew version
 ```
 
-## Release-Ready Track (`0.x`) vs Public Launch (`1.0.0`)
+## Stable release policy
 
-- Feature scope is frozen for 1.0. Keep release automation healthy and prioritize stability, compatibility and documentation.
-- Validate the documented setup in a separate consumer project and record the supported API baseline before freezing signatures.
-- Use RC drill tags (`v0.x.y-rc.z`) to validate full release automation without committing to a public stable cut.
-- Only cut `v1.0.0` after an explicit go-public decision and after release-readiness gates are green (docs, packaging, publishing, QA, platform validation).
-- Before the final `v1.x` cut, remove the temporary macOS jpackage app-version major-floor workaround so demo and core versions match exactly again.
+- Preserve public API compatibility with the 1.0.0 baseline unless a breaking release is explicitly planned. Review changes in consumer applications.
+- Use the manual Central validation workflow to rehearse changes to signing or publication. Verify both demos against the signed deployment.
+- Confirm release approval after reviewing CI, documentation, packaging and platform checks.
+- Verify that the packaged demo uses the numeric project version (`X.Y.Z`) on every platform.
 
 ## Branch and Release Flow
 
@@ -35,8 +34,8 @@ Inspect the resolved version:
 - Run full test suite:
   - `./gradlew test`
   - `python -B scripts/test_release_version.py` (matching and mismatched tags)
-- Complete the [documentation release gate](#documentation-release-gate) for user-visible changes and before the first stable release.
-- Ensure [CHANGELOG.md](CHANGELOG.md) contains an up-to-date `Unreleased` section for the release scope.
+- Complete the [documentation release gate](#documentation-release-gate) for user-visible changes and stable releases.
+- Review [CHANGELOG.md](CHANGELOG.md) and move the relevant `Unreleased` entries into the release section before tagging.
 
 ## Tag and Publish
 
@@ -70,7 +69,7 @@ Optional push using helper:
   - `build-release-assets` (Linux): tests, core JAR, JavaDoc, demo distributions and documentation release checks
   - `build-demo-jpackage` (matrix: Windows/macOS/Linux): `:snapfx-demo:jpackageImage` + `:snapfx-demo:packageJPackageImageZip`
   - `release-gate`: requires successful base assets and checks the latest attempt for each demo before either publication. Only a cancelled job with no runner, no steps and GitHub's explicit hosted-runner acquisition failure may be deferred. Build failures, ambiguous cancellations and missing job data block publication.
-  - `publish-maven-central` (Linux, stable tags `>= v1.0.0`): publishes `:snapfx-core` to Sonatype Central via the OSSRH staging API compatibility endpoint
+  - `publish-maven-central` (Linux, stable tags `>= v1.0.0`): stages the signed core in Central Portal for manual approval and verifies the downloaded files
   - `publish-release` (Linux): collects base assets and successful demos, generates SHA256 checksums (`*.sha256`) and notes with `git-cliff`, publishes one GitHub Release, and posts the release notes to Discord when `DISCORD_RELEASE_WEBHOOK` is configured
   - `append-demos`: adds missing demo assets to an existing release without repeating Maven publication, release notes or Discord notifications.
 - Demo `jpackage` assets are published with OS-specific names:
@@ -112,7 +111,13 @@ Both modes run the demo test suite against the verified JAR using `-PvalidatedCo
 
 ### Stable tags
 
-The separate release workflow targets stable tags `>= v1.0.0`. It still uses the OSSRH compatibility endpoint. Before the first stable release, complete the handoff to Central Portal and verify manual approval. The Gradle upload alone does not complete publication.
+Stable tags from `v1.0.0` reuse the validation workflow with the tag as a required version check. The deployment name is `SnapFX release vX.Y.Z`. Preview tags skip Central. A successful validation includes all five file comparisons, the demo suite and the three example ZIPs. The next job waits for public availability without Portal credentials.
+
+1. Before tagging, review the candidate documentation and check that no deployment for the target version is pending.
+2. Wait for validation to pass and **Await manual Central approval and verify public downloads** to start. Match the deployment ID in its summary, the release name, the tag and the exact coordinates in [Central Portal](https://central.sonatype.com/publishing).
+3. Only after explicit final approval select **Publish** on that release deployment. Never publish a rehearsal. Inspect the Portal before retrying an upload to avoid duplicates.
+4. The public check polls Maven Central once per minute for about an hour. It verifies all five SHA-256 digests before GitHub publication and Discord notification. If approval or propagation takes longer, use **Re-run failed jobs** after publication. Do not rerun the upload. Investigate any checksum mismatch before continuing.
+5. After publication, run all three downloads without version overrides in clean environments. Check that they resolve the stable version from Maven Central.
 
 ### Required GitHub Secrets
 
@@ -120,15 +125,6 @@ The separate release workflow targets stable tags `>= v1.0.0`. It still uses the
 - `MAVEN_CENTRAL_PASSWORD` (Sonatype Central portal token password)
 - `SIGNING_KEY` (ASCII-armored private PGP key)
 - `SIGNING_PASSWORD` (PGP key passphrase)
-
-### Gradle Wiring
-
-- Repository target: `sonatypeCentral`
-- Default publish URL:
-  - `https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/`
-- Override options (if needed):
-  - Gradle property: `mavenCentralReleaseUrl`
-  - Environment variable: `MAVEN_CENTRAL_RELEASE_URL`
 
 ### Local Validation
 
@@ -176,20 +172,20 @@ cat artifact.zip.sha256
 
 Build with JDK 21 and run `./gradlew :snapfx-core:javadoc --rerun-tasks` followed by `python -B scripts/public_api.py`. Inspect any diff against the previous release, including changes to return types and transitive module requirements. Update migration notes and compatibility tests before using `--write` to propose a new baseline. Review the resulting diff. The signature check cannot prove semantic compatibility, compare behavior, callbacks and persistence separately.
 
-Use Python 3.11+, JDK 21 and Maven 3.9 on PATH. Run `./gradlew :snapfx-core:publishToMavenLocal` and `python -B -m scripts.verify_examples` at the repository root with a display. The check extracts the public ZIPs into fresh directories and overrides the preview version with the candidate from its generated POM. Maven downloads pass through a temporary loopback mirror that checks publication dates. The website build also uses Python to package the downloads.
+Use Python 3.11+, JDK 21 and Maven 3.9 on PATH. Run `./gradlew :snapfx-core:publishToMavenLocal` and `python -B -m scripts.verify_examples` at the repository root with a display. The check extracts the public ZIPs into fresh directories and overrides the example dependency version with the candidate from its generated POM. Maven downloads pass through a temporary loopback mirror that checks publication dates. The website build also uses Python to package the downloads.
 
-Documentation is a release criterion for 1.0.0. Review the published candidate before creating the stable tag. Record the results in the release checklist or candidate issue. A green build alone does not establish that the walkthroughs match the product.
+Review the locally served production build before creating the stable tag. Record the results in the release checklist or candidate issue. A green build alone does not establish that the walkthroughs match the product.
 
 1. Run `./gradlew test :snapfx-core:javadoc` on JDK 21. This runs the applications, verifies restore across sessions, compiles the consumer module and compiles short Java snippets against the demo dependencies.
 2. In `website`, run `node check-age.js` before `npm ci --no-fund --no-audit`, then `npm run build` and `node verify.js --require-api`. Serve the production output with `npm run serve`. The tag workflow repeats these build checks before publication.
-3. Use a fresh project for each installation route. Follow the published Gradle and Maven instructions with and without a module descriptor. Open the first layout and move a panel. For 1.0.0 switch the preview instructions and their tests to the verified stable coordinates before tagging.
+3. Use a fresh project for each installation route. Follow the published Gradle and Maven instructions with and without a module descriptor. Open the first layout and move a panel. Check that the README, guides and examples use the same release coordinates.
 4. Compare the candidate settings and API with the guides. Verify defaults, persistence keys, theme changes, shortcut bindings and the close lifecycle. Check upgrades from the previous release with a saved layout.
 5. On desktop and mobile, check both themes, keyboard-only navigation, search, downloads, the interactive diagram and video playback. Follow deep links to the generated API. Compare screen recordings with the current MainDemo and flag older controls.
-6. On the deployed candidate, check the domain, JavaDoc version, coverage and download links. Resolve broken workflows before the stable tag.
+6. Verify links on the local build before tagging. After Pages deployment, check the domain, JavaDoc version, coverage and download links.
 
 ## Documentation Site Publishing (GitHub Pages + `snapfx.org`)
 
-- Docs workflow (`.github/workflows/docs-pages.yml`) runs on every push to `main` and via manual `workflow_dispatch`.
+- Docs workflow (`.github/workflows/docs-pages.yml`) builds on pushes to `main`, manual dispatch and completion of the Release workflow. Deployment waits for a published stable GitHub release matching the example POM. The current site stays live during validation.
 - Workflow build/publish steps:
   - verify dependency ages, then run both test suites and generate JavaDoc and core coverage with `xvfb-run -a ./gradlew --no-daemon -Pcoverage test :snapfx-core:javadoc jacocoTestReport`
   - include JavaDoc through the website preparation script (`website/.generated/assets/api`) and verify the packaged search page
@@ -204,8 +200,8 @@ Documentation is a release criterion for 1.0.0. Review the published candidate b
   - docs portal: `https://snapfx.org/`
   - API JavaDoc: `https://snapfx.org/api/`
 - Versioning policy:
-  - keep docs/API publication as `latest` only during pre-`1.0.0` release-readiness
-  - start multi-version docs/API publication after the first stable `1.0.0` release
+  - Serve the current guides and JavaDoc at the root.
+  - Build each archive from the corresponding annotated tag.
 
 After publication, check out the clean annotated stable tag in detached mode. Run `./gradlew :snapfx-core:javadoc --rerun-tasks` and then, in `website`, `npm run archive -- 1.0.0` (substitute the actual stable version). The command checks the tag and JavaDoc title and refuses to replace an archive. Run `npm run build`, inspect the version selector, guides and API links, then bring the new versions manifest, versioned docs and sidebars, static downloads and API directory back to the integration branch for review. Keep current guides at the root and archives under their numeric version.
 

@@ -817,7 +817,9 @@ snapFX.setLocked(true);
 
 ## 11. Release publication
 
-The tag workflow checks base assets and per-platform demo results before publishing to Maven Central or GitHub. A confirmed failure to acquire a hosted runner permits a partial set of demos. Once the GitHub release exists, retries can only append missing demo files and checksums. See [ADR 0012](docs/adr/0012-deferred-demo-assets.md).
+The tag workflow checks base assets and per-platform demo results before staging a Central deployment or publishing on GitHub. A confirmed failure to acquire a hosted runner permits a partial set of demos. Once the GitHub release exists, retries can only append missing demo files and checksums. See [ADR 0012](docs/adr/0012-deferred-demo-assets.md).
+
+Stable releases reuse the signed rehearsal path. The tag must match the generated version. Central validates the upload and the workflow tests downloaded artifacts before GitHub publication. After manual Central approval, a separate job checks the public files against the verified SHA-256 digests before GitHub and Discord announcements. Pages waits for the documented GitHub release. See [ADR 0019](docs/adr/0019-central-approval.md).
 
 The base asset job also builds the documentation. Core tests run the same example applications embedded by the site and compile them as a separate module. The demo test source set compiles short guide fragments with the optional theme dependency. A failed site build or invalid API reference blocks publication. See [ADR 0017](docs/adr/0017-documentation-release-gate.md).
 
