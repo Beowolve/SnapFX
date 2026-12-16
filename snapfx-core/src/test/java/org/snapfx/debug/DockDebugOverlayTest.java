@@ -6,6 +6,7 @@ import org.snapfx.model.DockGraph;
 import org.snapfx.model.DockNode;
 import org.snapfx.model.DockPosition;
 import org.snapfx.theme.DockThemeStyleClasses;
+import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -14,13 +15,16 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,6 +38,114 @@ class DockDebugOverlayTest {
         } catch (IllegalStateException ignored) {
             // JavaFX toolkit already started by another test class.
         }
+        Platform.setImplicitExit(false);
+    }
+
+    @Test
+    void testInspectorDetachesAndResumesWithoutDuplicateListeners() {
+        runOnFxThreadAndWaitResult(() -> {
+            DockGraph graph = new DockGraph();
+            AtomicInteger rebuilds = new AtomicInteger();
+            DockGraphDebugView inspector = new DockGraphDebugView(graph, new DockDragService(graph)) {
+                @Override
+                public void rebuildTree() {
+                    super.rebuildTree();
+                    rebuilds.incrementAndGet();
+                }
+            };
+            StackPane host = new StackPane(inspector);
+            Scene scene = new Scene(host);
+            for (int i = 0; i < 5; i++) {
+                host.getChildren().clear();
+                rebuilds.set(0);
+                graph.setLocked(true);
+                graph.revisionProperty().set(graph.revisionProperty().get() + 1);
+                assertEquals(0, rebuilds.get());
+                host.getChildren().add(inspector);
+                assertEquals(1, rebuilds.get());
+                graph.setLocked(false);
+                assertEquals(2, rebuilds.get());
+            }
+            return scene;
+        });
+    }
+
+    @Test
+    void testOverlayStopsObservingDetachedDragState() {
+        runOnFxThreadAndWaitResult(() -> {
+            DockGraph graph = new DockGraph();
+            DockDragService service = new DockDragService(graph);
+            DockDebugOverlay overlay = new DockDebugOverlay(graph, service);
+            StackPane host = new StackPane(overlay);
+            Scene scene = new Scene(host);
+            host.getChildren().clear();
+            service.startDrag(new DockNode(new Label("Panel"), "Panel"), createPrimaryPressEvent(scene));
+            service.currentDragProperty().set(service.getCurrentDrag());
+            assertFalse(overlay.isVisible());
+            host.getChildren().add(overlay);
+            assertTrue(overlay.isVisible());
+            service.cancelDrag();
+            assertFalse(overlay.isVisible());
+            return scene;
+        });
+    }
+
+    @Test
+    void testOverlayPollsOnlyDuringVisibleDrag() throws InterruptedException {
+        AtomicInteger refreshes = new AtomicInteger();
+        DockGraph graph = new DockGraph();
+        DockDragService service = new DockDragService(graph);
+        Stage stage = runOnFxThreadAndWaitResult(() -> {
+            DockDebugOverlay overlay = new DockDebugOverlay(graph, service) {
+                @Override
+                void refreshFromDragService() {
+                    refreshes.incrementAndGet();
+                    super.refreshFromDragService();
+                }
+            };
+            Stage owner = new Stage();
+            owner.setScene(new Scene(new StackPane(overlay), 300, 200));
+            owner.show();
+            return owner;
+        });
+        try {
+            assertEquals(0, countRefreshes(refreshes, () -> {}));
+            assertTrue(countRefreshes(refreshes, () -> {
+                service.startDrag(new DockNode(new Label("Panel"), "Panel"), createPrimaryPressEvent(stage.getScene()));
+                service.currentDragProperty().set(service.getCurrentDrag());
+            }) > 0);
+            assertEquals(0, countRefreshes(refreshes, stage::hide));
+            assertTrue(countRefreshes(refreshes, stage::show) > 0);
+            assertEquals(0, countRefreshes(refreshes, service::cancelDrag));
+        } finally {
+            runOnFxThreadAndWaitResult(() -> {
+                service.cancelDrag();
+                stage.close();
+                return null;
+            });
+        }
+    }
+
+    private int countRefreshes(AtomicInteger refreshes, Runnable action) throws InterruptedException {
+        CountDownLatch frames = new CountDownLatch(1);
+        runOnFxThreadAndWaitResult(() -> {
+            action.run();
+            refreshes.set(0);
+            new AnimationTimer() {
+                int count;
+
+                @Override
+                public void handle(long now) {
+                    if (++count == 4) {
+                        stop();
+                        frames.countDown();
+                    }
+                }
+            }.start();
+            return null;
+        });
+        assertTrue(frames.await(5, TimeUnit.SECONDS));
+        return refreshes.get();
     }
 
     @Test

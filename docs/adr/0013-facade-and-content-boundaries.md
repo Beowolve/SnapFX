@@ -14,4 +14,6 @@ Exchange content as JSON object text at the application boundary. Parse it stric
 
 ## Consequences
 
+The application owns the lifetime of each diagnostic view. Graph and drag listeners use weak registrations so long-lived services cannot retain discarded views. Detaching explicitly unregisters the listeners to stop work even when the application keeps a view for reuse. Automatic clipboard exports pause with the inspector. Only the overlay needs frame updates because drag targets can change without replacing the drag object. Hiding its window, detaching or ending the drag stops the timer.
+
 Applications using preview APIs must migrate and recompile. JPMS enforces the internal package boundary. Classpath users can still reach public classes in those packages, which remain unsupported. Gson remains a core runtime dependency. Text conversion adds parsing work on save but leaves the choice of JSON library to the application.

@@ -12,6 +12,8 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -39,6 +41,8 @@ import java.util.Objects;
  * <p>
  * It also highlights active D&amp;D state (dragged node, current drop target, drop position)
  * by observing the {@link DockDragService}.
+ * Live logging and automatic exports pause while the inspector is detached from its scene.
+ * Reattaching refreshes the tree without replaying missed events.
  */
 public class DockGraphDebugView extends BorderPane {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
@@ -63,6 +67,15 @@ public class DockGraphDebugView extends BorderPane {
     private final BooleanProperty autoExportOnDrop;
 
     private int dragSequenceNumber = 0;
+    private final ChangeListener<Boolean> lockListener = (obs, old, locked) -> rebuildTree();
+    private final ChangeListener<Number> revisionListener = (obs, old, revision) -> {
+        rebuildTree();
+        logEntry(DragLogType.LAYOUT_CHANGE, text("dock.debug.log.layoutRevisionChanged", revision));
+    };
+    private final ChangeListener<DockDragData> dragListener = (obs, old, current) -> onDragDataChanged(old, current);
+    private final WeakChangeListener<Boolean> weakLockListener = new WeakChangeListener<>(lockListener);
+    private final WeakChangeListener<Number> weakRevisionListener = new WeakChangeListener<>(revisionListener);
+    private final WeakChangeListener<DockDragData> weakDragListener = new WeakChangeListener<>(dragListener);
 
     /**
      * Creates the debug tree/log view for a dock graph.
@@ -105,17 +118,23 @@ public class DockGraphDebugView extends BorderPane {
 
         rebuildTree();
 
-        // Rebuild on structural changes.
-        // We don't have a dedicated model change event yet.
-        dockGraph.lockedProperty().addListener((obs, o, n) -> rebuildTree());
-        dockGraph.revisionProperty().addListener((obs, o, n) -> {
-            rebuildTree();
-            logEntry(DragLogType.LAYOUT_CHANGE, text("dock.debug.log.layoutRevisionChanged", n));
-        });
+        sceneProperty().addListener((obs, old, scene) -> observeLayout(scene != null));
+    }
 
-        // Keep D&D state in sync
-        this.dragService.currentDragProperty().addListener((obs, old, cur) -> onDragDataChanged(old, cur));
-        onDragDataChanged(null, this.dragService.currentDragProperty().get());
+    private void observeLayout(boolean attached) {
+        dockGraph.lockedProperty().removeListener(weakLockListener);
+        dockGraph.revisionProperty().removeListener(weakRevisionListener);
+        dragService.currentDragProperty().removeListener(weakDragListener);
+        if (!attached) {
+            updateDragProperties(null);
+            treeTable.setRoot(null);
+            return;
+        }
+        dockGraph.lockedProperty().addListener(weakLockListener);
+        dockGraph.revisionProperty().addListener(weakRevisionListener);
+        dragService.currentDragProperty().addListener(weakDragListener);
+        updateDragProperties(dragService.currentDragProperty().get());
+        rebuildTree();
     }
 
     /**

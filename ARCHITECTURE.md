@@ -437,6 +437,8 @@ The facade owns its live layout engine and drag handlers. Applications can edit 
 
 Content serializers exchange JSON object text. The layout serializer validates and embeds that object under `contentData`, preserving the existing file structure without exposing Gson types. See [ADR 0013](docs/adr/0013-facade-and-content-boundaries.md).
 
+Diagnostic views observe the graph and drag service only while attached to a scene. The inspector retains its log but drops its tree on detachment. Reattaching synchronizes the current state without replaying missed events. The overlay samples mutable target data on JavaFX pulses only while its window is showing and a drag is active.
+
 Snapshot loading decodes floating trees in isolated graphs, then loads the main tree and sidebar entries before replacing the old windows. The prepared roots become the new floating windows without a second factory pass. See [ADR 0015](docs/adr/0015-single-pass-panel-restore.md).
 
 ### SnapFX (Main class)

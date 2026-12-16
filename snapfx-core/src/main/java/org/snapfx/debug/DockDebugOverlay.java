@@ -10,21 +10,32 @@ import org.snapfx.model.DockElement;
 import org.snapfx.model.DockGraph;
 import org.snapfx.model.DockPosition;
 import javafx.animation.AnimationTimer;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Insets;
+import javafx.scene.Scene;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
+import javafx.stage.Window;
 
 import java.util.Locale;
 import java.util.Objects;
 
 /**
  * Lightweight debug overlay that renders the current D&amp;D state as a small HUD.
+ * The overlay observes drag changes while attached to a scene and polls mutable
+ * target data only during an active drag in a showing window.
  */
 public class DockDebugOverlay extends StackPane {
     private final DockDragService dragService;
     private final AnimationTimer refreshTimer;
+    private final ObservableValue<Boolean> windowShowing = sceneProperty()
+        .flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
+    private final ChangeListener<DockDragData> dragListener = (obs, old, current) -> updatePolling();
+    private final WeakChangeListener<DockDragData> weakDragListener = new WeakChangeListener<>(dragListener);
     private final DockLocalizationService localizationService;
 
     private final Text hudText;
@@ -58,26 +69,32 @@ public class DockDebugOverlay extends StackPane {
         getChildren().add(hudText);
         StackPane.setMargin(hudText, new Insets(8));
 
-        dragService.currentDragProperty().addListener((obs, old, cur) -> {
-            refreshFromDragService();
-        });
-
         refreshTimer = new AnimationTimer() {
             @Override
             public void handle(long now) {
                 refreshFromDragService();
             }
         };
-        sceneProperty().addListener((obs, oldScene, newScene) -> {
-            if (newScene == null) {
-                refreshTimer.stop();
-            } else {
-                refreshTimer.start();
-                refreshFromDragService();
-            }
-        });
+        sceneProperty().addListener((obs, old, scene) -> observeDrag(scene != null));
+        windowShowing.addListener((obs, old, showing) -> updatePolling());
+    }
 
-        refreshFromDragService();
+    private void observeDrag(boolean attached) {
+        dragService.currentDragProperty().removeListener(weakDragListener);
+        if (attached) {
+            dragService.currentDragProperty().addListener(weakDragListener);
+        }
+        updatePolling();
+    }
+
+    private void updatePolling() {
+        DockDragData drag = getScene() == null ? null : dragService.currentDragProperty().get();
+        updateText(drag);
+        if (drag != null && windowShowing.getValue()) {
+            refreshTimer.start();
+        } else {
+            refreshTimer.stop();
+        }
     }
 
     /**
@@ -87,7 +104,7 @@ public class DockDebugOverlay extends StackPane {
      */
     public void setLocale(Locale locale) {
         localizationService.setLocale(locale);
-        refreshFromDragService();
+        updatePolling();
     }
 
     /**
@@ -97,7 +114,7 @@ public class DockDebugOverlay extends StackPane {
      */
     public void setLocalizationProvider(DockLocalizationProvider provider) {
         localizationService.setUserProvider(provider);
-        refreshFromDragService();
+        updatePolling();
     }
 
     void refreshFromDragService() {

@@ -2702,7 +2702,8 @@ public class SnapFX {
 
     /**
      * Creates a graph inspector connected to this layout without exposing its drag handlers.
-     * Reuse the inspector when toggling diagnostics because it observes live layout state.
+     * Reuse the inspector to preserve its log. It pauses live logging and automatic
+     * exports when detached from a scene and refreshes the tree when reattached.
      *
      * @return a new inspector for this instance
      */
@@ -2712,7 +2713,8 @@ public class SnapFX {
 
     /**
      * Creates an overlay connected to this layout's drag state.
-     * Reuse the overlay when toggling diagnostics because it observes live layout state.
+     * The overlay stops observing drags when detached from a scene. Frame updates
+     * run only during a drag while its window is showing.
      *
      * @return a new debug overlay for this instance
      */
