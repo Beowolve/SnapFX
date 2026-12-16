@@ -16,8 +16,7 @@
 .dock-node-view,
 .dock-floating-window,
 .dock-node-content,
-.dock-split-pane,
-.dock-tab-pane {
+.dock-split-pane {
     -fx-background-color: -fx-background;
 }
 
@@ -40,30 +39,13 @@
 .dock-split-pane .split-pane-divider:hover {
     -fx-background-color: rgba(93, 169, 255, 0.20);
 }
-.dock-tab-pane .tab-header-area {
-    -fx-background-color: #25272c;
-}
-
-.dock-tab-pane .tab {
-    -tab-background: #32353c;
-}
-
-.dock-tab-pane .tab:selected {
-    -fx-background-color: #3a3d43;
-}
-
-.dock-tab-pane .tab:hover {
-    -fx-background-color: #424651;
-}
 
 .dock-control-icon,
-.dock-tab-pane .tab .tab-close-button,
 .dock-control-icon-close {
     -fx-background-color: #d7dbe3;
 }
 
-.dock-node-close-button:hover,
-.dock-tab-pane .tab-close-button:hover {
+.dock-node-close-button:hover {
     -fx-background-color: #4b8cf5;
 }
 

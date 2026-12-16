@@ -46,6 +46,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
@@ -546,13 +547,54 @@ class SnapFXTest {
     }
 
     @Test
+    void testDockingTabsFollowNativeTabAppearance() {
+        runOnFxThreadAndWait(() -> {
+            var first = snapFX.dock(new Pane(), "Console");
+            snapFX.dock(new Pane(), "Tasks", first, DockPosition.CENTER);
+            var reference = new TabPane(new Tab("Console"), new Tab("Tasks"));
+            reference.getTabs().forEach(tab -> {
+                Region icon = new Region();
+                icon.setPrefSize(16, 16);
+                tab.setGraphic(icon);
+            });
+            var layout = snapFX.buildLayout();
+            var root = new VBox(reference, layout);
+            var scene = new Scene(root, 640, 480);
+            scene.getStylesheets().add(SnapFX.class.getResource("/snapfx.css").toExternalForm());
+            root.applyCss();
+            root.layout();
+            var docked = assertInstanceOf(TabPane.class, layout.lookup(".dock-tab-pane"));
+            assertNotNull(docked.lookup(".dock-tab-float-button"));
+            assertEquals(reference.lookup(".tab-header-area").getLayoutBounds().getHeight(),
+                docked.lookup(".tab-header-area").getLayoutBounds().getHeight());
+            for (boolean selected : List.of(true, false)) {
+                var expected = tabHeader(reference, selected);
+                var actual = tabHeader(docked, selected);
+                assertEquals(expected.getPadding(), actual.getPadding());
+                assertEquals(expected.getBackground(), actual.getBackground());
+                assertEquals(((Label) expected.lookup(".tab-label")).getFont(),
+                    ((Label) actual.lookup(".label")).getFont());
+            }
+        });
+    }
+
+    private Region tabHeader(TabPane pane, boolean selected) {
+        Node active = pane.lookup(".tab:selected");
+        assertNotNull(active);
+        return (Region) pane.lookupAll(".tab").stream()
+            .filter(header -> (header == active) == selected)
+            .findFirst().orElseThrow();
+    }
+
+    @Test
     void testAtlantaFxCompatStylesheetKeepsTitleTextAndCloseGlyphVisible() throws Exception {
         try (var stream = SnapFX.class.getResourceAsStream("/snapfx-atlantafx-compat.css")) {
             assertNotNull(stream, "Expected AtlantaFX compatibility stylesheet resource");
             String css = new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
 
-            assertTrue(css.contains(".dock-tab-pane .tab .tab-label"));
-            assertTrue(css.contains(".dock-tab-pane .tab .tab-close-button"));
+            assertFalse(css.contains(".dock-tab-pane"), "AtlantaFX owns tab styling");
+            assertTrue(css.contains(".dock-control-icon-close"));
+            assertTrue(css.contains(".dock-node-title-label"));
             assertFalse(
                 css.contains(".dock-node-title-label,\n.dock-sidebar-panel-title-label,\n.dock-control-icon"),
                 "Title labels must not share icon background-color styling"
