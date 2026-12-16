@@ -2,6 +2,7 @@
 
 ![License](https://img.shields.io/github/license/Beowolve/SnapFX)
 ![Build](https://img.shields.io/github/actions/workflow/status/Beowolve/SnapFX/ci.yml?branch=main)
+[![Core line coverage](https://snapfx.org/coverage/badge.svg)](https://snapfx.org/coverage/)
 ![Release](https://img.shields.io/github/v/release/Beowolve/SnapFX)
 ![Java](https://img.shields.io/badge/Java-21+-blue)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21+-orange)

@@ -5,6 +5,7 @@ These instructions are shared for all AI agents working on this workspace.
 ## Core Workflow
 - During the 1.0 feature freeze, defer new features unless explicitly approved. Prioritize stability, a maintainable public API and release validation. Review and test necessary compatibility changes before freezing the API.
 - Always add or update unit tests for new behavior, bug fixes, or refactors.
+- Prioritize regression tests and meaningful coverage of core and model behavior. Use coverage reports to find risks. Never add tests solely to reach a percentage or enforce a coverage quota.
 - For bug fixes, first add or update a test that reproduces the issue and verify it fails before implementing the fix.
 - Exception: if a bug is only reproducible via user interaction and cannot be automated yet, document manual reproduction/verification steps and add or improve logging so the failure path is observable.
 - Always run unit tests after code changes when possible (`./gradlew test`).

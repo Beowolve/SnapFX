@@ -22,6 +22,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify runtime and coverage dependency release age
+        run: |
+          python3 -B -m unittest discover -s scripts/tests
+          python3 scripts/verify_runtime_dependency_age.py
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -54,8 +59,10 @@ jobs:
             exit 1
           fi
 
-      - name: Generate API JavaDoc
-        run: ./gradlew --no-daemon :snapfx-core:javadoc
+      - name: Generate API JavaDoc and core coverage
+        run: |
+          xvfb-run -a ./gradlew --no-daemon -Pcoverage :snapfx-core:javadoc jacocoTestReport
+          python3 scripts/coverage_badge.py
 
       - name: Install documentation site dependencies
         working-directory: website
@@ -71,6 +78,9 @@ jobs:
       - name: Build documentation site
         working-directory: website
         run: npm run build
+
+      - name: Include core coverage report and badge
+        run: cp -R build/reports/coverage/html website/build/coverage
 
       - name: Add custom domain mapping
         shell: bash

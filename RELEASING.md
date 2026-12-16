@@ -160,9 +160,10 @@ cat artifact.zip.sha256
 
 - Docs workflow (`.github/workflows/docs-pages.yml`) runs on every push to `main` and via manual `workflow_dispatch`.
 - Workflow build/publish steps:
-  - generate JavaDoc with `./gradlew --no-daemon :snapfx-core:javadoc`
+  - verify dependency ages, then run both test suites and generate JavaDoc and core coverage with `xvfb-run -a ./gradlew --no-daemon -Pcoverage :snapfx-core:javadoc jacocoTestReport`
   - copy JavaDoc into Docusaurus static path (`website/static/api`)
   - build the Docusaurus site (`website`)
+  - include the JaCoCo HTML report under `/coverage/` and the generated README badge at `/coverage/badge.svg`
   - publish the built site (`website/build`) to GitHub Pages
   - write `CNAME` with `snapfx.org` so custom-domain routing stays attached
 - Repository requirements:

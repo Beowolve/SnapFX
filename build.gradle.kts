@@ -33,6 +33,10 @@ subprojects {
     }
 }
 
+if (providers.gradleProperty("coverage").isPresent) {
+    apply(from = "gradle/coverage.gradle.kts")
+}
+
 java {
     sourceCompatibility = javaVersion
     targetCompatibility = javaVersion

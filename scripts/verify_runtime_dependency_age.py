@@ -1,4 +1,4 @@
-"""Verify the publication age of OpenJFX, Gson, and their runtime dependencies."""
+"""Verify publication ages of runtime dependencies and standalone coverage tools."""
 
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -6,7 +6,7 @@ from functools import cache
 from pathlib import Path
 import re
 import tomllib
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
 
@@ -19,6 +19,24 @@ def coordinates_of(element):
     return tuple(element.findtext(f"pom:{part}", namespaces=POM_NAMESPACE) for part in ("groupId", "artifactId", "version"))
 
 
+def verify_age(artifact, headers):
+    published = parsedate_to_datetime(headers["Last-Modified"])
+    if datetime.now(timezone.utc) - published < MINIMUM_RELEASE_AGE:
+        raise SystemExit(f"{artifact} was published fewer than seven days ago")
+    print(f"Verified {artifact} (published {published.date()})")
+
+
+def verify_coverage_tools(version):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise SystemExit("Expected an explicit JaCoCo release version")
+    for tool, classifier in (("agent", "runtime"), ("cli", "nodeps")):
+        artifact = f"org.jacoco.{tool}"
+        filename = f"{artifact}-{version}-{classifier}.jar"
+        url = f"{MAVEN_CENTRAL}/org/jacoco/{artifact}/{version}/{filename}"
+        with urlopen(Request(url, method="HEAD"), timeout=30) as response:
+            verify_age(filename, response.headers)
+
+
 @cache
 def verify_pom(group, artifact, version):
     coordinates = (group, artifact, version)
@@ -26,11 +44,8 @@ def verify_pom(group, artifact, version):
         raise SystemExit(f"Expected explicit Maven coordinates, got {coordinates}")
     url = f"{MAVEN_CENTRAL}/{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}.pom"
     with urlopen(url, timeout=30) as response:
-        published = parsedate_to_datetime(response.headers["Last-Modified"])
-        if datetime.now(timezone.utc) - published < MINIMUM_RELEASE_AGE:
-            raise SystemExit(f"{group}:{artifact}:{version} was published fewer than seven days ago")
+        verify_age(f"{group}:{artifact}:{version}", response.headers)
         pom = ElementTree.parse(response).getroot()
-    print(f"Verified {group}:{artifact}:{version} (published {published.date()})")
 
     parent = pom.find("pom:parent", POM_NAMESPACE)
     if parent is not None:
@@ -54,5 +69,6 @@ if __name__ == "__main__":
     catalog = Path(__file__).resolve().parents[1] / "gradle" / "libs.versions.toml"
     with catalog.open("rb") as source:
         versions = tomllib.load(source)["versions"]
+    verify_coverage_tools(versions["jacoco"])
     verify_runtime_dependencies("org.openjfx", "javafx-controls", versions["javafx-runtime"])
     verify_runtime_dependencies("com.google.code.gson", "gson", versions["gson"])

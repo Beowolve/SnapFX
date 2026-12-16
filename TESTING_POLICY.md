@@ -1,6 +1,6 @@
 # SnapFX Testing Policy
 
-**Last Updated**: 2026-02-16
+**Last Updated**: 2026-12-16
 
 This document defines stable testing rules only.  
 Current test counts, trends, and recent bug history belong in [STATUS.md](STATUS.md) and [DONE.md](DONE.md).
@@ -51,7 +51,8 @@ Current test counts, trends, and recent bug history belong in [STATUS.md](STATUS
 
 ## Quality Gates
 
-- Core model behavior should maintain high coverage (target 90%+).
+- Prioritize regression tests for known failures and broad coverage of core model behavior, especially state transitions, invariants and error recovery.
+- Use uncovered lines and branches to identify scenarios worth testing. Coverage percentages are informational and do not gate merges or releases. Each test should catch a plausible failure.
 - View/UI logic should maintain practical coverage with automated and manual checks combined.
 - Critical workflows (dock, move, undock, save/load, float/attach, close handling) must remain covered by tests.
 
@@ -73,8 +74,10 @@ Minimum manual checks for UI-sensitive changes:
 ./gradlew test
 ./gradlew test --tests "DockGraphTest"
 ./gradlew test --tests "DockGraphTest.testNoEmptyContainersAfterUndock"
-./gradlew test jacocoTestReport
+./gradlew -Pcoverage jacocoTestReport
 ```
+
+The optional JaCoCo report at `build/reports/coverage/html/index.html` measures core classes exercised by both the core and demo suites. The README badge shows the aggregate core line coverage from the latest docs deployment. A regular test run does not attach the coverage agent.
 
 ## Pull Request Checklist
 

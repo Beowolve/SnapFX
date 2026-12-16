@@ -467,7 +467,7 @@ examples of how this can be done.
 The code has already been tested extensively and has a lot of automated tests to ensure stability and correctness.
 The goal is to maintain high code quality and prevent regressions.
 
-- 📋 **Code coverage**: Target 85%+ coverage
+- 📋 **Regression coverage**: Use coverage reports to find meaningful gaps in core and model workflows, prioritizing known failures, state transitions and recovery.
 - 📋 **Mutation testing**: Verify test quality
 - 📋 **Static analysis**: SonarQube, SpotBugs
 - 📋 **Security audit**: Check for vulnerabilities
