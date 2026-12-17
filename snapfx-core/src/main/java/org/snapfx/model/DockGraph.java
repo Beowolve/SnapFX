@@ -113,9 +113,14 @@ public class DockGraph {
     /**
      * Sets the root of the dock graph. This will replace the entire layout tree.
      * All nodes in the new tree will be assigned unique layout IDs if they don't have one already.
+     * A {@link DockNode} with {@link DockNode#isAlwaysTabbed()} enabled is wrapped in a
+     * single-tab {@link DockTabPane}.
      * @param newRoot The new root element, or null to clear the graph
      */
     public void setRoot(DockElement newRoot) {
+        if (newRoot instanceof DockNode node && node.isAlwaysTabbed()) {
+            newRoot = createSingleTabPane(node);
+        }
         if (newRoot != null) {
             newRoot.setParent(null);
             // Assign layout IDs to all nodes in the tree
@@ -699,6 +704,7 @@ public class DockGraph {
     private void dockAsSplit(DockNode node, DockElement target, DockPosition position) {
         Orientation orientation = getOrientationFromDockPosition(position);
 
+        DockElement elementToDock = wrapInTabPaneIfNeeded(node);
         DockElement effectiveTarget = resolveSplitDockTarget(target, position, orientation);
         DockContainer parent = effectiveTarget.getParent();
 
@@ -721,8 +727,8 @@ public class DockGraph {
                 insertIndex = targetIndex + 1;
             }
 
-            parent.getChildren().add(insertIndex, node);
-            node.setParent(parent);
+            parent.getChildren().add(insertIndex, elementToDock);
+            elementToDock.setParent(parent);
 
             parentSplit.updateDividerPositions();
 
@@ -782,12 +788,22 @@ public class DockGraph {
 
         // Add children in the correct order
         if (position == DockPosition.LEFT || position == DockPosition.TOP) {
-            splitPane.addChild(node);
+            splitPane.addChild(elementToDock);
             splitPane.addChild(effectiveTarget);
         } else {
             splitPane.addChild(effectiveTarget);
-            splitPane.addChild(node);
+            splitPane.addChild(elementToDock);
         }
+    }
+
+    private static DockElement wrapInTabPaneIfNeeded(DockNode node) {
+        return node.isAlwaysTabbed() ? createSingleTabPane(node) : node;
+    }
+
+    private static DockTabPane createSingleTabPane(DockNode node) {
+        DockTabPane tabPane = new DockTabPane();
+        tabPane.addChild(node);
+        return tabPane;
     }
 
     /**
@@ -857,7 +873,10 @@ public class DockGraph {
                     case DockSplitPane splitPane -> splitPane.getFlattenedChild();
                     default -> null;
                 };
-            } else if (container.getChildren().size() == 1) {
+            } else if (container.getChildren().size() == 1
+                && !(container instanceof DockTabPane
+                    && container.getChildren().getFirst() instanceof DockNode node
+                    && node.isAlwaysTabbed())) {
                 newRoot = container.getChildren().getFirst();
             }
         }

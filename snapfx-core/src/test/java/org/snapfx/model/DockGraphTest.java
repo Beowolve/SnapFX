@@ -1729,6 +1729,81 @@ class DockGraphTest {
         assertEquals(DockGraph.DEFAULT_SIDE_BAR_PANEL_WIDTH, dockGraph.getSideBarPanelWidth(Side.LEFT), 0.0001);
     }
 
+    @Test
+    void testDockAlwaysTabbedRootCreatesSingleTabPane() {
+        DockNode node = createNode(1);
+        node.setAlwaysTabbed(true);
+
+        dockGraph.dock(node, null, DockPosition.CENTER);
+
+        DockTabPane tabPane = assertInstanceOf(DockTabPane.class, dockGraph.getRoot());
+        assertEquals(List.of(node), tabPane.getChildren());
+        assertSame(tabPane, node.getParent());
+    }
+
+    @Test
+    void testDockAlwaysTabbedNodeToSplitEdgeWrapsItInTabPane() {
+        DockNode browser = createNode(0);
+        DockNode panel = createNode(1);
+        panel.setAlwaysTabbed(true);
+        dockGraph.dock(browser, null, DockPosition.CENTER);
+
+        dockGraph.dock(panel, browser, DockPosition.RIGHT);
+
+        DockSplitPane split = assertInstanceOf(DockSplitPane.class, dockGraph.getRoot());
+        assertSame(browser, split.getChildren().getFirst());
+        DockTabPane tabPane = assertInstanceOf(DockTabPane.class, split.getChildren().getLast());
+        assertEquals(List.of(panel), tabPane.getChildren());
+    }
+
+    @Test
+    void testMoveAlwaysTabbedNodeToSplitEdgeKeepsWrapper() {
+        DockNode browser = createNode(0);
+        DockNode first = createNode(1);
+        DockNode second = createNode(2);
+        first.setAlwaysTabbed(true);
+        second.setAlwaysTabbed(true);
+        dockGraph.dock(browser, null, DockPosition.CENTER);
+        dockGraph.dock(first, browser, DockPosition.LEFT);
+        dockGraph.dock(second, browser, DockPosition.RIGHT);
+
+        dockGraph.move(second, browser, DockPosition.BOTTOM);
+
+        DockTabPane tabPane = assertInstanceOf(DockTabPane.class, second.getParent());
+        assertEquals(List.of(second), tabPane.getChildren());
+        assertInstanceOf(DockTabPane.class, first.getParent());
+    }
+
+    @Test
+    void testTabPaneKeepsSingleAlwaysTabbedChild() {
+        DockNode alwaysTabbed = createNode(1);
+        DockNode sibling = createNode(2);
+        alwaysTabbed.setAlwaysTabbed(true);
+        dockGraph.dock(alwaysTabbed, null, DockPosition.CENTER);
+        dockGraph.dock(sibling, alwaysTabbed, DockPosition.CENTER);
+
+        dockGraph.undock(sibling);
+
+        DockTabPane tabPane = assertInstanceOf(DockTabPane.class, dockGraph.getRoot());
+        assertEquals(List.of(alwaysTabbed), tabPane.getChildren());
+        assertSame(tabPane, alwaysTabbed.getParent());
+        assertNull(sibling.getParent());
+    }
+
+    @Test
+    void testTabPaneFlattensWhenRemovedTabLeavesNonAlwaysTabbedNode() {
+        DockNode alwaysTabbed = createNode(1);
+        DockNode sibling = createNode(2);
+        alwaysTabbed.setAlwaysTabbed(true);
+        dockGraph.dock(alwaysTabbed, null, DockPosition.CENTER);
+        dockGraph.dock(sibling, alwaysTabbed, DockPosition.CENTER);
+
+        dockGraph.undock(alwaysTabbed);
+
+        assertSame(sibling, dockGraph.getRoot());
+        assertNull(alwaysTabbed.getParent());
+    }
+
     private List<DockNode> buildLargeLayout(int nodeCount) {
         List<DockNode> nodes = new ArrayList<>(nodeCount);
         if (nodeCount <= 0) {
