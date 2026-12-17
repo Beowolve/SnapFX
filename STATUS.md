@@ -9,7 +9,7 @@
 ## Current snapshot
 
 - ✅ **Runtime** — Java 21 and JavaFX 21 with JPMS support. The README example ran in external Gradle and Maven applications on Windows with and without a module descriptor.
-- ✅ **Workspace** — docking, tabs, splits, floating windows, sidebars, layout locking and persistence are implemented. MainDemo exposes the settings for manual checks.
+- ✅ **Workspace** — docking, tabs, splits, floating windows, sidebars, layout locking, per-node title bar overrides and persistence are implemented. MainDemo exposes the settings for manual checks.
 - ✅ **Appearance and language** — runtime theme switching, optional AtlantaFX integration, configurable splitter styles and built-in English and German localization are available. Applications can supply translations.
 - ✅ **Public API** — the build compares exported declarations and JavaDoc coverage against the reviewed baseline. See the [API contract](docs/adr/0018-public-api-boundary.md) and [testing policy](TESTING_POLICY.md).
 - ✅ **Documentation** — the [guides](https://snapfx.org/) include runnable Gradle, Maven and FXML projects. Choose **Development** for the development branch or [1.0.0](https://snapfx.org/1.0.0/intro) for the release guides, examples and [JavaDoc](https://snapfx.org/api-versions/1.0.0/).

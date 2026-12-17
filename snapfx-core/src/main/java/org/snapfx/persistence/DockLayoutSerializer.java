@@ -1,6 +1,7 @@
 package org.snapfx.persistence;
 
 import org.snapfx.model.*;
+import org.snapfx.view.DockTitleBarMode;
 import com.google.gson.*;
 import javafx.geometry.Side;
 import javafx.geometry.Orientation;
@@ -211,6 +212,7 @@ public class DockLayoutSerializer {
                 data.title = node.getTitle();
                 data.closeable = node.isCloseable();
                 data.floatable = node.isFloatable();
+                data.titleBarMode = node.getTitleBarMode();
 
                 // Check if content implements DockNodeContentSerializer
                 if (node.getContent() instanceof DockNodeContentSerializer serializer) {
@@ -442,7 +444,7 @@ public class DockLayoutSerializer {
         if (!isBlank(data.id)) {
             node = nodeRegistry.get(data.id);
             if (node != null) {
-                applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable);
+                applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, data.titleBarMode);
                 return node;
             }
         }
@@ -451,7 +453,7 @@ public class DockLayoutSerializer {
             buildPlaceholderMessage(unsupportedType, resolvedDockNodeId, resolvedLayoutId, typePath)
         );
         node = new DockNode(resolvedDockNodeId, placeholder, resolvedTitle);
-        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable);
+        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, data.titleBarMode);
         return node;
     }
 
@@ -483,12 +485,19 @@ public class DockLayoutSerializer {
             return null;
         }
 
-        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable);
+        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, data.titleBarMode);
         restoreNodeContentData(node, data.contentData, path);
         return node;
     }
 
-    private void applyRestoredNodeState(DockNode node, String layoutId, String title, boolean closeable, Boolean floatable) {
+    private void applyRestoredNodeState(
+        DockNode node,
+        String layoutId,
+        String title,
+        boolean closeable,
+        Boolean floatable,
+        DockTitleBarMode titleBarMode
+    ) {
         if (node == null) {
             return;
         }
@@ -501,6 +510,9 @@ public class DockLayoutSerializer {
         node.setCloseable(closeable);
         if (floatable != null) {
             node.setFloatable(floatable);
+        }
+        if (titleBarMode != null) {
+            node.setTitleBarMode(titleBarMode);
         }
     }
 
@@ -719,6 +731,7 @@ public class DockLayoutSerializer {
         String title;
         boolean closeable;
         Boolean floatable;
+        DockTitleBarMode titleBarMode;
         String orientation;
         int selectedIndex;
         ElementData[] children;
