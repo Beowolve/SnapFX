@@ -198,6 +198,7 @@ DockNode {
     - content: ObjectProperty<Node>
     - closeable: BooleanProperty
     - floatable: BooleanProperty
+    - titleBarMode: ObjectProperty<DockTitleBarMode>
     - parent: DockContainer
 }
 ```
@@ -206,6 +207,9 @@ DockNode {
 - Wraps a JavaFX Node
 - Stores metadata
 - Reacts to property changes
+
+**Title bar mode**:
+`DockNode.titleBarMode` optionally overrides SnapFX's global `DockTitleBarMode`. `null` inherits the global mode, while non-null `ALWAYS`, `NEVER` or `AUTO` applies only to that node's header; tab headers remain unaffected. The layout view listens to the property for immediate updates. The serializer restores explicit values and preserves the node's configured value when an older layout omits the field. See [ADR 0021](docs/adr/0021-per-node-title-bar-mode.md).
 
 ### DockSplitPane
 **Purpose**: Split container (horizontal/vertical).
@@ -416,7 +420,8 @@ DockLayoutSerializer {
         "type": "DockNode",
         "title": "Editor",
         "closeable": true,
-        "floatable": true
+        "floatable": true,
+        "titleBarMode": "NEVER"
       },
       {
         "id": "uuid-789",

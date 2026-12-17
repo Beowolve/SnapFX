@@ -16,6 +16,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Features
+
+- Override the global title bar mode for individual dock nodes, with live header updates, persistence and MainDemo settings.
+
 ### Fixes
 
 - Mark the latest stable guide as maintained and distinguish it from development documentation in the version menu.

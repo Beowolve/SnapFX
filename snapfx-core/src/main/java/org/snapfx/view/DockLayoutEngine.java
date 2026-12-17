@@ -165,6 +165,10 @@ public class DockLayoutEngine {
         nodeView.setOnCloseRequest(() -> handleCloseRequest(dockNode, DockCloseSource.TITLE_BAR));
         nodeView.setOnFloatRequest(() -> handleFloatRequest(dockNode));
         nodeView.setHeaderContextMenu(createHeaderContextMenu(dockNode));
+        ChangeListener<DockTitleBarMode> titleBarModeListener =
+            (obs, oldMode, newMode) -> applyTitleBarVisibility(nodeView, dockNode);
+        dockNode.titleBarModeProperty().addListener(titleBarModeListener);
+        registerCleanupTask(nodeView, () -> dockNode.titleBarModeProperty().removeListener(titleBarModeListener));
         applyTitleBarVisibility(nodeView, dockNode);
         applyTitleCloseVisibility(nodeView, dockNode);
 
@@ -846,7 +850,8 @@ public class DockLayoutEngine {
     }
 
     private boolean shouldShowTitleBar(DockNode dockNode) {
-        return switch (titleBarMode) {
+        DockTitleBarMode mode = dockNode.getTitleBarMode() == null ? titleBarMode : dockNode.getTitleBarMode();
+        return switch (mode) {
             case ALWAYS -> true;
             case NEVER -> false;
             case AUTO -> !(dockNode.getParent() instanceof DockTabPane);
@@ -1455,6 +1460,11 @@ public class DockLayoutEngine {
     public void setTitleBarMode(DockTitleBarMode titleBarMode) {
         if (titleBarMode != null) {
             this.titleBarMode = titleBarMode;
+            for (Node view : viewCache.values()) {
+                if (view instanceof DockNodeView dockNodeView) {
+                    applyTitleBarVisibility(dockNodeView, dockNodeView.getDockNode());
+                }
+            }
         }
     }
 
