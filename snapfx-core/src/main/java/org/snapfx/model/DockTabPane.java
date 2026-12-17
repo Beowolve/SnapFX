@@ -103,9 +103,13 @@ public class DockTabPane implements DockContainer {
             selectedIndex.set(Math.max(0, children.size() - 1));
         }
 
-        // If only one tab remains, flatten FIRST before cleanup
+        // If only one tab remains, flatten FIRST before cleanup unless that tab must stay tabbed
         if (children.size() == 1) {
             DockElement onlyChild = children.getFirst();
+
+            if (onlyChild instanceof DockNode node && node.isAlwaysTabbed()) {
+                return;
+            }
 
             if (parent != null) {
                 int indexInParent = parent.getChildren().indexOf(this);

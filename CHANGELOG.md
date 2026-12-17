@@ -16,6 +16,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Features
+
+- Keep selected panels inside tab groups even when docked alone or split to a workspace edge, with per-node `alwaysTabbed` control, persistence and MainDemo settings.
+
 ### Fixes
 
 - Mark the latest stable guide as maintained and distinguish it from development documentation in the version menu.

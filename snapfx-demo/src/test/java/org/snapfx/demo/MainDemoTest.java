@@ -355,6 +355,27 @@ class MainDemoTest {
     }
 
     @Test
+    void testAlwaysTabbedNodesSettingsChangeTheSelectedNode() {
+        runOnFxThreadAndWait(() -> {
+            MainDemo demo = new MainDemo();
+            SnapFX framework = new SnapFX();
+            setPrivateField(demo, "snapFX", framework);
+            DockNode node = framework.dock(new Label("Editor"), "Editor");
+            MenuButton menu = invokePrivateMethodWithResult(demo, "createAlwaysTabbedNodesMenu", MenuButton.class);
+
+            menu.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            CheckMenuItem item = assertInstanceOf(CheckMenuItem.class, menu.getItems().getFirst());
+            assertFalse(item.isSelected());
+            item.setSelected(true);
+            item.fire();
+
+            assertTrue(node.isAlwaysTabbed());
+            menu.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            assertTrue(assertInstanceOf(CheckMenuItem.class, menu.getItems().getFirst()).isSelected());
+        });
+    }
+
+    @Test
     void testCreateSettingsPanelIncludesLocalizationControlsBoundToSnapFxApi() {
         runOnFxThreadAndWait(() -> {
             MainDemo demo = new MainDemo();

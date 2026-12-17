@@ -558,6 +558,17 @@ class DockLayoutEngineTest extends ApplicationTest {
     }
 
     @Test
+    void testAlwaysTabbedNodeRendersSingleTabPane() {
+        DockNode node = new DockNode(new Label("Test"), "Node");
+        node.setAlwaysTabbed(true);
+        dockGraph.dock(node, null, DockPosition.CENTER);
+
+        TabPane tabPane = assertInstanceOf(TabPane.class, layoutEngine.buildSceneGraph());
+        assertEquals(1, tabPane.getTabs().size());
+        assertEquals("Node", tabPane.getTabs().getFirst().getText());
+    }
+
+    @Test
     void testTitleBarModeAutoHidesHeaderInTabPane() {
         DockNode node1 = new DockNode(new Label("Test1"), "Node 1");
         DockNode node2 = new DockNode(new Label("Test2"), "Node 2");
