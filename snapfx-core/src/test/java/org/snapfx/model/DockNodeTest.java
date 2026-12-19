@@ -31,6 +31,24 @@ class DockNodeTest {
     }
 
     @Test
+    void shouldNotBeAlwaysTabbedByDefault() {
+        DockNode node = new DockNode("node", new Pane(), "Node");
+
+        assertFalse(node.isAlwaysTabbed());
+        assertFalse(node.alwaysTabbedProperty().get());
+    }
+
+    @Test
+    void shouldAllowAlwaysTabbedToBeEnabled() {
+        DockNode node = new DockNode("node", new Pane(), "Node");
+
+        node.setAlwaysTabbed(true);
+
+        assertTrue(node.isAlwaysTabbed());
+        assertTrue(node.alwaysTabbedProperty().get());
+    }
+
+    @Test
     void shouldInheritGlobalTitleBarModeByDefault() {
         DockNode node = new DockNode("node", new Pane(), "Node");
 

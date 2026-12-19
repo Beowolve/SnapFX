@@ -214,6 +214,7 @@ public class DockLayoutSerializer {
                 data.title = node.getTitle();
                 data.closeable = node.isCloseable();
                 data.floatable = node.isFloatable();
+                data.alwaysTabbed = node.isAlwaysTabbed();
                 DockTitleBarMode titleBarMode = node.getTitleBarMode();
                 data.titleBarMode = titleBarMode == null ? INHERIT_TITLE_BAR_MODE : titleBarMode.name();
 
@@ -449,7 +450,7 @@ public class DockLayoutSerializer {
         if (!isBlank(data.id)) {
             node = nodeRegistry.get(data.id);
             if (node != null) {
-                applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, titleBarMode);
+                applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, data.alwaysTabbed, titleBarMode);
                 return node;
             }
         }
@@ -458,7 +459,7 @@ public class DockLayoutSerializer {
             buildPlaceholderMessage(unsupportedType, resolvedDockNodeId, resolvedLayoutId, typePath)
         );
         node = new DockNode(resolvedDockNodeId, placeholder, resolvedTitle);
-        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, titleBarMode);
+        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, data.alwaysTabbed, titleBarMode);
         return node;
     }
 
@@ -502,7 +503,7 @@ public class DockLayoutSerializer {
             return null;
         }
 
-        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, titleBarMode);
+        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, data.alwaysTabbed, titleBarMode);
         restoreNodeContentData(node, data.contentData, path);
         return node;
     }
@@ -513,6 +514,7 @@ public class DockLayoutSerializer {
         String title,
         boolean closeable,
         Boolean floatable,
+        Boolean alwaysTabbed,
         String titleBarMode
     ) {
         if (node == null) {
@@ -527,6 +529,9 @@ public class DockLayoutSerializer {
         node.setCloseable(closeable);
         if (floatable != null) {
             node.setFloatable(floatable);
+        }
+        if (alwaysTabbed != null) {
+            node.setAlwaysTabbed(alwaysTabbed);
         }
         if (INHERIT_TITLE_BAR_MODE.equals(titleBarMode)) {
             node.setTitleBarMode(null);
@@ -750,6 +755,7 @@ public class DockLayoutSerializer {
         String title;
         boolean closeable;
         Boolean floatable;
+        Boolean alwaysTabbed;
         String titleBarMode;
         String orientation;
         int selectedIndex;

@@ -198,6 +198,7 @@ DockNode {
     - content: ObjectProperty<Node>
     - closeable: BooleanProperty
     - floatable: BooleanProperty
+    - alwaysTabbed: BooleanProperty
     - titleBarMode: ObjectProperty<DockTitleBarMode>
     - parent: DockContainer
 }
@@ -259,6 +260,13 @@ DockTabPane {
 // If only 1 tab remains:
 TabPane { Tab1 } → Tab1  // TabPane removes itself
 ```
+
+The tab pane stays in place when the sole remaining tab has `alwaysTabbed` enabled.
+
+**Always-tabbed nodes**:
+`DockNode.alwaysTabbed` keeps a panel inside a `DockTabPane` even when it is alone. Split docking and root assignment wrap standalone panels in a single-tab pane. When assigning a layout, `DockGraph` applies this rule to split children at every depth without moving dividers. Root normalization, view unwrapping and removal of sibling tabs preserve the wrapper while the property is enabled.
+
+Changing the property updates the graph and revision immediately. Enabling it wraps a standalone node in place. Disabling it collapses a single-tab wrapper while leaving multi-tab groups intact. The layout serializer restores explicit values and preserves the node's configured value when an older layout omits the field. See [ADR 0020](docs/adr/0020-per-node-always-tabbed.md).
 
 ## 2. View Layer
 
@@ -421,6 +429,7 @@ DockLayoutSerializer {
         "title": "Editor",
         "closeable": true,
         "floatable": true,
+        "alwaysTabbed": false,
         "titleBarMode": "NEVER"
       },
       {

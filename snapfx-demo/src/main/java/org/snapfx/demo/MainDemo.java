@@ -78,6 +78,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 /**
  * Demo application for the SnapFX framework.
@@ -1416,6 +1418,7 @@ public class MainDemo extends Application {
         lockCheckBox.selectedProperty().bindBidirectional(lockLayoutProperty);
         addLocalizedSettingsRow(layoutGrid, 3, "demo.settings.label.layoutLock", lockCheckBox);
         addLocalizedSettingsRow(layoutGrid, 4, "demo.settings.label.titleBarModeNodes", createTitleBarNodesMenu());
+        addLocalizedSettingsRow(layoutGrid, 5, "demo.settings.label.alwaysTabbedNodes", createAlwaysTabbedNodesMenu());
         if (debugTab != null) {
             Button inspector = new Button();
             inspector.setId("open-debug-view");
@@ -1427,7 +1430,7 @@ public class MainDemo extends Application {
             overlay.setOnAction(event -> setDebugOverlayEnabled(overlay.isSelected()));
             HBox diagnostics = new HBox(8, inspector, overlay);
             diagnostics.setAlignment(Pos.CENTER_LEFT);
-            addLocalizedSettingsRow(layoutGrid, 5, "demo.settings.label.diagnostics", diagnostics);
+            addLocalizedSettingsRow(layoutGrid, 6, "demo.settings.label.diagnostics", diagnostics);
         }
         VBox layoutSection = createLocalizedSettingsSection("demo.settings.section.layout", layoutGrid);
 
@@ -1559,7 +1562,28 @@ public class MainDemo extends Application {
 
     private void populateFloatableNodesMenu(MenuButton menu) {
         List<DockNode> nodes = collectAllDockNodes();
+        populateNodeCheckMenu(menu, nodes, DockNode::isFloatable, DockNode::setFloatable);
+    }
 
+    private MenuButton createAlwaysTabbedNodesMenu() {
+        MenuButton menu = new MenuButton();
+        demoTextLocalization.bind(menu.textProperty(), "demo.settings.value.chooseNodes");
+        configureSettingsValueNode(menu);
+        menu.setOnShowing(event -> populateAlwaysTabbedNodesMenu(menu));
+        return menu;
+    }
+
+    private void populateAlwaysTabbedNodesMenu(MenuButton menu) {
+        List<DockNode> nodes = collectAllDockNodes();
+        populateNodeCheckMenu(menu, nodes, DockNode::isAlwaysTabbed, DockNode::setAlwaysTabbed);
+    }
+
+    private void populateNodeCheckMenu(
+        MenuButton menu,
+        List<DockNode> nodes,
+        Predicate<DockNode> getter,
+        BiConsumer<DockNode, Boolean> setter
+    ) {
         menu.getItems().clear();
         if (nodes.isEmpty()) {
             MenuItem emptyItem = new MenuItem(tr("demo.settings.value.noNodes"));
@@ -1568,8 +1592,8 @@ public class MainDemo extends Application {
         }
         for (DockNode node : nodes) {
             CheckMenuItem item = new CheckMenuItem(formatDockNodeListLabel(node));
-            item.setSelected(node.isFloatable());
-            item.setOnAction(event -> node.setFloatable(item.isSelected()));
+            item.setSelected(getter.test(node));
+            item.setOnAction(event -> setter.accept(node, item.isSelected()));
             menu.getItems().add(item);
         }
     }

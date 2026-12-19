@@ -36,6 +36,7 @@ public class DockNode implements DockElement {
     private final ObjectProperty<Image> icon;
     private final BooleanProperty closeable;
     private final BooleanProperty floatable;
+    private final BooleanProperty alwaysTabbed;
     private final ObjectProperty<DockTitleBarMode> titleBarMode;
     private DockContainer parent;
 
@@ -79,6 +80,7 @@ public class DockNode implements DockElement {
         this.icon = new SimpleObjectProperty<>(null);
         this.closeable = new SimpleBooleanProperty(true);
         this.floatable = new SimpleBooleanProperty(true);
+        this.alwaysTabbed = new SimpleBooleanProperty(false);
         this.titleBarMode = new SimpleObjectProperty<>(null);
     }
 
@@ -223,6 +225,40 @@ public class DockNode implements DockElement {
      */
     public void setFloatable(boolean floatable) {
         this.floatable.set(floatable);
+    }
+
+    /**
+     * Returns whether this node is always displayed inside a tab pane, even when it is the only
+     * panel in its group.
+     *
+     * @return {@code true} when this node always keeps tab chrome
+     */
+    public boolean isAlwaysTabbed() {
+        return alwaysTabbed.get();
+    }
+
+    /**
+     * Returns the observable property controlling whether this node is always displayed inside
+     * a tab pane.
+     *
+     * @return always-tabbed property, never {@code null}
+     * @see #setAlwaysTabbed(boolean)
+     */
+    public BooleanProperty alwaysTabbedProperty() {
+        return alwaysTabbed;
+    }
+
+    /**
+     * Controls whether this node is always displayed inside a tab pane. When enabled, docking
+     * the node to a root or split edge wraps it in a single-tab {@link DockTabPane}, and a tab
+     * pane keeps its chrome when this node is the sole remaining tab. Changing the property on
+     * a node already in a graph updates the graph immediately; disabling it collapses a
+     * single-tab wrapper but leaves multi-tab groups intact.
+     *
+     * @param alwaysTabbed {@code true} to keep this node in a tab pane even when alone
+     */
+    public void setAlwaysTabbed(boolean alwaysTabbed) {
+        this.alwaysTabbed.set(alwaysTabbed);
     }
 
     /**

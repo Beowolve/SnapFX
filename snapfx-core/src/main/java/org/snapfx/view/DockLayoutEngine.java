@@ -128,6 +128,9 @@ public class DockLayoutEngine {
             if (child == current) {
                 return current;
             }
+            if (container instanceof DockTabPane && child instanceof DockNode node && node.isAlwaysTabbed()) {
+                return current;
+            }
             current = child;
         }
         return current;

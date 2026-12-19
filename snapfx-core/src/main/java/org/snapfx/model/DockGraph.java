@@ -8,14 +8,19 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
 import javafx.geometry.Side;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Central data structure of the docking system.
@@ -47,7 +52,9 @@ public class DockGraph {
     private final EnumMap<Side, ObservableList<DockNode>> readOnlySideBarNodes;
     private final EnumMap<Side, BooleanProperty> sideBarPinnedOpen;
     private final EnumMap<Side, DoubleProperty> sideBarPanelWidths;
+    private final Map<DockNode, ChangeListener<Boolean>> alwaysTabbedListeners;
     private long layoutIdCounter = 0; // Counter for generating unique layout IDs
+    private boolean handlingAlwaysTabbedChange;
 
     /**
      * Creates an empty dock graph with default sidebar state.
@@ -60,6 +67,7 @@ public class DockGraph {
         this.readOnlySideBarNodes = new EnumMap<>(Side.class);
         this.sideBarPinnedOpen = new EnumMap<>(Side.class);
         this.sideBarPanelWidths = new EnumMap<>(Side.class);
+        this.alwaysTabbedListeners = new IdentityHashMap<>();
         for (Side side : Side.values()) {
             ObservableList<DockNode> nodes = FXCollections.observableArrayList();
             sideBarNodes.put(side, nodes);
@@ -113,16 +121,19 @@ public class DockGraph {
     /**
      * Sets the root of the dock graph. This will replace the entire layout tree.
      * All nodes in the new tree will be assigned unique layout IDs if they don't have one already.
+     * A {@link DockNode} with {@link DockNode#isAlwaysTabbed()} enabled gets a single-tab
+     * {@link DockTabPane} at the root or directly under any split. Existing tab groups stay intact.
+     *
      * @param newRoot The new root element, or null to clear the graph
      */
     public void setRoot(DockElement newRoot) {
         if (newRoot != null) {
+            newRoot = prepareLayoutTree(newRoot, null);
             newRoot.setParent(null);
-            // Assign layout IDs to all nodes in the tree
-            assignLayoutIds(newRoot);
         }
         root.set(newRoot);
         bumpRevision();
+        syncAlwaysTabbedListeners();
     }
 
     /**
@@ -138,18 +149,28 @@ public class DockGraph {
     }
 
     /**
-     * Assigns unique layout IDs to all DockNodes in the tree that don't have one yet.
+     * Assigns missing layout IDs and wraps standalone panels before publishing the new root.
+     * Replacing split children in place preserves the restored divider positions.
      */
-    private void assignLayoutIds(DockElement element) {
+    private DockElement prepareLayoutTree(DockElement element, DockContainer parent) {
         if (element instanceof DockNode node) {
             if (node.getId() == null || node.getId().equals(node.getDockNodeId())) {
                 node.setLayoutId(generateLayoutId());
             }
-        } else if (element instanceof DockContainer container) {
-            for (DockElement child : container.getChildren()) {
-                assignLayoutIds(child);
+            return parent == null || parent instanceof DockSplitPane ? wrapInTabPaneIfNeeded(node) : node;
+        }
+        if (element instanceof DockContainer container) {
+            var children = container.getChildren();
+            for (int i = 0; i < children.size(); i++) {
+                DockElement child = children.get(i);
+                DockElement prepared = prepareLayoutTree(child, container);
+                if (prepared != child) {
+                    prepared.setParent(container);
+                    children.set(i, prepared);
+                }
             }
         }
+        return element;
     }
 
     /**
@@ -539,6 +560,7 @@ public class DockGraph {
         }
 
         bumpRevision();
+        syncAlwaysTabbedListeners();
     }
 
     /**
@@ -699,6 +721,7 @@ public class DockGraph {
     private void dockAsSplit(DockNode node, DockElement target, DockPosition position) {
         Orientation orientation = getOrientationFromDockPosition(position);
 
+        DockElement elementToDock = wrapInTabPaneIfNeeded(node);
         DockElement effectiveTarget = resolveSplitDockTarget(target, position, orientation);
         DockContainer parent = effectiveTarget.getParent();
 
@@ -721,8 +744,8 @@ public class DockGraph {
                 insertIndex = targetIndex + 1;
             }
 
-            parent.getChildren().add(insertIndex, node);
-            node.setParent(parent);
+            parent.getChildren().add(insertIndex, elementToDock);
+            elementToDock.setParent(parent);
 
             parentSplit.updateDividerPositions();
 
@@ -782,12 +805,22 @@ public class DockGraph {
 
         // Add children in the correct order
         if (position == DockPosition.LEFT || position == DockPosition.TOP) {
-            splitPane.addChild(node);
+            splitPane.addChild(elementToDock);
             splitPane.addChild(effectiveTarget);
         } else {
             splitPane.addChild(effectiveTarget);
-            splitPane.addChild(node);
+            splitPane.addChild(elementToDock);
         }
+    }
+
+    private static DockElement wrapInTabPaneIfNeeded(DockNode node) {
+        return node.isAlwaysTabbed() ? createSingleTabPane(node) : node;
+    }
+
+    private static DockTabPane createSingleTabPane(DockNode node) {
+        DockTabPane tabPane = new DockTabPane();
+        tabPane.addChild(node);
+        return tabPane;
     }
 
     /**
@@ -840,7 +873,109 @@ public class DockGraph {
             setRoot(newRoot);
         } else {
             bumpRevision();
+            syncAlwaysTabbedListeners();
         }
+    }
+
+    private void syncAlwaysTabbedListeners() {
+        Set<DockNode> nodes = Collections.newSetFromMap(new IdentityHashMap<>());
+        collectDockNodes(getRoot(), nodes);
+
+        for (DockNode node : new ArrayList<>(alwaysTabbedListeners.keySet())) {
+            if (!nodes.contains(node)) {
+                ChangeListener<Boolean> listener = alwaysTabbedListeners.remove(node);
+
+                if (listener != null) {
+                    node.alwaysTabbedProperty().removeListener(listener);
+                }
+            }
+        }
+
+        for (DockNode node : nodes) {
+            if (!alwaysTabbedListeners.containsKey(node)) {
+                ChangeListener<Boolean> listener = (obs, oldValue, newValue) -> onAlwaysTabbedChanged(node);
+                alwaysTabbedListeners.put(node, listener);
+                node.alwaysTabbedProperty().addListener(listener);
+            }
+        }
+    }
+
+    private static void collectDockNodes(DockElement element, Set<DockNode> nodes) {
+        if (element instanceof DockNode node) {
+            nodes.add(node);
+        } else if (element instanceof DockContainer container) {
+            for (DockElement child : container.getChildren()) {
+                collectDockNodes(child, nodes);
+            }
+        }
+    }
+
+    private void onAlwaysTabbedChanged(DockNode node) {
+        if (handlingAlwaysTabbedChange || node == null || !containsDockNode(getRoot(), node)) {
+            return;
+        }
+
+        handlingAlwaysTabbedChange = true;
+
+        try {
+            if (node.isAlwaysTabbed()) {
+                if (node.getParent() instanceof DockTabPane) {
+                    return;
+                }
+
+                DockContainer parent = node.getParent();
+
+                if (parent == null) {
+                    if (getRoot() == node) {
+                        setRoot(createSingleTabPane(node));
+                    }
+                } else if (parent instanceof DockSplitPane splitPane) {
+                    int index = splitPane.getChildren().indexOf(node);
+
+                    if (index >= 0) {
+                        DockTabPane tabPane = createSingleTabPane(node);
+                        splitPane.getChildren().set(index, tabPane);
+                        tabPane.setParent(splitPane);
+                        bumpRevision();
+                    }
+                }
+            } else if (node.getParent() instanceof DockTabPane tabPane && tabPane.getChildren().size() == 1) {
+                DockContainer parent = tabPane.getParent();
+
+                tabPane.getChildren().clear();
+
+                if (parent == null) {
+                    node.setParent(null);
+                    setRoot(node);
+                } else {
+                    int index = parent.getChildren().indexOf(tabPane);
+
+                    if (index >= 0) {
+                        parent.getChildren().set(index, node);
+                        node.setParent(parent);
+                        tabPane.setParent(null);
+                        bumpRevision();
+                    }
+                }
+            }
+        }
+        finally {
+            handlingAlwaysTabbedChange = false;
+        }
+    }
+
+    private static boolean containsDockNode(DockElement root, DockNode target) {
+        if (root == target) {
+            return true;
+        }
+        if (root instanceof DockContainer container) {
+            for (DockElement child : container.getChildren()) {
+                if (containsDockNode(child, target)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -857,7 +992,10 @@ public class DockGraph {
                     case DockSplitPane splitPane -> splitPane.getFlattenedChild();
                     default -> null;
                 };
-            } else if (container.getChildren().size() == 1) {
+            } else if (container.getChildren().size() == 1
+                && !(container instanceof DockTabPane
+                    && container.getChildren().getFirst() instanceof DockNode node
+                    && node.isAlwaysTabbed())) {
                 newRoot = container.getChildren().getFirst();
             }
         }

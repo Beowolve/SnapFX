@@ -218,6 +218,120 @@ class DockLayoutSerializerTest {
     }
 
     @Test
+    void testRoundTripAlwaysTabbedState() throws DockLayoutLoadException {
+        DockNode node = new DockNode("testNode1", new Label("Test"), "Test Node");
+        node.setAlwaysTabbed(true);
+        node.setTitleBarMode(DockTitleBarMode.NEVER);
+        dockGraph.setRoot(node);
+
+        String json = serializer.serialize();
+        assertTrue(json.contains("\"alwaysTabbed\": true"));
+
+        DockGraph newGraph = new DockGraph();
+        DockLayoutSerializer newSerializer = new DockLayoutSerializer(newGraph);
+        newSerializer.setNodeFactory(nodeId ->
+            "testNode1".equals(nodeId) ? new DockNode(nodeId, new Label("Test"), "Test Node") : null
+        );
+
+        newSerializer.deserialize(json);
+
+        DockTabPane tabPane = assertInstanceOf(DockTabPane.class, newGraph.getRoot());
+        DockNode deserializedNode = assertInstanceOf(DockNode.class, tabPane.getChildren().getFirst());
+        assertTrue(deserializedNode.isAlwaysTabbed());
+        assertEquals(DockTitleBarMode.NEVER, deserializedNode.getTitleBarMode());
+    }
+
+    @Test
+    void testDeserializeMissingAlwaysTabbedDefaultsToFalse() throws DockLayoutLoadException {
+        String json = """
+            {
+              "locked": false,
+              "layoutIdCounter": 1,
+              "root": {
+                "id": "layout-node-1",
+                "dockNodeId": "node1",
+                "type": "DockNode",
+                "title": "One",
+                "closeable": true
+              }
+            }
+            """;
+
+        serializer.deserialize(json);
+
+        DockNode node = assertInstanceOf(DockNode.class, dockGraph.getRoot());
+        assertFalse(node.isAlwaysTabbed());
+    }
+
+    @Test
+    void testDeserializeMissingAlwaysTabbedPreservesFactoryValue() throws DockLayoutLoadException {
+        String json = """
+            {
+              "locked": false,
+              "layoutIdCounter": 1,
+              "root": {
+                "id": "layout-node-1",
+                "dockNodeId": "node1",
+                "type": "DockNode",
+                "title": "One",
+                "closeable": true
+              }
+            }
+            """;
+
+        serializer.setNodeFactory(nodeId -> {
+            DockNode node = new DockNode(nodeId, new Label("Test"), "One");
+            node.setAlwaysTabbed(true);
+            return node;
+        });
+        serializer.deserialize(json);
+
+        DockTabPane tabPane = assertInstanceOf(DockTabPane.class, dockGraph.getRoot());
+        DockNode node = assertInstanceOf(DockNode.class, tabPane.getChildren().getFirst());
+        assertTrue(node.isAlwaysTabbed());
+    }
+
+    @Test
+    void testRestoreAlwaysTabbedFactoryDefaultInNestedSplit() throws DockLayoutLoadException {
+        String json = """
+            {
+              "root": {
+                "type": "DockSplitPane", "orientation": "HORIZONTAL",
+                "children": [
+                  {"type": "DockNode", "id": "left", "title": "Left"},
+                  {
+                    "type": "DockSplitPane", "orientation": "VERTICAL", "dividerPositions": [0.35],
+                    "children": [
+                      {"type": "DockNode", "id": "top", "title": "Top"},
+                      {"type": "DockNode", "id": "bottom", "title": "Bottom", "alwaysTabbed": false}
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+        serializer.setNodeFactory(id -> {
+            DockNode node = new DockNode(id, new Label(), id);
+            node.setAlwaysTabbed(true);
+            return node;
+        });
+
+        serializer.deserialize(json);
+
+        DockSplitPane root = assertInstanceOf(DockSplitPane.class, dockGraph.getRoot());
+        DockSplitPane split = assertInstanceOf(DockSplitPane.class, root.getChildren().getLast());
+        DockTabPane tabs = assertInstanceOf(DockTabPane.class, split.getChildren().getFirst());
+        assertSame(split, tabs.getParent());
+        DockNode top = assertInstanceOf(DockNode.class, tabs.getChildren().getFirst());
+        assertSame(tabs, top.getParent());
+        assertTrue(top.isAlwaysTabbed());
+        assertInstanceOf(DockTabPane.class, root.getChildren().getFirst());
+        DockNode bottom = assertInstanceOf(DockNode.class, split.getChildren().getLast());
+        assertFalse(bottom.isAlwaysTabbed());
+        assertEquals(0.35, split.getDividerPositions().getFirst().get());
+    }
+
+    @Test
     void testRoundTripTitleBarModeOverride() throws DockLayoutLoadException {
         DockNode node = new DockNode("testNode1", new Label("Test"), "Test Node");
         node.setTitleBarMode(DockTitleBarMode.NEVER);
