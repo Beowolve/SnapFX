@@ -1,10 +1,9 @@
 package org.snapfx.model;
 
+import org.snapfx.view.DockTitleBarMode;
 import javafx.beans.property.*;
 import javafx.scene.Node;
 import javafx.scene.image.Image;
-
-import org.snapfx.view.DockTitleBarMode;
 
 import java.lang.ref.WeakReference;
 import java.util.UUID;

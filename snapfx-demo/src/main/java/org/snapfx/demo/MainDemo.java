@@ -1613,11 +1613,7 @@ public class MainDemo extends Application {
         demoTextLocalization.bind(item, labelKey);
         item.setToggleGroup(group);
         item.setSelected(Objects.equals(node.getTitleBarMode(), mode));
-        item.setOnAction(event -> {
-            if (item.isSelected()) {
-                node.setTitleBarMode(mode);
-            }
-        });
+        item.setOnAction(event -> node.setTitleBarMode(mode));
         return item;
     }
 

@@ -288,6 +288,29 @@ class DockLayoutSerializerTest {
     }
 
     @Test
+    void testRoundTripInheritTitleBarModeOverridesFactoryDefault() throws DockLayoutLoadException {
+        DockNode node = new DockNode("testNode1", new Label("Test"), "Test Node");
+        node.setTitleBarMode(null);
+        dockGraph.setRoot(node);
+
+        String json = serializer.serialize();
+        assertTrue(json.contains("\"titleBarMode\": \"INHERIT\""));
+
+        DockGraph newGraph = new DockGraph();
+        DockLayoutSerializer newSerializer = new DockLayoutSerializer(newGraph);
+        newSerializer.setNodeFactory(nodeId -> {
+            DockNode restored = new DockNode(nodeId, new Label("Test"), "Test Node");
+            restored.setTitleBarMode(DockTitleBarMode.NEVER);
+            return restored;
+        });
+
+        newSerializer.deserialize(json);
+
+        DockNode restored = assertInstanceOf(DockNode.class, newGraph.getRoot());
+        assertNull(restored.getTitleBarMode());
+    }
+
+    @Test
     void testRoundTripComplexStructure() throws DockLayoutLoadException {
         DockNode node1 = new DockNode("node1", new Label("Test1"), "Node 1");
         DockNode node2 = new DockNode("node2", new Label("Test2"), "Node 2");

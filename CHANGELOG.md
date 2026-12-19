@@ -18,7 +18,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ### Features
 
-- Override the global title bar mode for individual dock nodes, with live header updates, persistence and MainDemo settings.
+- Override the global title bar mode for individual dock nodes, with live header updates, explicit inheritance persistence and MainDemo settings.
 
 ### Fixes
 

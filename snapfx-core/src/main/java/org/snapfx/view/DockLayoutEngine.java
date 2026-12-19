@@ -850,7 +850,8 @@ public class DockLayoutEngine {
     }
 
     private boolean shouldShowTitleBar(DockNode dockNode) {
-        DockTitleBarMode mode = dockNode.getTitleBarMode() == null ? titleBarMode : dockNode.getTitleBarMode();
+        DockTitleBarMode override = dockNode.getTitleBarMode();
+        DockTitleBarMode mode = override == null ? titleBarMode : override;
         return switch (mode) {
             case ALWAYS -> true;
             case NEVER -> false;
