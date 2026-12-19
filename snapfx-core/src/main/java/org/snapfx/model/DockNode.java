@@ -248,7 +248,9 @@ public class DockNode implements DockElement {
     /**
      * Controls whether this node is always displayed inside a tab pane. When enabled, docking
      * the node to a root or split edge wraps it in a single-tab {@link DockTabPane}, and a tab
-     * pane keeps its chrome when this node is the sole remaining tab.
+     * pane keeps its chrome when this node is the sole remaining tab. Changing the property on
+     * a node already in a graph updates the graph immediately; disabling it collapses a
+     * single-tab wrapper but leaves multi-tab groups intact.
      *
      * @param alwaysTabbed {@code true} to keep this node in a tab pane even when alone
      */

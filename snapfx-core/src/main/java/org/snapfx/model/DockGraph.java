@@ -8,14 +8,19 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
 import javafx.geometry.Side;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Central data structure of the docking system.
@@ -47,7 +52,9 @@ public class DockGraph {
     private final EnumMap<Side, ObservableList<DockNode>> readOnlySideBarNodes;
     private final EnumMap<Side, BooleanProperty> sideBarPinnedOpen;
     private final EnumMap<Side, DoubleProperty> sideBarPanelWidths;
+    private final Map<DockNode, ChangeListener<Boolean>> alwaysTabbedListeners;
     private long layoutIdCounter = 0; // Counter for generating unique layout IDs
+    private boolean handlingAlwaysTabbedChange;
 
     /**
      * Creates an empty dock graph with default sidebar state.
@@ -60,6 +67,7 @@ public class DockGraph {
         this.readOnlySideBarNodes = new EnumMap<>(Side.class);
         this.sideBarPinnedOpen = new EnumMap<>(Side.class);
         this.sideBarPanelWidths = new EnumMap<>(Side.class);
+        this.alwaysTabbedListeners = new IdentityHashMap<>();
         for (Side side : Side.values()) {
             ObservableList<DockNode> nodes = FXCollections.observableArrayList();
             sideBarNodes.put(side, nodes);
@@ -128,6 +136,7 @@ public class DockGraph {
         }
         root.set(newRoot);
         bumpRevision();
+        syncAlwaysTabbedListeners();
     }
 
     /**
@@ -544,6 +553,7 @@ public class DockGraph {
         }
 
         bumpRevision();
+        syncAlwaysTabbedListeners();
     }
 
     /**
@@ -856,7 +866,109 @@ public class DockGraph {
             setRoot(newRoot);
         } else {
             bumpRevision();
+            syncAlwaysTabbedListeners();
         }
+    }
+
+    private void syncAlwaysTabbedListeners() {
+        Set<DockNode> nodes = Collections.newSetFromMap(new IdentityHashMap<>());
+        collectDockNodes(getRoot(), nodes);
+
+        for (DockNode node : new ArrayList<>(alwaysTabbedListeners.keySet())) {
+            if (!nodes.contains(node)) {
+                ChangeListener<Boolean> listener = alwaysTabbedListeners.remove(node);
+
+                if (listener != null) {
+                    node.alwaysTabbedProperty().removeListener(listener);
+                }
+            }
+        }
+
+        for (DockNode node : nodes) {
+            if (!alwaysTabbedListeners.containsKey(node)) {
+                ChangeListener<Boolean> listener = (obs, oldValue, newValue) -> onAlwaysTabbedChanged(node);
+                alwaysTabbedListeners.put(node, listener);
+                node.alwaysTabbedProperty().addListener(listener);
+            }
+        }
+    }
+
+    private static void collectDockNodes(DockElement element, Set<DockNode> nodes) {
+        if (element instanceof DockNode node) {
+            nodes.add(node);
+        } else if (element instanceof DockContainer container) {
+            for (DockElement child : container.getChildren()) {
+                collectDockNodes(child, nodes);
+            }
+        }
+    }
+
+    private void onAlwaysTabbedChanged(DockNode node) {
+        if (handlingAlwaysTabbedChange || node == null || !containsDockNode(getRoot(), node)) {
+            return;
+        }
+
+        handlingAlwaysTabbedChange = true;
+
+        try {
+            if (node.isAlwaysTabbed()) {
+                if (node.getParent() instanceof DockTabPane) {
+                    return;
+                }
+
+                DockContainer parent = node.getParent();
+
+                if (parent == null) {
+                    if (getRoot() == node) {
+                        setRoot(createSingleTabPane(node));
+                    }
+                } else if (parent instanceof DockSplitPane splitPane) {
+                    int index = splitPane.getChildren().indexOf(node);
+
+                    if (index >= 0) {
+                        DockTabPane tabPane = createSingleTabPane(node);
+                        splitPane.getChildren().set(index, tabPane);
+                        tabPane.setParent(splitPane);
+                        bumpRevision();
+                    }
+                }
+            } else if (node.getParent() instanceof DockTabPane tabPane && tabPane.getChildren().size() == 1) {
+                DockContainer parent = tabPane.getParent();
+
+                tabPane.getChildren().clear();
+
+                if (parent == null) {
+                    node.setParent(null);
+                    setRoot(node);
+                } else {
+                    int index = parent.getChildren().indexOf(tabPane);
+
+                    if (index >= 0) {
+                        parent.getChildren().set(index, node);
+                        node.setParent(parent);
+                        tabPane.setParent(null);
+                        bumpRevision();
+                    }
+                }
+            }
+        }
+        finally {
+            handlingAlwaysTabbedChange = false;
+        }
+    }
+
+    private static boolean containsDockNode(DockElement root, DockNode target) {
+        if (root == target) {
+            return true;
+        }
+        if (root instanceof DockContainer container) {
+            for (DockElement child : container.getChildren()) {
+                if (containsDockNode(child, target)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

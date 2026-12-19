@@ -569,6 +569,29 @@ class DockLayoutEngineTest extends ApplicationTest {
     }
 
     @Test
+    void testTogglingAlwaysTabbedUpdatesRenderedViewWithoutRedocking() {
+        DockNode root = new DockNode(new Label("Root"), "Root");
+        dockGraph.setRoot(root);
+        assertInstanceOf(DockNodeView.class, layoutEngine.buildSceneGraph());
+
+        root.setAlwaysTabbed(true);
+
+        TabPane rootTabs = assertInstanceOf(TabPane.class, layoutEngine.buildSceneGraph());
+        assertEquals(1, rootTabs.getTabs().size());
+
+        DockNode panel = new DockNode(new Label("Panel"), "Panel");
+        dockGraph.undock(root);
+        dockGraph.setRoot(root);
+        dockGraph.dock(panel, root, DockPosition.RIGHT);
+        layoutEngine.buildSceneGraph();
+
+        panel.setAlwaysTabbed(true);
+
+        SplitPane split = assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
+        assertInstanceOf(TabPane.class, split.getItems().getLast());
+    }
+
+    @Test
     void testTitleBarModeAutoHidesHeaderInTabPane() {
         DockNode node1 = new DockNode(new Label("Test1"), "Node 1");
         DockNode node2 = new DockNode(new Label("Test2"), "Node 2");
