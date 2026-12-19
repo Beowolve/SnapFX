@@ -1,5 +1,6 @@
 package org.snapfx.model;
 
+import org.snapfx.view.DockTitleBarMode;
 import javafx.beans.property.*;
 import javafx.scene.Node;
 import javafx.scene.image.Image;
@@ -36,6 +37,7 @@ public class DockNode implements DockElement {
     private final BooleanProperty closeable;
     private final BooleanProperty floatable;
     private final BooleanProperty alwaysTabbed;
+    private final ObjectProperty<DockTitleBarMode> titleBarMode;
     private DockContainer parent;
 
     // Store last known position for restore
@@ -79,6 +81,7 @@ public class DockNode implements DockElement {
         this.closeable = new SimpleBooleanProperty(true);
         this.floatable = new SimpleBooleanProperty(true);
         this.alwaysTabbed = new SimpleBooleanProperty(false);
+        this.titleBarMode = new SimpleObjectProperty<>(null);
     }
 
     // Getters
@@ -256,6 +259,35 @@ public class DockNode implements DockElement {
      */
     public void setAlwaysTabbed(boolean alwaysTabbed) {
         this.alwaysTabbed.set(alwaysTabbed);
+    }
+
+    /**
+     * Returns this node's title bar mode override, or {@code null} when the global mode is
+     * inherited.
+     *
+     * @return the override mode, or {@code null}
+     */
+    public DockTitleBarMode getTitleBarMode() {
+        return titleBarMode.get();
+    }
+
+    /**
+     * Returns the observable property for this node's title bar mode override.
+     *
+     * @return title bar mode property, never {@code null}
+     */
+    public ObjectProperty<DockTitleBarMode> titleBarModeProperty() {
+        return titleBarMode;
+    }
+
+    /**
+     * Sets a per-node title bar mode override. A non-null value takes precedence over SnapFX's
+     * global title bar mode; {@code null} restores inheritance. Tab headers are unaffected.
+     *
+     * @param titleBarMode mode override, or {@code null} to inherit the global mode
+     */
+    public void setTitleBarMode(DockTitleBarMode titleBarMode) {
+        this.titleBarMode.set(titleBarMode);
     }
 
     /**

@@ -19,6 +19,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 ### Features
 
 - Keep panels tabbed when docked alone using the per-node `alwaysTabbed` setting in MainDemo and the API. Layouts save this preference and honor factory defaults when older layouts omit it, including in nested splits.
+- Override the global title bar mode for individual dock nodes, with live header updates, explicit inheritance persistence and MainDemo settings.
 
 ### Fixes
 

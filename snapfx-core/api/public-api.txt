@@ -472,6 +472,9 @@ public class org.snapfx.model.DockNode implements org.snapfx.model.DockElement {
   public boolean isAlwaysTabbed();
   public javafx.beans.property.BooleanProperty alwaysTabbedProperty();
   public void setAlwaysTabbed(boolean);
+  public org.snapfx.view.DockTitleBarMode getTitleBarMode();
+  public javafx.beans.property.ObjectProperty<org.snapfx.view.DockTitleBarMode> titleBarModeProperty();
+  public void setTitleBarMode(org.snapfx.view.DockTitleBarMode);
   public boolean isCloseable();
   public javafx.beans.property.BooleanProperty closeableProperty();
   public void setCloseable(boolean);

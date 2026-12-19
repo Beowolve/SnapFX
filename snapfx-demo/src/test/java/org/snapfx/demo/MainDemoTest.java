@@ -11,6 +11,7 @@ import org.snapfx.model.DockNode;
 import org.snapfx.model.DockPosition;
 import org.snapfx.persistence.DockLayoutLoadException;
 import org.snapfx.sidebar.DockSideBarMode;
+import org.snapfx.view.DockTitleBarMode;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.css.CssParser;
@@ -50,7 +51,9 @@ import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.SplitPane;
@@ -372,6 +375,30 @@ class MainDemoTest {
             assertTrue(node.isAlwaysTabbed());
             menu.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
             assertTrue(assertInstanceOf(CheckMenuItem.class, menu.getItems().getFirst()).isSelected());
+        });
+    }
+
+    @Test
+    void testTitleBarModeNodesSettingsChangeTheSelectedNode() {
+        runOnFxThreadAndWait(() -> {
+            MainDemo demo = new MainDemo();
+            SnapFX framework = new SnapFX();
+            setPrivateField(demo, "snapFX", framework);
+            DockNode node = framework.dock(new Label("Editor"), "Editor");
+            MenuButton menu = invokePrivateMethodWithResult(demo, "createTitleBarNodesMenu", MenuButton.class);
+
+            menu.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            Menu nodeMenu = assertInstanceOf(Menu.class, menu.getItems().getFirst());
+            RadioMenuItem inheritItem = assertInstanceOf(RadioMenuItem.class, nodeMenu.getItems().get(0));
+            RadioMenuItem neverItem = assertInstanceOf(RadioMenuItem.class, nodeMenu.getItems().get(2));
+            assertTrue(inheritItem.isSelected());
+            neverItem.setSelected(true);
+            neverItem.fire();
+
+            assertEquals(DockTitleBarMode.NEVER, node.getTitleBarMode());
+            menu.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            nodeMenu = assertInstanceOf(Menu.class, menu.getItems().getFirst());
+            assertTrue(assertInstanceOf(RadioMenuItem.class, nodeMenu.getItems().get(2)).isSelected());
         });
     }
 

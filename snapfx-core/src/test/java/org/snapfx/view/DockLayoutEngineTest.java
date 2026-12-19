@@ -609,6 +609,50 @@ class DockLayoutEngineTest extends ApplicationTest {
     }
 
     @Test
+    void testPerNodeTitleBarModeOverridesGlobalMode() {
+        DockNode standalone = new DockNode(new Label("Standalone"), "Standalone");
+        standalone.setTitleBarMode(DockTitleBarMode.AUTO);
+        dockGraph.setRoot(standalone);
+        layoutEngine.setTitleBarMode(DockTitleBarMode.NEVER);
+
+        layoutEngine.buildSceneGraph();
+        DockNodeView standaloneView = layoutEngine.getDockNodeView(standalone);
+        assertNotNull(standaloneView);
+        assertTrue(standaloneView.getHeader().isVisible());
+
+        DockNode tabbed = new DockNode(new Label("Tabbed"), "Tabbed");
+        tabbed.setTitleBarMode(DockTitleBarMode.ALWAYS);
+        DockGraph tabsGraph = new DockGraph();
+        DockLayoutEngine tabsLayout = new DockLayoutEngine(tabsGraph, new DockDragService(tabsGraph));
+        tabsGraph.dock(tabbed, null, DockPosition.CENTER);
+        tabsGraph.dock(new DockNode(new Label("Sibling"), "Sibling"), tabbed, DockPosition.CENTER);
+        tabsLayout.setTitleBarMode(DockTitleBarMode.AUTO);
+
+        tabsLayout.buildSceneGraph();
+        DockNodeView tabbedView = tabsLayout.getDockNodeView(tabbed);
+        assertNotNull(tabbedView);
+        assertTrue(tabbedView.getHeader().isVisible());
+    }
+
+    @Test
+    void testPerNodeTitleBarModeChangeUpdatesVisibleHeader() {
+        DockNode node = new DockNode(new Label("Test"), "Node");
+        dockGraph.setRoot(node);
+        layoutEngine.buildSceneGraph();
+        DockNodeView nodeView = layoutEngine.getDockNodeView(node);
+        assertNotNull(nodeView);
+        assertTrue(nodeView.getHeader().isVisible());
+
+        node.setTitleBarMode(DockTitleBarMode.NEVER);
+        assertFalse(nodeView.getHeader().isVisible());
+        assertFalse(nodeView.getHeader().isManaged());
+
+        node.setTitleBarMode(null);
+        assertTrue(nodeView.getHeader().isVisible());
+        assertTrue(nodeView.getHeader().isManaged());
+    }
+
+    @Test
     void testBuildSplitPane() {
         DockNode node1 = new DockNode(new Label("Test1"), "Node 1");
         DockNode node2 = new DockNode(new Label("Test2"), "Node 2");

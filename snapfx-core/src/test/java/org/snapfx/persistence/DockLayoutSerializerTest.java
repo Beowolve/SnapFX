@@ -1,6 +1,7 @@
 package org.snapfx.persistence;
 
 import org.snapfx.model.*;
+import org.snapfx.view.DockTitleBarMode;
 import javafx.application.Platform;
 import javafx.geometry.Side;
 import javafx.scene.control.Label;
@@ -220,6 +221,7 @@ class DockLayoutSerializerTest {
     void testRoundTripAlwaysTabbedState() throws DockLayoutLoadException {
         DockNode node = new DockNode("testNode1", new Label("Test"), "Test Node");
         node.setAlwaysTabbed(true);
+        node.setTitleBarMode(DockTitleBarMode.NEVER);
         dockGraph.setRoot(node);
 
         String json = serializer.serialize();
@@ -236,6 +238,7 @@ class DockLayoutSerializerTest {
         DockTabPane tabPane = assertInstanceOf(DockTabPane.class, newGraph.getRoot());
         DockNode deserializedNode = assertInstanceOf(DockNode.class, tabPane.getChildren().getFirst());
         assertTrue(deserializedNode.isAlwaysTabbed());
+        assertEquals(DockTitleBarMode.NEVER, deserializedNode.getTitleBarMode());
     }
 
     @Test
@@ -326,6 +329,99 @@ class DockLayoutSerializerTest {
         DockNode bottom = assertInstanceOf(DockNode.class, split.getChildren().getLast());
         assertFalse(bottom.isAlwaysTabbed());
         assertEquals(0.35, split.getDividerPositions().getFirst().get());
+    }
+
+    @Test
+    void testRoundTripTitleBarModeOverride() throws DockLayoutLoadException {
+        DockNode node = new DockNode("testNode1", new Label("Test"), "Test Node");
+        node.setTitleBarMode(DockTitleBarMode.NEVER);
+        dockGraph.setRoot(node);
+
+        String json = serializer.serialize();
+        assertTrue(json.contains("\"titleBarMode\": \"NEVER\""));
+
+        DockGraph newGraph = new DockGraph();
+        DockLayoutSerializer newSerializer = new DockLayoutSerializer(newGraph);
+        newSerializer.setNodeFactory(nodeId ->
+            "testNode1".equals(nodeId) ? new DockNode(nodeId, new Label("Test"), "Test Node") : null
+        );
+
+        newSerializer.deserialize(json);
+
+        DockNode deserializedNode = assertInstanceOf(DockNode.class, newGraph.getRoot());
+        assertEquals(DockTitleBarMode.NEVER, deserializedNode.getTitleBarMode());
+    }
+
+    @Test
+    void testDeserializeMissingTitleBarModeDefaultsToInherit() throws DockLayoutLoadException {
+        String json = """
+            {
+              "locked": false,
+              "layoutIdCounter": 1,
+              "root": {
+                "id": "layout-node-1",
+                "dockNodeId": "node1",
+                "type": "DockNode",
+                "title": "One",
+                "closeable": true
+              }
+            }
+            """;
+
+        serializer.deserialize(json);
+
+        DockNode node = assertInstanceOf(DockNode.class, dockGraph.getRoot());
+        assertNull(node.getTitleBarMode());
+    }
+
+    @Test
+    void testDeserializeMissingTitleBarModePreservesFactoryValue() throws DockLayoutLoadException {
+        String json = """
+            {
+              "locked": false,
+              "layoutIdCounter": 1,
+              "root": {
+                "id": "layout-node-1",
+                "dockNodeId": "node1",
+                "type": "DockNode",
+                "title": "One",
+                "closeable": true
+              }
+            }
+            """;
+
+        serializer.setNodeFactory(nodeId -> {
+            DockNode node = new DockNode(nodeId, new Label("Test"), "One");
+            node.setTitleBarMode(DockTitleBarMode.ALWAYS);
+            return node;
+        });
+        serializer.deserialize(json);
+
+        DockNode node = assertInstanceOf(DockNode.class, dockGraph.getRoot());
+        assertEquals(DockTitleBarMode.ALWAYS, node.getTitleBarMode());
+    }
+
+    @Test
+    void testRoundTripInheritTitleBarModeOverridesFactoryDefault() throws DockLayoutLoadException {
+        DockNode node = new DockNode("testNode1", new Label("Test"), "Test Node");
+        node.setTitleBarMode(null);
+        dockGraph.setRoot(node);
+
+        String json = serializer.serialize();
+        assertTrue(json.contains("\"titleBarMode\": \"INHERIT\""));
+
+        DockGraph newGraph = new DockGraph();
+        DockLayoutSerializer newSerializer = new DockLayoutSerializer(newGraph);
+        newSerializer.setNodeFactory(nodeId -> {
+            DockNode restored = new DockNode(nodeId, new Label("Test"), "Test Node");
+            restored.setTitleBarMode(DockTitleBarMode.NEVER);
+            return restored;
+        });
+
+        newSerializer.deserialize(json);
+
+        DockNode restored = assertInstanceOf(DockNode.class, newGraph.getRoot());
+        assertNull(restored.getTitleBarMode());
     }
 
     @Test
