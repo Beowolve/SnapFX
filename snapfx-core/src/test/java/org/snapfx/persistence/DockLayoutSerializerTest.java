@@ -289,6 +289,46 @@ class DockLayoutSerializerTest {
     }
 
     @Test
+    void testRestoreAlwaysTabbedFactoryDefaultInNestedSplit() throws DockLayoutLoadException {
+        String json = """
+            {
+              "root": {
+                "type": "DockSplitPane", "orientation": "HORIZONTAL",
+                "children": [
+                  {"type": "DockNode", "id": "left", "title": "Left"},
+                  {
+                    "type": "DockSplitPane", "orientation": "VERTICAL", "dividerPositions": [0.35],
+                    "children": [
+                      {"type": "DockNode", "id": "top", "title": "Top"},
+                      {"type": "DockNode", "id": "bottom", "title": "Bottom", "alwaysTabbed": false}
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+        serializer.setNodeFactory(id -> {
+            DockNode node = new DockNode(id, new Label(), id);
+            node.setAlwaysTabbed(true);
+            return node;
+        });
+
+        serializer.deserialize(json);
+
+        DockSplitPane root = assertInstanceOf(DockSplitPane.class, dockGraph.getRoot());
+        DockSplitPane split = assertInstanceOf(DockSplitPane.class, root.getChildren().getLast());
+        DockTabPane tabs = assertInstanceOf(DockTabPane.class, split.getChildren().getFirst());
+        assertSame(split, tabs.getParent());
+        DockNode top = assertInstanceOf(DockNode.class, tabs.getChildren().getFirst());
+        assertSame(tabs, top.getParent());
+        assertTrue(top.isAlwaysTabbed());
+        assertInstanceOf(DockTabPane.class, root.getChildren().getFirst());
+        DockNode bottom = assertInstanceOf(DockNode.class, split.getChildren().getLast());
+        assertFalse(bottom.isAlwaysTabbed());
+        assertEquals(0.35, split.getDividerPositions().getFirst().get());
+    }
+
+    @Test
     void testRoundTripComplexStructure() throws DockLayoutLoadException {
         DockNode node1 = new DockNode("node1", new Label("Test1"), "Node 1");
         DockNode node2 = new DockNode("node2", new Label("Test2"), "Node 2");

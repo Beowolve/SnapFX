@@ -11,7 +11,7 @@ Applications that want side panels to always remain tabs need two behaviors from
 
 Add a default-disabled observable `alwaysTabbed` property to `DockNode`.
 
-- `DockGraph.setRoot(...)` wraps an always-tabbed root node in a single-tab `DockTabPane`.
+- `DockGraph.setRoot(...)` wraps always-tabbed nodes at the root and under splits at any depth. It replaces split children in place to preserve divider positions and leaves existing tab groups intact.
 - Split docking wraps an always-tabbed node in a single-tab `DockTabPane` before inserting it.
 - `DockTabPane.removeChild(...)` keeps the tab pane when the sole remaining child has `alwaysTabbed` enabled, and continues to flatten otherwise.
 - Root normalization and layout view unwrapping preserve a single-tab pane that contains an always-tabbed node.

@@ -18,7 +18,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ### Features
 
-- Keep selected panels inside tab groups even when docked alone or split to a workspace edge, with per-node `alwaysTabbed` control, persistence and MainDemo settings.
+- Keep panels tabbed when docked alone using the per-node `alwaysTabbed` setting in MainDemo and the API. Layouts save this preference and honor factory defaults when older layouts omit it, including in nested splits.
 
 ### Fixes
 

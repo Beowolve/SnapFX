@@ -121,18 +121,15 @@ public class DockGraph {
     /**
      * Sets the root of the dock graph. This will replace the entire layout tree.
      * All nodes in the new tree will be assigned unique layout IDs if they don't have one already.
-     * A {@link DockNode} with {@link DockNode#isAlwaysTabbed()} enabled is wrapped in a
-     * single-tab {@link DockTabPane}.
+     * A {@link DockNode} with {@link DockNode#isAlwaysTabbed()} enabled gets a single-tab
+     * {@link DockTabPane} at the root or directly under any split. Existing tab groups stay intact.
+     *
      * @param newRoot The new root element, or null to clear the graph
      */
     public void setRoot(DockElement newRoot) {
-        if (newRoot instanceof DockNode node && node.isAlwaysTabbed()) {
-            newRoot = createSingleTabPane(node);
-        }
         if (newRoot != null) {
+            newRoot = prepareLayoutTree(newRoot, null);
             newRoot.setParent(null);
-            // Assign layout IDs to all nodes in the tree
-            assignLayoutIds(newRoot);
         }
         root.set(newRoot);
         bumpRevision();
@@ -152,18 +149,28 @@ public class DockGraph {
     }
 
     /**
-     * Assigns unique layout IDs to all DockNodes in the tree that don't have one yet.
+     * Assigns missing layout IDs and wraps standalone panels before publishing the new root.
+     * Replacing split children in place preserves the restored divider positions.
      */
-    private void assignLayoutIds(DockElement element) {
+    private DockElement prepareLayoutTree(DockElement element, DockContainer parent) {
         if (element instanceof DockNode node) {
             if (node.getId() == null || node.getId().equals(node.getDockNodeId())) {
                 node.setLayoutId(generateLayoutId());
             }
-        } else if (element instanceof DockContainer container) {
-            for (DockElement child : container.getChildren()) {
-                assignLayoutIds(child);
+            return parent == null || parent instanceof DockSplitPane ? wrapInTabPaneIfNeeded(node) : node;
+        }
+        if (element instanceof DockContainer container) {
+            var children = container.getChildren();
+            for (int i = 0; i < children.size(); i++) {
+                DockElement child = children.get(i);
+                DockElement prepared = prepareLayoutTree(child, container);
+                if (prepared != child) {
+                    prepared.setParent(container);
+                    children.set(i, prepared);
+                }
             }
         }
+        return element;
     }
 
     /**
