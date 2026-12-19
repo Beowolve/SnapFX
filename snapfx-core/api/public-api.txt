@@ -469,6 +469,9 @@ public class org.snapfx.model.DockNode implements org.snapfx.model.DockElement {
   public boolean isFloatable();
   public javafx.beans.property.BooleanProperty floatableProperty();
   public void setFloatable(boolean);
+  public org.snapfx.view.DockTitleBarMode getTitleBarMode();
+  public javafx.beans.property.ObjectProperty<org.snapfx.view.DockTitleBarMode> titleBarModeProperty();
+  public void setTitleBarMode(org.snapfx.view.DockTitleBarMode);
   public boolean isCloseable();
   public javafx.beans.property.BooleanProperty closeableProperty();
   public void setCloseable(boolean);

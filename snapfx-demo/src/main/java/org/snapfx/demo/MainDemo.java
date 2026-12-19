@@ -1415,6 +1415,7 @@ public class MainDemo extends Application {
         configureSettingsValueNode(lockCheckBox);
         lockCheckBox.selectedProperty().bindBidirectional(lockLayoutProperty);
         addLocalizedSettingsRow(layoutGrid, 3, "demo.settings.label.layoutLock", lockCheckBox);
+        addLocalizedSettingsRow(layoutGrid, 4, "demo.settings.label.titleBarModeNodes", createTitleBarNodesMenu());
         if (debugTab != null) {
             Button inspector = new Button();
             inspector.setId("open-debug-view");
@@ -1426,7 +1427,7 @@ public class MainDemo extends Application {
             overlay.setOnAction(event -> setDebugOverlayEnabled(overlay.isSelected()));
             HBox diagnostics = new HBox(8, inspector, overlay);
             diagnostics.setAlignment(Pos.CENTER_LEFT);
-            addLocalizedSettingsRow(layoutGrid, 4, "demo.settings.label.diagnostics", diagnostics);
+            addLocalizedSettingsRow(layoutGrid, 5, "demo.settings.label.diagnostics", diagnostics);
         }
         VBox layoutSection = createLocalizedSettingsSection("demo.settings.section.layout", layoutGrid);
 
@@ -1557,13 +1558,7 @@ public class MainDemo extends Application {
     }
 
     private void populateFloatableNodesMenu(MenuButton menu) {
-        List<DockNode> nodes = new ArrayList<>();
-        collectDockNodes(snapFX.getDockGraph().getRoot(), nodes);
-        nodes.addAll(snapFX.getSideBarNodes(Side.LEFT));
-        nodes.addAll(snapFX.getSideBarNodes(Side.RIGHT));
-        for (DockFloatingWindow window : snapFX.getFloatingWindows()) {
-            nodes.addAll(window.getDockNodes());
-        }
+        List<DockNode> nodes = collectAllDockNodes();
 
         menu.getItems().clear();
         if (nodes.isEmpty()) {
@@ -1577,6 +1572,60 @@ public class MainDemo extends Application {
             item.setOnAction(event -> node.setFloatable(item.isSelected()));
             menu.getItems().add(item);
         }
+    }
+
+    private MenuButton createTitleBarNodesMenu() {
+        MenuButton menu = new MenuButton();
+        demoTextLocalization.bind(menu.textProperty(), "demo.settings.value.chooseNodes");
+        configureSettingsValueNode(menu);
+        menu.setOnShowing(event -> populateTitleBarNodesMenu(menu));
+        return menu;
+    }
+
+    private void populateTitleBarNodesMenu(MenuButton menu) {
+        List<DockNode> nodes = collectAllDockNodes();
+        menu.getItems().clear();
+        if (nodes.isEmpty()) {
+            MenuItem emptyItem = new MenuItem(tr("demo.settings.value.noNodes"));
+            emptyItem.setDisable(true);
+            menu.getItems().add(emptyItem);
+        }
+        for (DockNode node : nodes) {
+            Menu nodeMenu = new Menu(formatDockNodeListLabel(node));
+            ToggleGroup group = new ToggleGroup();
+            nodeMenu.getItems().addAll(
+                createTitleBarModeItem(node, null, "demo.settings.value.titleBarInherit", group),
+                createTitleBarModeItem(node, DockTitleBarMode.ALWAYS, "demo.settings.value.titleBarAlways", group),
+                createTitleBarModeItem(node, DockTitleBarMode.NEVER, "demo.settings.value.titleBarNever", group),
+                createTitleBarModeItem(node, DockTitleBarMode.AUTO, "demo.settings.value.titleBarAuto", group)
+            );
+            menu.getItems().add(nodeMenu);
+        }
+    }
+
+    private RadioMenuItem createTitleBarModeItem(
+        DockNode node,
+        DockTitleBarMode mode,
+        String labelKey,
+        ToggleGroup group
+    ) {
+        RadioMenuItem item = new RadioMenuItem();
+        demoTextLocalization.bind(item, labelKey);
+        item.setToggleGroup(group);
+        item.setSelected(Objects.equals(node.getTitleBarMode(), mode));
+        item.setOnAction(event -> node.setTitleBarMode(mode));
+        return item;
+    }
+
+    private List<DockNode> collectAllDockNodes() {
+        List<DockNode> nodes = new ArrayList<>();
+        collectDockNodes(snapFX.getDockGraph().getRoot(), nodes);
+        nodes.addAll(snapFX.getSideBarNodes(Side.LEFT));
+        nodes.addAll(snapFX.getSideBarNodes(Side.RIGHT));
+        for (DockFloatingWindow window : snapFX.getFloatingWindows()) {
+            nodes.addAll(window.getDockNodes());
+        }
+        return nodes;
     }
 
     private VBox createSettingsSection(String sectionTitle, Node sectionContent) {

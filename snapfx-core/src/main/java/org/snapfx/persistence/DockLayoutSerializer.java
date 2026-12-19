@@ -1,6 +1,7 @@
 package org.snapfx.persistence;
 
 import org.snapfx.model.*;
+import org.snapfx.view.DockTitleBarMode;
 import com.google.gson.*;
 import javafx.geometry.Side;
 import javafx.geometry.Orientation;
@@ -55,6 +56,8 @@ public class DockLayoutSerializer {
     public static final String ID_JSON_SUFFIX = ".id";
     /** JSON suffix used for title validation errors. */
     public static final String TITLE_JSON_SUFFIX = ".title";
+
+    private static final String INHERIT_TITLE_BAR_MODE = "INHERIT";
 
     private final DockGraph dockGraph;
     private final Gson gson;
@@ -211,6 +214,8 @@ public class DockLayoutSerializer {
                 data.title = node.getTitle();
                 data.closeable = node.isCloseable();
                 data.floatable = node.isFloatable();
+                DockTitleBarMode titleBarMode = node.getTitleBarMode();
+                data.titleBarMode = titleBarMode == null ? INHERIT_TITLE_BAR_MODE : titleBarMode.name();
 
                 // Check if content implements DockNodeContentSerializer
                 if (node.getContent() instanceof DockNodeContentSerializer serializer) {
@@ -425,6 +430,7 @@ public class DockLayoutSerializer {
         String resolvedTitle = resolveNodeTitle(data, resolvedDockNodeId, unsupportedType);
         String resolvedLayoutId = isBlank(data.id) ? null : data.id;
         String typePath = isBlank(unsupportedType) ? path : path + TYPE_JSON_SUFFIX;
+        String titleBarMode = validateTitleBarMode(data.titleBarMode, path);
 
         DockNode node = createNodeViaFactory(
             data,
@@ -433,7 +439,8 @@ public class DockLayoutSerializer {
             typePath,
             resolvedDockNodeId,
             resolvedLayoutId,
-            resolvedTitle
+            resolvedTitle,
+            titleBarMode
         );
         if (node != null) {
             return node;
@@ -442,7 +449,7 @@ public class DockLayoutSerializer {
         if (!isBlank(data.id)) {
             node = nodeRegistry.get(data.id);
             if (node != null) {
-                applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable);
+                applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, titleBarMode);
                 return node;
             }
         }
@@ -451,8 +458,19 @@ public class DockLayoutSerializer {
             buildPlaceholderMessage(unsupportedType, resolvedDockNodeId, resolvedLayoutId, typePath)
         );
         node = new DockNode(resolvedDockNodeId, placeholder, resolvedTitle);
-        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable);
+        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, titleBarMode);
         return node;
+    }
+
+    private String validateTitleBarMode(String value, String path) throws DockLayoutLoadException {
+        if (value == null || INHERIT_TITLE_BAR_MODE.equals(value)) {
+            return value;
+        }
+        try {
+            return DockTitleBarMode.valueOf(value).name();
+        } catch (IllegalArgumentException e) {
+            throw loadError("Invalid title bar mode: " + value, path + ".titleBarMode", e);
+        }
     }
 
     private DockNode createNodeViaFactory(
@@ -462,7 +480,8 @@ public class DockLayoutSerializer {
         String typePath,
         String resolvedDockNodeId,
         String resolvedLayoutId,
-        String resolvedTitle
+        String resolvedTitle,
+        String titleBarMode
     ) throws DockLayoutLoadException {
         if (nodeFactory == null) {
             return null;
@@ -483,12 +502,19 @@ public class DockLayoutSerializer {
             return null;
         }
 
-        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable);
+        applyRestoredNodeState(node, resolvedLayoutId, resolvedTitle, data.closeable, data.floatable, titleBarMode);
         restoreNodeContentData(node, data.contentData, path);
         return node;
     }
 
-    private void applyRestoredNodeState(DockNode node, String layoutId, String title, boolean closeable, Boolean floatable) {
+    private void applyRestoredNodeState(
+        DockNode node,
+        String layoutId,
+        String title,
+        boolean closeable,
+        Boolean floatable,
+        String titleBarMode
+    ) {
         if (node == null) {
             return;
         }
@@ -501,6 +527,11 @@ public class DockLayoutSerializer {
         node.setCloseable(closeable);
         if (floatable != null) {
             node.setFloatable(floatable);
+        }
+        if (INHERIT_TITLE_BAR_MODE.equals(titleBarMode)) {
+            node.setTitleBarMode(null);
+        } else if (titleBarMode != null) {
+            node.setTitleBarMode(DockTitleBarMode.valueOf(titleBarMode));
         }
     }
 
@@ -719,6 +750,7 @@ public class DockLayoutSerializer {
         String title;
         boolean closeable;
         Boolean floatable;
+        String titleBarMode;
         String orientation;
         int selectedIndex;
         ElementData[] children;
