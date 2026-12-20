@@ -1,6 +1,6 @@
 # FXML counter
 
-Use JDK 21. This project uses SnapFX 1.0.0 from Maven Central.
+Use JDK 21. This project uses SnapFX 1.1.0 from Maven Central.
 Run `./gradlew run` or `.\gradlew.bat run` on Windows.
 
 Increment the count, close Counter with its header button and select Restore counter.

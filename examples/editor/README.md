@@ -1,6 +1,6 @@
 # Dockable editor
 
-Use JDK 21. This project uses SnapFX 1.0.0 from Maven Central.
+Use JDK 21. This project uses SnapFX 1.1.0 from Maven Central.
 
 - Gradle distribution (build.gradle.kts) — run `./gradlew run` or `.\gradlew.bat run` on Windows.
 - Maven distribution (pom.xml) — run `mvn compile javafx:run` with Maven 3.9 and JDK 21.

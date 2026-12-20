@@ -17,7 +17,7 @@ javafx {
     modules("javafx.controls", "javafx.fxml")
 }
 
-val snapfxVersion = providers.gradleProperty("snapfxVersion").orElse("1.0.0")
+val snapfxVersion = providers.gradleProperty("snapfxVersion").orElse("1.1.0")
 dependencies {
     implementation("org.snapfx:snapfx-core:${snapfxVersion.get()}")
 }

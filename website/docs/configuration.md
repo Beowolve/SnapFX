@@ -7,8 +7,8 @@ These are starting values for a fresh workspace. Set application defaults before
 | Layout lock | off | `setLocked` |
 | Title bars | AUTO | `setTitleBarMode` |
 | Close buttons | BOTH | `setCloseButtonMode` |
-| Float buttons (development) | BOTH | `setFloatButtonMode` |
-| Maximize buttons (development) | AUTO | `setMaximizeButtonMode` |
+| Float buttons | BOTH | `setFloatButtonMode` |
+| Maximize buttons | AUTO | `setMaximizeButtonMode` |
 | Close policy | HIDE | `setDefaultCloseBehavior` |
 | Drop overlay | DEFAULT | `setDropVisualizationMode` |
 | Sidebar visibility | AUTO | `setSideBarMode` |
@@ -31,13 +31,15 @@ Title bar choices are ALWAYS, NEVER and AUTO. A hidden header removes the place 
 
 ### Keep a single panel in a tab
 
-In the development build, open **Settings → Layout → Always Tabbed Panels → Choose Panels** and select a panel. For example, select **Project Explorer** to see a single tab immediately. The setting is saved with the layout.
+In MainDemo, open **Settings → Layout → Always Tabbed Panels → Choose Panels** and select a panel. For example, select **Project Explorer** to see a single tab immediately. The setting is saved with the layout.
 
 Leave **Title Bar Mode** on **AUTO** to show just the tab. If you still see a second header, check **Panel Title Bars** for an **ALWAYS** override on that panel. In code, use `editor.setAlwaysTabbed(true)` to keep the tab even after the last neighboring tab closes.
 
 ## Panel actions and permissions
 
-Available in the development build for 1.1. In MainDemo, open **Settings → Layout → Info action** and choose Console. The compact Info button and its menu item remain available when the layout is locked. The application controls each command's disabled state.
+In MainDemo, open **Settings → Layout → Info action** and choose Console. The compact Info button and its menu item remain available when the layout is locked. The application controls each command's disabled state.
+
+In panel menus, Maximize or Restore follows Float when both are available. Close ends the built-in actions. A separator puts application commands below them.
 
 To offer a command that clears an output area, use `org.snapfx.model.DockPanelAction` with an observable label and disabled state. Here `console` wraps a JavaFX `TextArea`.
 

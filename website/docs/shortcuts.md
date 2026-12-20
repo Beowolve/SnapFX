@@ -9,10 +9,10 @@ Use JavaFX's platform shortcut modifier (Ctrl on Windows and Linux, Command on m
 | PREVIOUS_TAB | Shortcut + Shift + Tab |
 | CANCEL_DRAG | Escape |
 | TOGGLE_ACTIVE_FLOATING_ALWAYS_ON_TOP | Shortcut + Shift + P |
-| TOGGLE_ACTIVE_MAXIMIZED | Unbound in development (F9 in MainDemo) |
-| MINIMIZE_ACTIVE_NODE | Unbound in development (F8 in MainDemo, moves to the left sidebar) |
+| TOGGLE_ACTIVE_MAXIMIZED | Unbound (F9 in MainDemo) |
+| MINIMIZE_ACTIVE_NODE | Unbound (F8 in MainDemo, moves to the left sidebar) |
 
-The two development actions honor [panel permissions](/configuration#panel-actions-and-permissions). Maximizing a docked group leaves the operating system window size unchanged.
+The two optional actions honor [panel permissions](/configuration#panel-actions-and-permissions). Maximizing a docked group leaves the operating system window size unchanged.
 
 When focus is inside a regular JavaFX tab, panel shortcuts look for an enclosing dock panel. If the tab belongs to the host application outside the workspace, close, minimize and maximize leave the workspace untouched.
 

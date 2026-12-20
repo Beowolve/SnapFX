@@ -26,4 +26,4 @@ Each window has a graph. Iterate `workspace.getFloatingWindows()` and inspect ea
 
 ## Why does the API version differ from my JAR?
 
-**Development** follows the development branch. Choose your release from the version menu to search its guides and JavaDoc. For SnapFX 1.0.0, open the [archived API reference](https://snapfx.org/api-versions/1.0.0/).
+**Development** follows the development branch. Choose your release from the version menu to search its guides and JavaDoc. See the [upgrade checklist](/release-status) if you are moving from 1.0.0.

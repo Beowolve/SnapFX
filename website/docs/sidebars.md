@@ -11,6 +11,8 @@ workspace.setSideBarPanelWidth(Side.LEFT, 280);
 workspace.pinOpenSideBar(Side.LEFT);
 ```
 
+Use `setMinimizable(false)` on a panel to block moves to either sidebar, including drag and drop. This leaves [closing and hiding](/closing) independent. If the factory disallows a saved sidebar placement, the panel returns to the corresponding edge of the main layout.
+
 ## Three independent choices
 
 <Walkthrough name="Sidebars" />

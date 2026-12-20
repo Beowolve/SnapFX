@@ -4,7 +4,7 @@
 
 ## What you gain when diagnosing layout problems
 
-InfoNode 1.6.1 writes a binary stream through `RootWindow.write`. With SnapFX you can open a [JSON snapshot](/format#read-a-snapshot) in a text editor and compare it with a working copy. If the wrong tab opens, look for `selectedIndex` and check the order of `children` in that group.
+[InfoNode 1.6.1](https://deb.debian.org/debian/pool/main/libi/libidw-java/libidw-java_1.6.1.orig.tar.gz) writes a binary stream through `RootWindow.write`. With SnapFX you can open a [JSON snapshot](/format#read-a-snapshot) in a text editor and compare it with a working copy. If the wrong tab opens, look for `selectedIndex` and check the order of `children` in that group.
 
 **Get the location of a bad value.** For a standalone graph with a tab group at its root, an out-of-range tab selection produces a `DockLayoutLoadException` whose `getLocation()` returns `$.root.selectedIndex`. Your support log can identify the field without including the user's document data.
 
@@ -20,6 +20,8 @@ Find the `ViewMap`, `StringViewMap` or custom `ViewSerializer` supplied to `Root
 | `View` | Put a JavaFX control or [FXML view](/fxml) in a `DockNode`. A Swing component cannot be passed directly. |
 | `SplitWindow` | Dock against an edge and [set ratios](/configuration) in child order. |
 | `TabWindow` | Dock at `CENTER` and check the selected tab. Directly nested tab groups can flatten. |
+| Maximized view or group | Double-click a header or tab to expand its panel or tab group within the owning window. |
+| Custom popup actions | Register a [panel action](/configuration#panel-actions-and-permissions) with `MENU` or `BOTH` placement. |
 | `WindowBar` | [Pin a tool](/sidebars) to the left or right. For a bottom console, try a normal bottom split. It stays visible when space is tight. |
 | `FloatingWindow` | [Float a panel](/floating) and check bounds on the destination display. |
 
@@ -27,7 +29,7 @@ Find the `ViewMap`, `StringViewMap` or custom `ViewSerializer` supplied to `Root
 
 Run the [three-panel editor](/tutorial-first-layout). For an original horizontal split with Project on the left at 25%, call `workspace.setRootSplitRatios(0.25, 0.75)` after docking Project and check the return value. The right branch now contains Editor above Console. For a minimized Project tool, try `workspace.pinToSideBar(project, Side.LEFT)` with `javafx.geometry.Side`.
 
-Restore maximized views in InfoNode before comparing layouts. SnapFX 1.0 does not provide in-place maximization of a docked group. In the [development build](/configuration#panel-actions-and-permissions), double-click a tab to expand the group and double-click again to restore it. Check top and bottom bars, group minimization and focus order separately.
+Compare the normal layouts first. InfoNode can save the maximized view. SnapFX 1.1.0 saves the full tree and treats expansion as temporary. To reopen a particular tool expanded, find the recreated panel after loading and call `toggleMaximize(panel)` on its owning graph if allowed. Check group minimization and focus order separately.
 
 ## Start a new workspace file
 

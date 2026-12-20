@@ -16,6 +16,8 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+## v1.1.0
+
 ### Features
 
 - Add application actions to panel headers and context menus with shared labels and disabled state across tabs, sidebars and floating layouts.
@@ -36,6 +38,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 ### Documentation
 
 - Compare SnapFX features and trade-offs with DockFX, AnchorFX and InfoNode, then follow the migration guides to rebuild a workspace.
+- Follow the 1.0.0 upgrade checklist for layout defaults, panel permissions and shortcut bindings.
 - Watch the 36-second SnapFX showcase on the homepage or play it in Full HD with music in the demo gallery.
 - Select SnapFX 1.0.0 on the documentation site to browse and search its guides, examples and JavaDoc alongside the latest documentation.
 

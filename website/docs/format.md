@@ -20,7 +20,11 @@ This diagram describes the multi-window envelope. The loader can also encounter 
 | `children` | Ordered split or tab members |
 | `dividerPositions` | Split boundary positions |
 | `selectedIndex` | Active tab |
+| `alwaysTabbed` | Keep a tab when this panel stands alone |
+| `titleBarMode` | Panel override `AUTO`, `ALWAYS` or `NEVER`. `INHERIT` clears the override and follows the workspace. |
 | `contentData` | Optional application-defined object |
+
+When a 1.0 layout omits either header field, the node keeps its factory default. Saved values take precedence, including `false` and `INHERIT`. Register actions and minimize and maximize permissions in the factory. Maximizing a group leaves the saved tree intact.
 
 ## Save panel state
 

@@ -21,6 +21,8 @@ Try these calls from separate menu actions so the user can work in the window be
 
 Set `console.setFloatable(false)` to restrict interactive floating. Explicit `floatNode` calls can still float that panel. Check your application's policy before offering a menu command.
 
+Maximize on a panel expands it inside the floating layout. The outer window’s maximize button resizes the operating system window. [Panel button modes](/configuration) control the inner headers.
+
 ## Control snapping
 
 <Walkthrough name="Snapping" />

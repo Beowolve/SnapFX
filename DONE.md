@@ -1,10 +1,11 @@
 # SnapFX Framework - Completed Milestones
 
-**Last Updated**: 2026-04-29
+**Last Updated**: 2026-12-20
 
 ## Product Baseline
 
-- ✅ **Panel customization** — shared application actions, per-panel permissions and temporary maximization of docked panels and tab groups are available in the development build.
+- ✅ **Panel customization** — single tabs, title bar overrides and independent Close, Float and Maximize placement. Shared application commands retain their own enabled state under layout lock.
+- ✅ **Workspace controls** — temporary panel and tab group maximization, per-panel permissions and optional shortcuts for maximization and sidebar moves.
 
 - ✅ **Core Docking Delivered**: Stable docking model/view architecture with drag-and-drop, hide/restore, per-node title bar overrides, and lock mode
 - ✅ **Floating Workflows Delivered**: Detach/attach, title-bar actions, per-node float gating, per-node always-tabbed panels, always-on-top, drag+resize snapping, and persistence
@@ -25,6 +26,7 @@
 ## Documentation Baseline
 
 - ✅ **Versioned documentation** — the version selector, guide search, standalone downloads and JavaDoc support a stable snapshot alongside the current guides.
+- ✅ **Migration guides** — workflow comparisons and manual workspace reconstruction for DockFX, AnchorFX and InfoNode.
 - ✅ **Executable documentation**: Task guides, interactive diagrams, recordings and standalone Gradle, Maven and FXML projects are backed by compile, JavaFX and release checks.
 
 - ✅ **Documentation Split Delivered**: `STATUS` (current), `ROADMAP` (planned), `DONE` (milestones), `CHANGELOG` (history), `TESTING_POLICY` (rules)

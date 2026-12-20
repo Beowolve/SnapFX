@@ -22,15 +22,27 @@ A high-performance, lightweight JavaFX docking framework that behaves like nativ
 
 See animated feature previews: [docs/ANIMATED_GIFS.md](docs/ANIMATED_GIFS.md)
 
+## Switching docking frameworks
+
+[Compare the workflows](https://snapfx.org/release-status#switching-docking-libraries) or start with your current library.
+
+| Guide | Try in SnapFX 1.1.0 | Check before switching |
+| --- | --- | --- |
+| [DockFX](https://snapfx.org/from-dockfx) | Snap floating tools to selected edges and restore multi-panel windows from one JSON snapshot. | Decide how to host floating toolbars. |
+| [AnchorFX](https://snapfx.org/from-anchorfx) | Review unsaved documents in a single group close request and control sidebar moves per tool. | A split does not enforce substation boundaries. |
+| [InfoNode](https://snapfx.org/from-infonode) | Expand tab groups in place and diagnose invalid saved fields by JSON path. | Rebuild Swing views in JavaFX. Sidebars support the left and right edges. |
+
+The guides walk through rebuilding layouts manually. See the [roadmap](ROADMAP.md#planned-work) for proposed workspace improvements.
+
 ## Getting Started
 
-[1.0.0 guides](https://snapfx.org/1.0.0/intro) · [1.0.0 JavaDoc](https://snapfx.org/api-versions/1.0.0/) · [Installation](https://snapfx.org/getting-started) · [First layout](https://snapfx.org/tutorial-first-layout) · [Demo gallery](https://snapfx.org/gallery) · [Cookbook](https://snapfx.org/examples)
+[Current guides](https://snapfx.org/intro) · [JavaDoc](https://snapfx.org/api/) · [Installation](https://snapfx.org/getting-started) · [First layout](https://snapfx.org/tutorial-first-layout) · [Demo gallery](https://snapfx.org/gallery) · [Cookbook](https://snapfx.org/examples)
 
 From the SnapFX source checkout, run `./gradlew :snapfx-core:runDocsExample -Pexample=FirstLayout`. Replace `FirstLayout` with `Dashboard` or `Workspace` for the other tutorials. The workspace example writes `.snapfx-example.json` in your home directory.
 
 ### Installation
 
-Use JDK 21 and JavaFX 21. Add `org.snapfx:snapfx-core:1.0.0` from Maven Central. If you are upgrading from 0.11.0, [review the three read-only properties and recompile](https://snapfx.org/release-status).
+Use JDK 21 and JavaFX 21. Add `org.snapfx:snapfx-core:1.1.0` from Maven Central. [Review the upgrade checklist](https://snapfx.org/release-status) for existing layouts, new enum values and earlier API changes.
 
 **Gradle Kotlin DSL** — configure OpenJFX to select the platform-specific JavaFX libraries.
 
@@ -47,7 +59,7 @@ javafx {
     modules("javafx.controls")
 }
 dependencies {
-    implementation("org.snapfx:snapfx-core:1.0.0")
+    implementation("org.snapfx:snapfx-core:1.1.0")
 }
 ```
 
@@ -57,7 +69,7 @@ dependencies {
 <dependency>
     <groupId>org.snapfx</groupId>
     <artifactId>snapfx-core</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
@@ -189,10 +201,11 @@ try {
 - **Cross-Window D&D**: Dock nodes between main layout and floating windows, including split/tab targets
 - **Quick Float Actions**: `DockNode.setFloatable(false)` disables float controls and drag-detach into a new window for that node. Existing drop targets and explicit `SnapFX.floatNode(...)` calls remain available.
 - **Context Menus**: Right-click actions for tabs, splitters, dock headers, and floating title bars (`Attach to Layout`, always-on-top toggle)
-- **Panel customization (development)** — [share commands across headers and menus](website/docs/configuration.md#panel-actions-and-permissions), restrict sidebar moves and maximize docked panels or tab groups by double-clicking their headers.
+- **Panel customization** — [share commands across headers and menus](website/docs/configuration.md#panel-actions-and-permissions), restrict sidebar moves and maximize docked panels or tab groups by double-clicking their headers.
+- **Panel headers** — keep a single panel in a tab, override its title bar and place Close, Float and Maximize independently on tabs or title bars.
 - **Resizable Floating Windows**: Resize from edges and corners (undecorated behavior)
-- **Locked Mode**: Lock the layout; no D&D; no close buttons
-- **Configurable Keyboard Shortcuts**: Default actions (`Ctrl+W`, `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Escape`, `Ctrl+Shift+P`) can be remapped or disabled via API
+- **Locked Mode** — prevent layout changes while keeping application commands such as Info available.
+- **Configurable Keyboard Shortcuts**: Default actions (`Ctrl+W`, `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Escape`, `Ctrl+Shift+P`) can be remapped or disabled via API. MainDemo binds F8 to move the active panel to the left sidebar and F9 to toggle maximization. Both actions are unbound by default.
 - **Title Bar Modes**: ALWAYS/NEVER/AUTO; AUTO hides title bars for tabbed nodes to save space, so those nodes are moved via tabs only (pairs well with compact/locked layouts)
 
 ### Persistence

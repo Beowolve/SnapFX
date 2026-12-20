@@ -13,7 +13,7 @@ export default function Home() {
       <header className="mast">
         <div className="spread">
           <div>
-            <Link to="/release-status" className="edition">v1.0.0 · Migration guide</Link>
+            <Link to="/release-status" className="edition">v1.1.0 · Migration guide</Link>
             <h1>Docking for<br/><em>JavaFX.</em></h1>
             <p>Give users control of their workspace. Split editors, group tabs, float tools and restore the layout on the next launch.</p>
             <div className="actions"><Link className="primary" to="/getting-started">Get started →</Link>
@@ -31,7 +31,7 @@ export default function Home() {
       </div>
       <div className="spread feature">
         <div><span className="edition">02　 /　 Explore</span><h2 id="showcase">SnapFX in 36 seconds.</h2>
-          <p>Follow the console as it docks below the editor, floats in its own window and slides into the sidebar.</p>
+          <p>This recording shows SnapFX 1.0.0. Follow the console as it docks below the editor, floats and slides into the sidebar.</p>
           <p><Link to="/gallery#showcase">Watch in Full HD with music and explore the demo gallery →</Link></p>
           <a href="https://github.com/Beowolve/SnapFX/releases/latest">Download a desktop demo ↗</a></div>
         <video controls playsInline preload="none" poster="/img/snapfx-showcase.png" aria-label="SnapFX showcase, 36 seconds without sound" src="/img/snapfx-showcase.mp4"/>

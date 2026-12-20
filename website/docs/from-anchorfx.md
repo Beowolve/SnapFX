@@ -17,6 +17,7 @@ For reusable tools, choose `HIDE` and build a [Window menu](/closing#offer-a-win
 | `AnchorageSystem.createStation()` | Create `new SnapFX()` and use `buildLayout()` for the workspace view. |
 | `AnchorageSystem.createDock(title, panel)` | Create `new DockNode("editor", panel, title)` using an application type key. |
 | First dock at the station center | Set the first panel as the graph root. |
+| Per-tool maximization | Use `setMaximizable(false)` to prevent expansion. One restricted panel blocks expansion of its entire tab group. |
 | Dock at another panel's center | Call `workspace.dock(tool, editor, DockPosition.CENTER)` to create tabs. |
 | `DockNodeCreationListener` | Pass the newly created node to the controller explicitly. Reconnect it whenever a factory creates a replacement. |
 
@@ -38,6 +39,8 @@ SnapFX takes one ratio per child in visual order. Apply the ratios after creatin
 ## Check restricted regions
 
 An AnchorFX substation can confine its tools to that station. A SnapFX split or tab group defines layout only. A user can still drag a tool out of the group. Disabling floating alone leaves in-window moves available.
+
+For a tool that must stay in the workspace, combine `setFloatable(false)` and `setMinimizable(false)` to block interactive detachment and sidebar moves. Test a drag to a neighboring split separately. A fixed station boundary remains an application requirement.
 
 If a boundary is mandatory, keep fixed controls outside the docking area and test dragging across each boundary before replacing the old station. Record any remaining restrictions as application requirements. For a tool that only needs to stay available after closing, use [hide and restore](/closing).
 

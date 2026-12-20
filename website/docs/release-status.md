@@ -4,17 +4,28 @@
 
 ## Switching docking libraries
 
-| Coming from | What SnapFX handles for you | What to check before switching |
-| --- | --- | --- |
-| [DockFX](/from-dockfx) | Align floating tools to selected window edges and restore multi-panel windows from one snapshot. | Decide where floating toolbars belong. |
-| [AnchorFX](/from-anchorfx) | Apply one close policy to a group of editors and restore hidden tools with their state intact. | Check whether your tools depend on substation boundaries. |
-| [InfoNode](/from-infonode) | Inspect saved layouts as JSON and locate invalid fields when a layout fails to load. | Plan JavaFX replacements for Swing views and check top and bottom window bars. |
+These guides walk through rebuilding a workspace in SnapFX 1.1.0. Save a separate JSON file and keep the original layout for rollback.
 
-These guides cover rebuilding a workspace with SnapFX 1.0. They assume you keep the original layout files for the previous application.
+### DockFX
 
-## SnapFX 1.0.0
+[Reuse your JavaFX controls](/from-dockfx), share commands between headers and menus and snap floating tools to selected edges. One snapshot restores multi-panel windows. Decide where to host floating toolbars.
 
-[Install `org.snapfx:snapfx-core:1.0.0` from Maven Central](/getting-started). Select **1.0.0 (stable)** in the version menu for the [release guides](https://snapfx.org/1.0.0/intro) and [matching JavaDoc](https://snapfx.org/api-versions/1.0.0/). **Development** follows the development branch.
+### AnchorFX
+
+[Review a group close request once](/from-anchorfx) and control maximization and sidebar moves per tool. Check restricted regions first. A SnapFX split cannot confine tools to a substation.
+
+### InfoNode
+
+[Rebuild Swing views in JavaFX](/from-infonode), expand a tab group in place and diagnose invalid layout fields by JSON path. Expansion is temporary. Sidebars support the left and right edges.
+
+## Moving from 1.0.0 to 1.1.0
+
+[Use `org.snapfx:snapfx-core:1.1.0` from Maven Central](/getting-started) with Java 21 and JavaFX 21. For the previous release, see the [1.0.0 guides](https://snapfx.org/1.0.0/intro) and [JavaDoc](https://snapfx.org/api-versions/1.0.0/).
+
+1. Recompile and check exhaustive switches. `DockCloseButtonMode` adds `AUTO` and `NEVER`. `DockShortcutAction` adds `TOGGLE_ACTIVE_MAXIMIZED` and `MINIMIZE_ACTIVE_NODE`. Both [shortcuts](/shortcuts) start unbound.
+2. Check [header placement](/configuration). Close and Float default to BOTH. Maximize defaults to AUTO. To omit the new button, use `setMaximizeButtonMode(DockMaximizeButtonMode.NEVER)`. To prevent expansion, use `setMaximizable(false)` on the panel.
+3. Load a copy of a 1.0.0 layout. Missing [header fields](/format) keep the factory defaults. Recreate panel actions and minimize and maximize permissions in your factory. Check tabs, floating tools and both sidebars.
+4. Maximize a group, save and reopen the workspace. Expect the full split tree. Keep the original file if you need to return to 1.0.0.
 
 ## Moving from 0.11.0 to 1.0.0
 
@@ -30,7 +41,7 @@ Use the read-only property types when storing references. The objects inside the
 
 ## Moving from 0.10.0
 
-1. Update the [SnapFX dependency](/getting-started) in your project to 1.0.0. Remove old manually added core JARs from its classpath.
+1. Update the [SnapFX dependency](/getting-started) in your project to 1.1.0. Remove old manually added core JARs from its classpath.
 2. Review [splitter styles](/splitters). The default affects docking dividers only. Choose NATIVE to inherit the active theme throughout.
 3. Check custom tab CSS against the updated JavaFX theme rendering. Verify active tabs and the absence of an extra panel frame.
 4. Back up representative layouts. Reopen them, move a panel to the edge of a two-panel split and verify both main and floating windows. Add another panel after moving one between windows.

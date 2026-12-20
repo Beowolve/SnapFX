@@ -4,6 +4,8 @@ import Walkthrough from '@site/src/components/Walkthrough';
 
 [Download MainDemo](https://github.com/Beowolve/SnapFX/releases/latest) for Windows, Linux or macOS. Extract the complete archive and launch the application inside it. From source with JDK 21 use `./gradlew :snapfx-demo:run`.
 
+Some recordings predate the 1.1.0 header controls. See [settings and defaults](/configuration) for single tabs, Maximize and custom commands.
+
 ## Showcase
 
 Watch the console move between panels, windows and the sidebar, then see theme switching and layout restoration. The 36-second video includes music and on-screen text.

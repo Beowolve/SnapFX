@@ -9,6 +9,7 @@ Start with [SnapFX](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html). T
 | Set up a workspace | [SnapFX](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html) | [First layout](/tutorial-first-layout) |
 | Inspect the tree | [DockGraph](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockGraph.html), [DockNode](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockNode.html) | [Model](/user-guide) |
 | Arrange a group | [DockPosition](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockPosition.html), [DockSplitPane](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockSplitPane.html), [DockTabPane](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockTabPane.html) | [Docking](/docking) |
+| Customize a panel | [DockPanelAction](https://snapfx.org/api/org.snapfx/org/snapfx/model/DockPanelAction.html), [DockMaximizeButtonMode](https://snapfx.org/api/org.snapfx/org/snapfx/view/DockMaximizeButtonMode.html) | [Actions and permissions](/configuration#panel-actions-and-permissions) |
 | Tune feedback | [DockDropVisualizationMode](https://snapfx.org/api/org.snapfx/org/snapfx/dnd/DockDropVisualizationMode.html) | [Overlay](/docking#read-the-overlay) |
 | Float and align | [DockFloatingWindow](https://snapfx.org/api/org.snapfx/org/snapfx/floating/DockFloatingWindow.html), [DockFloatingSnapTarget](https://snapfx.org/api/org.snapfx/org/snapfx/floating/DockFloatingSnapTarget.html) | [Windows](/floating) |
 | Pin a tool | [DockSideBarMode](https://snapfx.org/api/org.snapfx/org/snapfx/sidebar/DockSideBarMode.html) | [Sidebars](/sidebars) |

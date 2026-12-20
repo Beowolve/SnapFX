@@ -1,6 +1,6 @@
 # SnapFX Development Roadmap
 
-**Last updated** 2026-12-19
+**Last updated** 2026-12-20
 
 SnapFX 1.0.0 defines the compatibility baseline. Future work focuses on reliability in production, accessible workflows and improvements that preserve existing applications.
 
@@ -10,9 +10,7 @@ SnapFX 1.0.0 defines the compatibility baseline. Future work focuses on reliabil
 
 These minor releases are planning targets. Production feedback and compatibility checks may change their scope.
 
-### 1.1.0 — Release validation
-
-- 📋 **Panel customization** — verify the [implemented workflows](docs/adr/0022-panel-actions-and-maximization.md#manual-verification) across platforms and check existing 1.0 applications before release.
+[SnapFX 1.1.0](CHANGELOG.md#v110) covers panel actions, header controls and temporary maximization. The [framework comparison](website/docs/release-status.md#switching-docking-libraries) explains current limits for applications moving from DockFX, AnchorFX or InfoNode.
 
 ### 1.2.0 — Workspace management
 
@@ -20,7 +18,7 @@ These minor releases are planning targets. Production feedback and compatibility
 - 📋 **Four-sided sidebars** — add top and bottom strips with resizing, pinning and drag targets for tools such as consoles.
 - 📋 **Panel sizing** — define how minimum, preferred and maximum sizes interact with splitter limits and proportional resizing.
 - 📋 **Layout events** — describe moves and state changes to applications and evaluate cancellable requests beyond the existing close policy.
-- 📋 **Workspace persistence** — restore new sidebar and maximization states while continuing to read 1.0 layouts.
+- 📋 **Workspace persistence** — restore top and bottom sidebar placements and optionally reopen a maximized group. Keep reading 1.0 and 1.1 layouts and fall back to the full tree if the target is missing or restricted.
 
 ### Reliability and compatibility
 

@@ -19,6 +19,8 @@ If your application uses [RobertBColton/DockFX](https://github.com/RobertBColton
 | `DockPos.BOTTOM` relative to a sibling | Pass the target **before** `DockPosition.BOTTOM` to `workspace.dock`. |
 | Docking at the outer edge | Target the current graph root. |
 | Floating a tool | Call `workspace.floatNode(console)` after initialization. |
+| Per-tool commands | Share one [panel action](/configuration#panel-actions-and-permissions) between the header and menu. Its label and disabled state follow the panel when it floats. |
+| Single tool with a tab | Call `setAlwaysTabbed(true)` on the panel. Use AUTO title bars to avoid a second header. |
 
 Use the following inside `start(Stage stage)`. Keep `workspace` as a field for later commands. Once the layout works, replace the two text areas with your own JavaFX controls.
 

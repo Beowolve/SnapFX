@@ -44,10 +44,16 @@ workspace.setLocked(true);
 
 <Walkthrough name="Tabs" />
 
+## Expand a panel or tab group
+
+Double-click the title bar or a tab to expand the region within its window. Double-click again to restore the previous split sizes. A tab group expands together and every member must allow it. Use [panel settings](/configuration) to keep a tab when only one member remains.
+
 ## Lock the layout
 
 <Walkthrough name="Lock" />
 
 The lock propagates to floating layouts. It does not make an editor read-only. Control editing permissions in your application. Compare the [recorded interaction](/gallery) and [DockDropVisualizationMode](https://snapfx.org/api/org.snapfx/org/snapfx/dnd/DockDropVisualizationMode.html).
+
+Locking prevents expansion but allows restoring an expanded group. Application commands such as MainDemo’s Info action keep their own disabled state.
 
 **JavaDoc** · [dock](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html#dock%28javafx.scene.Node,java.lang.String%29) · [setDropVisualizationMode](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html#setDropVisualizationMode%28org.snapfx.dnd.DockDropVisualizationMode%29) · [setLocked](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html#setLocked%28boolean%29)

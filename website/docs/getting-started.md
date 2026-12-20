@@ -1,6 +1,6 @@
 # Install SnapFX
 
-Use **JDK 21** and **JavaFX 21**. The examples use **SnapFX v1.0.0** from Maven Central. To explore without a build, [download a packaged demo](/gallery).
+Use **JDK 21** and **JavaFX 21**. The examples use **SnapFX v1.1.0** from Maven Central. To explore without a build, [download a packaged demo](/gallery).
 
 ## Start with a complete project
 
@@ -34,7 +34,7 @@ javafx {
 }
 
 dependencies {
-    implementation("org.snapfx:snapfx-core:1.0.0")
+    implementation("org.snapfx:snapfx-core:1.1.0")
 }
 
 application {
@@ -50,7 +50,7 @@ Add this inside `<dependencies>` in a JavaFX application's `pom.xml` with compil
 <dependency>
     <groupId>org.snapfx</groupId>
     <artifactId>snapfx-core</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
