@@ -37,6 +37,7 @@ Inspect the resolved version:
 - After updating the example coordinates, [render the showcase](docs/ANIMATED_GIFS.md#render-the-showcase) with `.\scripts\update-showcase.ps1` and review both videos and the poster.
 - Complete the [documentation release gate](#documentation-release-gate) for user-visible changes and stable releases.
 - Review [CHANGELOG.md](CHANGELOG.md) and move the relevant `Unreleased` entries into the release section before tagging.
+- Run `python -B -m scripts.release_docs candidate vX.Y.Z` with the intended stable tag. Expect the numeric release version. Check the README links, introduction, upgrade instructions and framework comparison against the new release, including changes to supported features and limitations.
 
 ## Tag and Publish
 
@@ -190,7 +191,8 @@ Review the locally served production build before creating the stable tag. Recor
 
 ## Documentation Site Publishing (GitHub Pages + `snapfx.org`)
 
-- Docs workflow (`.github/workflows/docs-pages.yml`) builds on pushes to `main`, manual dispatch and completion of the Release workflow. Deployment waits for a published stable GitHub release matching the example POM. The current site stays live during validation.
+- The Release workflow builds a temporary archive from the annotated stable tag before Central upload. It checks the rendered stable selector, JavaDoc title and the default SnapFX dependency inside each example ZIP. The job does not commit the archive.
+- Docs Pages (`.github/workflows/docs-pages.yml`) builds on pushes to `main`, manual dispatch and completion of the Release workflow. Deployment waits for a published stable GitHub release matching the example POM and the first entry in `website/versions.json`. A missing archive leaves the current site live and adds a warning to the workflow summary. A mismatched built archive fails validation.
 - Workflow build/publish steps:
   - verify dependency ages, then run both test suites and generate JavaDoc and core coverage with `xvfb-run -a ./gradlew --no-daemon -Pcoverage test :snapfx-core:javadoc jacocoTestReport`
   - include JavaDoc through the website preparation script (`website/.generated/assets/api`) and verify the packaged search page
@@ -209,6 +211,12 @@ Review the locally served production build before creating the stable tag. Recor
   - Build each archive from the corresponding annotated tag.
 
 After publication, check out the clean annotated stable tag in detached mode. Run `./gradlew :snapfx-core:javadoc --rerun-tasks` and then, in `website`, `npm run archive -- 1.1.0` (substitute the actual stable version). The command checks the tag and JavaDoc title and refuses to replace an archive. Verify that the archived API uses English navigation. If the local JDK used another locale, use the contents of the published JavaDoc JAR (excluding `META-INF`) after matching its SHA-256 digest to the GitHub release. Check the archived introduction, FAQ and migration guide for references to the development branch. Run `npm run build`, inspect the version selector, guides and API links, then bring the new versions manifest, versioned docs and sidebars, static downloads and API directory back to the integration branch for review. Keep current guides at the root and archives under their numeric version.
+
+### Complete the documentation release
+
+1. After building the reviewed archive, run `python -B -m scripts.release_docs verify` from the repository root. Update [STATUS.md](STATUS.md) with the published release and its links. Review [DONE.md](DONE.md) and [ROADMAP.md](ROADMAP.md).
+2. Commit the reviewed archive and status updates together. Push to `main` to trigger Docs Pages. Confirm that the deployment step ran, since the workflow can also finish successfully while waiting for an archive.
+3. On `snapfx.org`, switch between Development, the new stable version and the previous release. Check version-specific search results, the migration guide, comparison, JavaDoc and all three downloads. Record the results in the release issue or local notes.
 
 ## Demo Smoke Validation (Per OS)
 

@@ -85,7 +85,11 @@ test("onboarding uses the same stable coordinates as the tested README", () => {
     assert.doesNotMatch(content, /publishToMavenLocal|mavenLocal\s*\{|until .*available|once available|before publication|locally installed build/i, file);
   }
   assert.equal(require("../showcase.json").version, coordinates[1]);
+  assert.ok(read("docs/intro.md").includes("Upgrade to " + coordinates[1]),
+    "Update the upgrade link for the documented release");
   assert.ok(read("docs/release-status.md").includes(coordinates[1]));
+  assert.ok(read("docs/comparison.md").includes("| SnapFX " + coordinates[1] + " |"),
+    "Review the framework comparison for the documented release");
 });
 
 test("guide sources are UTF-8 and avoid stale roadmap copy", () => {

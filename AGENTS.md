@@ -30,6 +30,7 @@ These instructions are shared for all AI agents working on this workspace.
 - If `MainDemo` visuals change (layout, window composition, look and feel, styling, icons, controls), always run `./scripts/update-main-demo-preview.ps1` and include the updated `docs/images/main-demo.png`.
 - Versioning is controlled by `gradle-jgitver` in `build.gradle.kts`; do not reintroduce custom version calculators in the build script.
 - Use tag-driven releases (`vX.Y.Z`) as the only release source of truth; do not create tags per commit.
+- For each stable release, follow the documentation release gate in [RELEASING.md](RELEASING.md). Review the upgrade guide and framework comparison before tagging. After publication, prepare the versioned archive and verify the live stable selector, guides, JavaDoc and downloads before closing the release.
 - The maintainability refactor milestones are recorded by the existing `v0.7.0` and `v0.8.0` tags.
 - Naming/package convention rule: except for `SnapFX` and `BuildInfo`, framework classes should use the `Dock` prefix; extracted/refactored implementation types must be placed in thematic packages (for example `org.snapfx.shortcuts`) instead of a catch-all `org.snapfx.internal.snapfx`, and related types for one concern should stay co-located in that thematic package.
 - Utility packaging rule: place extracted classes in `org.snapfx.util` only when they are true cross-domain utilities; otherwise keep them in the most fitting thematic package for their concern.

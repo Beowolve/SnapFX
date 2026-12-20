@@ -78,8 +78,16 @@ jobs:
         run: |
           node check-age.js
           npm ci --before="$(date -u -d '7 days ago' +%FT%TZ)" --no-fund --no-audit
+          version="$(cd .. && python3 -B -m scripts.release_docs candidate "$RELEASE_TAG")"
+          if [[ -n "$version" ]]; then
+            npm run archive -- "$version"
+          fi
           npm run build
           node verify.js --require-api
+          if [[ -n "$version" ]]; then
+            cd ..
+            python3 -B -m scripts.release_docs verify
+          fi
 
       - name: Collect base release assets
         shell: pwsh
