@@ -4,7 +4,14 @@ import org.snapfx.close.DockCloseSource;
 import org.snapfx.dnd.DockDragService;
 import org.snapfx.model.*;
 import org.snapfx.theme.DockThemeStyleClasses;
+import org.snapfx.view.internal.DockPanelControls;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.stage.WindowEvent;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.BoundingBox;
@@ -48,6 +55,8 @@ public class DockLayoutEngine {
         case "dock.layout.menu.moveToLeftSidebar" -> "Move to Left Sidebar";
         case "dock.layout.menu.moveToRightSidebar" -> "Move to Right Sidebar";
         case "dock.layout.menu.close" -> "Close";
+        case "dock.layout.menu.maximize" -> "Maximize";
+        case "dock.layout.menu.restore" -> "Restore";
         case "dock.layout.menu.closeOthers" -> "Close Others";
         case "dock.layout.menu.closeAll" -> "Close All";
         case "dock.layout.menu.resetSplitterRatios" -> "Reset Splitter Ratios";
@@ -74,6 +83,9 @@ public class DockLayoutEngine {
     private static final double LEAF_DROP_ZONE_INSET_PX = 12.0;
 
     private DockCloseButtonMode closeButtonMode = DockCloseButtonMode.BOTH;
+    private final SimpleObjectProperty<DockMaximizeButtonMode> maximizeMode =
+        new SimpleObjectProperty<>(DockMaximizeButtonMode.AUTO);
+    private final Map<DockTabPane, BooleanBinding> groupZoomPermissions = new HashMap<>();
     private DockTitleBarMode titleBarMode = DockTitleBarMode.AUTO;
     private BiConsumer<DockNode, DockCloseSource> onNodeCloseRequest;
     private Consumer<DockNode> onNodeFloatRequest;
@@ -105,14 +117,18 @@ public class DockLayoutEngine {
         // This is critical after D&D operations to ensure views are properly attached
         clearCache();
 
-        DockElement root = dockGraph.getRoot();
-        DockElement optimizedRoot = unwrapSingleContainerRoot(root);
+        DockElement optimizedRoot = unwrapSingleContainerRoot(visibleRoot());
 
         if (optimizedRoot == null) {
             return emptyLayoutView; // Empty layout
         }
 
         return createView(optimizedRoot);
+    }
+
+    private DockElement visibleRoot() {
+        DockElement expanded = dockGraph.maximizedElementProperty().get();
+        return expanded == null ? dockGraph.getRoot() : expanded;
     }
 
     private DockElement unwrapSingleContainerRoot(DockElement root) {
@@ -168,6 +184,8 @@ public class DockLayoutEngine {
         nodeView.setOnCloseRequest(() -> handleCloseRequest(dockNode, DockCloseSource.TITLE_BAR));
         nodeView.setOnFloatRequest(() -> handleFloatRequest(dockNode));
         nodeView.setHeaderContextMenu(createHeaderContextMenu(dockNode));
+        installPanelHeader(nodeView.getHeader(), 3, dockNode);
+        installMaximizeButton(nodeView.getHeader(), dockNode, false);
         ChangeListener<DockTitleBarMode> titleBarModeListener =
             (obs, oldMode, newMode) -> applyTitleBarVisibility(nodeView, dockNode);
         dockNode.titleBarModeProperty().addListener(titleBarModeListener);
@@ -250,7 +268,8 @@ public class DockLayoutEngine {
         TabPane tabPane = new TabPane();
         tabPane.getStyleClass().add(DockThemeStyleClasses.DOCK_TAB_PANE);
 
-        // Create tabs
+        // All tabs in a group share one permission check and one set of listeners.
+        registerCleanupTask(tabPane, () -> groupZoomPermissions.remove(model));
         model.getChildren().forEach(child -> tabPane.getTabs().add(createTab(child, model)));
 
         // Bind selection
@@ -302,6 +321,7 @@ public class DockLayoutEngine {
     }
 
     private void rebuildTabPane(TabPane tabPane, DockTabPane model) {
+        groupZoomPermissions.remove(model);
         int selectedIndex = tabPane.getSelectionModel().getSelectedIndex();
 
         // Clear cache entries for all children to ensure fresh views
@@ -514,6 +534,79 @@ public class DockLayoutEngine {
         return 0;
     }
 
+    private void installPanelHeader(HBox header, int index, DockNode panel) {
+        DockPanelControls.header(header, index, panel);
+        header.setOnMouseClicked(event -> toggleFromHeader(event, panel));
+    }
+
+    private void installMaximizeButton(HBox header, DockNode panel, boolean tabHeader) {
+        DockTabPane tabs = panel.getParent() instanceof DockTabPane group ? group : null;
+        if ((tabs == null ? panel : tabs) == dockGraph.getRoot()) {
+            return;
+        }
+
+        Button button = new Button();
+        button.getStyleClass().addAll(DockThemeStyleClasses.DOCK_NODE_CLOSE_BUTTON, tabHeader
+            ? DockThemeStyleClasses.DOCK_TAB_MAXIMIZE_BUTTON : DockThemeStyleClasses.DOCK_NODE_MAXIMIZE_BUTTON);
+        boolean restoring = dockGraph.maximizedElementProperty().get() != null;
+        button.setGraphic(createControlIcon(restoring ? DockThemeStyleClasses.DOCK_CONTROL_ICON_RESTORE
+            : DockThemeStyleClasses.DOCK_CONTROL_ICON_MAXIMIZE));
+        button.setTooltip(new Tooltip(zoomLabel()));
+        button.accessibleTextProperty().bind(button.getTooltip().textProperty());
+        button.setOnAction(event -> dockGraph.toggleMaximize(panel));
+
+        BooleanBinding allowed = tabs == null ? zoomPermission(panel, panel)
+            : groupZoomPermissions.computeIfAbsent(tabs, group -> zoomPermission(panel, group));
+        button.visibleProperty().bind(Bindings.createBooleanBinding(
+            () -> allowed.get() && maximizeMode.get().shows(tabHeader, tabs != null), allowed, maximizeMode));
+        button.managedProperty().bind(button.visibleProperty());
+        int index = tabHeader ? header.getChildren().size() : header.getChildren().size() - 1;
+        header.getChildren().add(index, button);
+    }
+
+    private BooleanBinding zoomPermission(DockNode panel, DockElement target) {
+        List<Observable> dependencies = new ArrayList<>();
+        dependencies.add(dockGraph.lockedProperty());
+        dependencies.add(dockGraph.maximizedElementProperty());
+        collectZoomPermissions(target, dependencies);
+        return Bindings.createBooleanBinding(() -> dockGraph.canToggleMaximize(panel),
+            dependencies.toArray(Observable[]::new));
+    }
+
+    private void collectZoomPermissions(DockElement element, List<Observable> dependencies) {
+        if (element instanceof DockNode node) {
+            dependencies.add(node.maximizableProperty());
+        } else if (element instanceof DockContainer container) {
+            container.getChildren().forEach(child -> collectZoomPermissions(child, dependencies));
+        }
+    }
+
+    private void toggleFromHeader(MouseEvent event, DockNode panel) {
+        if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2
+            && !isInteractiveControlTarget(event.getTarget()) && dockGraph.toggleMaximize(panel)) {
+            event.consume();
+        }
+    }
+
+    private void installPanelMenu(ContextMenu menu, DockNode panel) {
+        MenuItem zoom = new MenuItem();
+        zoom.setOnAction(event -> dockGraph.toggleMaximize(panel));
+        menu.getItems().add(zoom);
+        menu.addEventHandler(WindowEvent.WINDOW_SHOWING, event -> updateZoomItem(zoom, panel));
+        zoom.setText(zoomLabel());
+        DockPanelControls.menu(menu, panel);
+    }
+
+    private String zoomLabel() {
+        return text(dockGraph.maximizedElementProperty().get() == null
+            ? "dock.layout.menu.maximize" : "dock.layout.menu.restore");
+    }
+
+    private void updateZoomItem(MenuItem item, DockNode panel) {
+        item.setText(zoomLabel());
+        item.setDisable(!dockGraph.canToggleMaximize(panel));
+    }
+
     private ContextMenu createHeaderContextMenu(DockNode dockNode) {
         ContextMenu contextMenu = new ContextMenu();
 
@@ -539,6 +632,7 @@ public class DockLayoutEngine {
             dockNode
         ));
         contextMenu.getItems().addAll(floatItem, moveLeftSideBarItem, moveRightSideBarItem, closeItem);
+        installPanelMenu(contextMenu, dockNode);
         return contextMenu;
     }
 
@@ -606,6 +700,7 @@ public class DockLayoutEngine {
             moveLeftSideBarItem,
             moveRightSideBarItem
         );
+        installPanelMenu(contextMenu, dockNode);
         return contextMenu;
     }
 
@@ -739,9 +834,12 @@ public class DockLayoutEngine {
         });
 
         tabHeader.getChildren().addAll(iconPane, tabLabel, floatButton);
+        installPanelHeader(tabHeader, 2, dockNode);
+        installMaximizeButton(tabHeader, dockNode, true);
 
         Runnable cleanup = () -> {
             dockNode.iconProperty().removeListener(iconListener);
+            tabHeader.setOnMouseClicked(null);
             tabLabel.textProperty().unbind();
             iconPane.visibleProperty().unbind();
             iconPane.managedProperty().unbind();
@@ -891,7 +989,7 @@ public class DockLayoutEngine {
     }
 
     private boolean canPinNodeToSideBar(DockNode dockNode) {
-        return dockNode != null && onNodePinToSideBarRequest != null;
+        return dockNode != null && dockNode.isMinimizable() && onNodePinToSideBarRequest != null;
     }
 
     /**
@@ -918,7 +1016,7 @@ public class DockLayoutEngine {
      */
     public List<DockDropZone> collectDropZones() {
         List<DockDropZone> zones = new ArrayList<>();
-        DockElement root = dockGraph.getRoot();
+        DockElement root = visibleRoot();
         if (root == null) {
             addEmptyLayoutDropZone(zones);
             return zones;
@@ -1445,6 +1543,24 @@ public class DockLayoutEngine {
         if (closeButtonMode != null) {
             this.closeButtonMode = closeButtonMode;
         }
+    }
+
+    /**
+     * Changes the placement of maximize and restore buttons on existing and future panels.
+     * @param mode placement to apply, or null to leave it unchanged
+     */
+    public void setMaximizeButtonMode(DockMaximizeButtonMode mode) {
+        if (mode != null) {
+            maximizeMode.set(mode);
+        }
+    }
+
+    /**
+     * Returns the current placement of maximize and restore buttons.
+     * @return the configured mode, initially {@link DockMaximizeButtonMode#AUTO}
+     */
+    public DockMaximizeButtonMode getMaximizeButtonMode() {
+        return maximizeMode.get();
     }
 
     /**

@@ -15,6 +15,8 @@ Start with the [theme API](/themes). For a local customization give your workspa
 | --- | --- |
 | `.dock-node-view` | Wrapper for an individual tool |
 | `.dock-node-header` | Panel header outside tab groups |
+| `.dock-panel-actions > .button` | Compact application commands in panel and tab headers |
+| `.dock-node-maximize-button`, `.dock-tab-maximize-button` | Docked controls using the same maximize and restore glyphs as floating windows |
 | `.dock-node-title-label` | Title text |
 | `.dock-node-content` | Content host |
 | `.dock-tab-pane` | Docking tab group |

@@ -22,6 +22,18 @@
     -fx-text-fill: -fx-text-base-color;
 }
 
+.dock-panel-actions {
+    -fx-alignment: center-left;
+}
+
+.dock-panel-actions > .button {
+    -fx-font-size: 0.85em;
+    -fx-padding: 0 4px;
+    -fx-min-height: 0;
+    -fx-pref-height: 1.35em;
+    -fx-max-height: 1.35em;
+}
+
 .dock-node-close-button {
     -fx-background-color: transparent;
     -fx-padding: 2px;
@@ -107,7 +119,8 @@
     -fx-padding: 4px 6px;
 }
 
-.dock-tab-float-button {
+.dock-tab-float-button,
+.dock-tab-maximize-button {
     -fx-min-width: 16px;
     -fx-pref-width: 16px;
     -fx-max-width: 16px;

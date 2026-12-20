@@ -375,6 +375,12 @@ public class DockLayoutSerializer {
                 if (entry == null || entry.node() == null) {
                     continue;
                 }
+                if (!entry.node().isMinimizable()) {
+                    // A factory may now require this previously minimized tool to stay docked.
+                    DockPosition edge = sideBar.side() == Side.LEFT ? DockPosition.LEFT : DockPosition.RIGHT;
+                    dockGraph.dock(entry.node(), dockGraph.getRoot(), edge);
+                    continue;
+                }
                 dockGraph.pinToSideBar(entry.node(), sideBar.side());
                 entry.node().setLastKnownTarget(entry.restoreTarget());
                 entry.node().setLastKnownPosition(entry.restorePosition());

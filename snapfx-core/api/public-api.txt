@@ -103,6 +103,8 @@ public class org.snapfx.SnapFX {
   public org.snapfx.dnd.DockDropVisualizationMode getDropVisualizationMode();
   public void setCloseButtonMode(org.snapfx.view.DockCloseButtonMode);
   public org.snapfx.view.DockCloseButtonMode getCloseButtonMode();
+  public void setMaximizeButtonMode(org.snapfx.view.DockMaximizeButtonMode);
+  public org.snapfx.view.DockMaximizeButtonMode getMaximizeButtonMode();
   public void setTitleBarMode(org.snapfx.view.DockTitleBarMode);
   public org.snapfx.view.DockTitleBarMode getTitleBarMode();
   public javafx.stage.Stage getPrimaryStage();
@@ -347,6 +349,7 @@ public final class org.snapfx.floating.DockFloatingWindow {
   public void setOnNodeFloatRequest(java.util.function.Consumer<org.snapfx.model.DockNode>);
   public void setOnNodePinToSideBarRequest(java.util.function.BiConsumer<org.snapfx.model.DockNode, javafx.geometry.Side>);
   public void setTextResolver(java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
+  public void setMaximizeButtonMode(org.snapfx.view.DockMaximizeButtonMode);
   public void refreshLocalization();
   public void setSnappingEnabled(boolean);
   public boolean isSnappingEnabled();
@@ -418,6 +421,9 @@ public class org.snapfx.model.DockGraph {
   public org.snapfx.model.DockGraph();
   public javafx.beans.property.ReadOnlyLongProperty revisionProperty();
   public long getRevision();
+  public javafx.beans.property.ReadOnlyObjectProperty<org.snapfx.model.DockElement> maximizedElementProperty();
+  public boolean canToggleMaximize(org.snapfx.model.DockNode);
+  public boolean toggleMaximize(org.snapfx.model.DockNode);
   public org.snapfx.model.DockElement getRoot();
   public javafx.beans.property.ReadOnlyObjectProperty<org.snapfx.model.DockElement> rootProperty();
   public void setRoot(org.snapfx.model.DockElement);
@@ -469,6 +475,13 @@ public class org.snapfx.model.DockNode implements org.snapfx.model.DockElement {
   public boolean isFloatable();
   public javafx.beans.property.BooleanProperty floatableProperty();
   public void setFloatable(boolean);
+  public javafx.collections.ObservableList<org.snapfx.model.DockPanelAction> getPanelActions();
+  public boolean isMinimizable();
+  public void setMinimizable(boolean);
+  public javafx.beans.property.BooleanProperty minimizableProperty();
+  public boolean isMaximizable();
+  public void setMaximizable(boolean);
+  public javafx.beans.property.BooleanProperty maximizableProperty();
   public boolean isAlwaysTabbed();
   public javafx.beans.property.BooleanProperty alwaysTabbedProperty();
   public void setAlwaysTabbed(boolean);
@@ -506,6 +519,25 @@ public final class org.snapfx.model.DockNode$HiddenRestoreTarget extends java.la
   public static final org.snapfx.model.DockNode$HiddenRestoreTarget FLOATING;
   public static org.snapfx.model.DockNode$HiddenRestoreTarget[] values();
   public static org.snapfx.model.DockNode$HiddenRestoreTarget valueOf(java.lang.String);
+}
+
+public final class org.snapfx.model.DockPanelAction extends java.lang.Record {
+  public org.snapfx.model.DockPanelAction(javafx.beans.value.ObservableStringValue, javafx.beans.value.ObservableBooleanValue, org.snapfx.model.DockPanelAction$Placement, java.util.function.Consumer<org.snapfx.model.DockNode>);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public javafx.beans.value.ObservableStringValue label();
+  public javafx.beans.value.ObservableBooleanValue disabled();
+  public org.snapfx.model.DockPanelAction$Placement placement();
+  public java.util.function.Consumer<org.snapfx.model.DockNode> handler();
+}
+
+public final class org.snapfx.model.DockPanelAction$Placement extends java.lang.Enum<org.snapfx.model.DockPanelAction$Placement> {
+  public static final org.snapfx.model.DockPanelAction$Placement HEADER;
+  public static final org.snapfx.model.DockPanelAction$Placement MENU;
+  public static final org.snapfx.model.DockPanelAction$Placement BOTH;
+  public static org.snapfx.model.DockPanelAction$Placement[] values();
+  public static org.snapfx.model.DockPanelAction$Placement valueOf(java.lang.String);
 }
 
 public final class org.snapfx.model.DockPosition extends java.lang.Enum<org.snapfx.model.DockPosition> {
@@ -599,6 +631,8 @@ public final class org.snapfx.shortcuts.DockShortcutAction extends java.lang.Enu
   public static final org.snapfx.shortcuts.DockShortcutAction PREVIOUS_TAB;
   public static final org.snapfx.shortcuts.DockShortcutAction CANCEL_DRAG;
   public static final org.snapfx.shortcuts.DockShortcutAction TOGGLE_ACTIVE_FLOATING_ALWAYS_ON_TOP;
+  public static final org.snapfx.shortcuts.DockShortcutAction TOGGLE_ACTIVE_MAXIMIZED;
+  public static final org.snapfx.shortcuts.DockShortcutAction MINIMIZE_ACTIVE_NODE;
   public static org.snapfx.shortcuts.DockShortcutAction[] values();
   public static org.snapfx.shortcuts.DockShortcutAction valueOf(java.lang.String);
 }
@@ -658,10 +692,22 @@ public class org.snapfx.view.DockLayoutEngine {
   public void setTextResolver(java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
   public org.snapfx.view.DockCloseButtonMode getCloseButtonMode();
   public void setCloseButtonMode(org.snapfx.view.DockCloseButtonMode);
+  public void setMaximizeButtonMode(org.snapfx.view.DockMaximizeButtonMode);
+  public org.snapfx.view.DockMaximizeButtonMode getMaximizeButtonMode();
   public org.snapfx.view.DockTitleBarMode getTitleBarMode();
   public void setTitleBarMode(org.snapfx.view.DockTitleBarMode);
   public javafx.scene.Node getViewForElement(org.snapfx.model.DockElement);
   public org.snapfx.view.DockNodeView getDockNodeView(org.snapfx.model.DockNode);
+}
+
+public final class org.snapfx.view.DockMaximizeButtonMode extends java.lang.Enum<org.snapfx.view.DockMaximizeButtonMode> {
+  public static final org.snapfx.view.DockMaximizeButtonMode AUTO;
+  public static final org.snapfx.view.DockMaximizeButtonMode TAB_ONLY;
+  public static final org.snapfx.view.DockMaximizeButtonMode TITLE_ONLY;
+  public static final org.snapfx.view.DockMaximizeButtonMode BOTH;
+  public static final org.snapfx.view.DockMaximizeButtonMode NEVER;
+  public static org.snapfx.view.DockMaximizeButtonMode[] values();
+  public static org.snapfx.view.DockMaximizeButtonMode valueOf(java.lang.String);
 }
 
 public class org.snapfx.view.DockNodeView extends javafx.scene.layout.VBox {

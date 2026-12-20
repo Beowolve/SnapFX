@@ -7,6 +7,7 @@ These are starting values for a fresh workspace. Set application defaults before
 | Layout lock | off | `setLocked` |
 | Title bars | AUTO | `setTitleBarMode` |
 | Close buttons | BOTH | `setCloseButtonMode` |
+| Maximize buttons (development) | AUTO | `setMaximizeButtonMode` |
 | Close policy | HIDE | `setDefaultCloseBehavior` |
 | Drop overlay | DEFAULT | `setDropVisualizationMode` |
 | Sidebar visibility | AUTO | `setSideBarMode` |
@@ -26,6 +27,42 @@ These are starting values for a fresh workspace. Set application defaults before
 ## Coordinate titles and close actions
 
 Title bar choices are ALWAYS, NEVER and AUTO. Close buttons can be TAB_ONLY, TITLE_ONLY or BOTH. A hidden header removes the place where a title button would appear. Retain a keyboard action or a menu command when hiding controls. A button's visibility is separate from the [close policy](/closing).
+
+## Panel actions and permissions
+
+Available in the development build for 1.1. In MainDemo, open **Settings → Layout → Info action** and choose Console. The compact Info button and its menu item remain available when the layout is locked. The application controls each command's disabled state.
+
+To offer a command that clears an output area, use `org.snapfx.model.DockPanelAction` with an observable label and disabled state. Here `console` wraps a JavaFX `TextArea`.
+
+```java
+TextArea output = (TextArea) console.getContent();
+var caption = new SimpleStringProperty("Clear");
+console.getPanelActions().add(new DockPanelAction(
+    caption, output.textProperty().isEmpty(),
+    DockPanelAction.Placement.BOTH, panel -> output.clear()));
+console.setMinimizable(false);
+console.setMaximizable(true);
+```
+
+Use `HEADER` or `MENU` to limit the command to one surface. Updating the caption also updates the button's accessible name. Configure actions and permissions in your [panel factory](/persistence) so restored instances receive them too. When minimization is disabled, a saved sidebar tool returns to the corresponding edge of the main layout.
+
+### Choose where to show the maximize button
+
+In **Settings → Layout → Maximize Button Mode**, choose a placement for all docked panels, including those inside floating windows. The button next to Float switches to Restore when expanded. A panel that already fills its window needs no button.
+
+| `DockMaximizeButtonMode` | Placement |
+| --- | --- |
+| `AUTO` | Title bar for standalone panels and tab header for grouped panels |
+| `TAB_ONLY` | Tab headers only |
+| `TITLE_ONLY` | Visible panel title bars only |
+| `BOTH` | Both locations when present |
+| `NEVER` | No button |
+
+For example, call `workspace.setMaximizeButtonMode(DockMaximizeButtonMode.NEVER)` to keep the menu, double-click and keyboard actions without the button. Use `editor.setMaximizable(false)` to prevent expansion through every entry point.
+
+Double-click a panel header or tab to expand it within its window. Use the same gesture or **Restore** to return. A tab group expands together and every member must allow it. Locking prevents expansion but still lets users restore. Moving or removing a panel ends the expanded view. A saved layout always contains the full tree.
+
+Use `workspace.getDockGraph().toggleMaximize(editor)` for a main panel or the owning floating window's graph for a floating panel. Observe `maximizedElementProperty()` to synchronize application controls. Provide a [shortcut](/shortcuts) if you hide title bars.
 
 ## Set proportions
 

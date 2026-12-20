@@ -35,10 +35,14 @@ import org.snapfx.localization.DockResourceBundleLocalizationProvider;
 import org.snapfx.model.DockContainer;
 import org.snapfx.model.DockElement;
 import org.snapfx.model.DockNode;
+import org.snapfx.model.DockGraph;
+import org.snapfx.model.DockPanelAction;
+import org.snapfx.shortcuts.DockShortcutAction;
 import org.snapfx.model.DockPosition;
 import org.snapfx.persistence.DockLayoutLoadException;
 import org.snapfx.sidebar.DockSideBarMode;
 import org.snapfx.view.DockCloseButtonMode;
+import org.snapfx.view.DockMaximizeButtonMode;
 import org.snapfx.view.DockTitleBarMode;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -150,6 +154,9 @@ public class MainDemo extends Application {
     private final StackPane debugHost = new StackPane();
     private Tab debugTab;
     private final DemoLocalizationService demoTextLocalization = new DemoLocalizationService(MainDemo.class.getModule());
+    private final DockPanelAction panelInfo = new DockPanelAction(
+        demoTextLocalization.createBinding("demo.settings.value.panelInfo"), new SimpleBooleanProperty(false),
+        DockPanelAction.Placement.BOTH, this::showPanelInfo);
     private final DockLocalizationProvider demoLocalizationProvider = new DockResourceBundleLocalizationProvider(
         "org.snapfx.demo.i18n.snapfx",
         MainDemo.class.getModule()
@@ -173,6 +180,8 @@ public class MainDemo extends Application {
     public void start(Stage stage) {
         this.primaryStage = stage;
         this.snapFX = new SnapFX();
+        snapFX.setShortcut(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, new KeyCodeCombination(KeyCode.F9));
+        snapFX.setShortcut(DockShortcutAction.MINIMIZE_ACTIVE_NODE, new KeyCodeCombination(KeyCode.F8));
 
         // Main layout
         mainLayout = new BorderPane();
@@ -526,7 +535,7 @@ public class MainDemo extends Application {
         for (DockNode node : dockedNodes) {
             MenuItem item = new MenuItem(node.getTitle());
             item.setGraphic(createMenuItemIcon(node));
-            item.setDisable(lockLayoutProperty.get());
+            item.disableProperty().bind(lockLayoutProperty.or(node.minimizableProperty().not()));
             item.setOnAction(e -> pinNodeToSideBar(node, side));
             menu.getItems().add(item);
         }
@@ -1405,20 +1414,33 @@ public class MainDemo extends Application {
         closeButtonMode.valueProperty().addListener((obs, oldVal, newVal) -> onCloseButtonModeChanged(newVal));
         addLocalizedSettingsRow(layoutGrid, 1, "demo.settings.label.closeButtonMode", closeButtonMode);
 
+        ComboBox<DockMaximizeButtonMode> maximizeMode = new ComboBox<>();
+        maximizeMode.getItems().setAll(DockMaximizeButtonMode.values());
+        configureSettingsValueNode(maximizeMode);
+        maximizeMode.setValue(snapFX.getMaximizeButtonMode());
+        maximizeMode.valueProperty().addListener((obs, oldMode, mode) -> snapFX.setMaximizeButtonMode(mode));
+        addLocalizedSettingsRow(layoutGrid, 2, "demo.settings.label.maximizeButtonMode", maximizeMode);
+
         ComboBox<DockDropVisualizationMode> dropMode = new ComboBox<>();
         dropMode.getItems().setAll(DockDropVisualizationMode.values());
         configureSettingsValueNode(dropMode);
         dropMode.setValue(snapFX.getDropVisualizationMode());
         dropMode.valueProperty().addListener((obs, oldVal, newVal) -> onDropVisualizationModeChanged(newVal));
-        addLocalizedSettingsRow(layoutGrid, 2, "demo.settings.label.dropVisualization", dropMode);
+        addLocalizedSettingsRow(layoutGrid, 3, "demo.settings.label.dropVisualization", dropMode);
 
         CheckBox lockCheckBox = new CheckBox();
         demoTextLocalization.bind(lockCheckBox, "demo.settings.value.locked");
         configureSettingsValueNode(lockCheckBox);
         lockCheckBox.selectedProperty().bindBidirectional(lockLayoutProperty);
-        addLocalizedSettingsRow(layoutGrid, 3, "demo.settings.label.layoutLock", lockCheckBox);
-        addLocalizedSettingsRow(layoutGrid, 4, "demo.settings.label.titleBarModeNodes", createTitleBarNodesMenu());
-        addLocalizedSettingsRow(layoutGrid, 5, "demo.settings.label.alwaysTabbedNodes", createAlwaysTabbedNodesMenu());
+        addLocalizedSettingsRow(layoutGrid, 4, "demo.settings.label.layoutLock", lockCheckBox);
+        addLocalizedSettingsRow(layoutGrid, 5, "demo.settings.label.titleBarModeNodes", createTitleBarNodesMenu());
+        addLocalizedSettingsRow(layoutGrid, 6, "demo.settings.label.alwaysTabbedNodes", createAlwaysTabbedNodesMenu());
+        addLocalizedSettingsRow(layoutGrid, 7, "demo.settings.label.minimizable",
+            createPanelMenu(DockNode::isMinimizable, DockNode::setMinimizable));
+        addLocalizedSettingsRow(layoutGrid, 8, "demo.settings.label.maximizable",
+            createPanelMenu(DockNode::isMaximizable, DockNode::setMaximizable));
+        addLocalizedSettingsRow(layoutGrid, 9, "demo.settings.label.expand", createExpandMenu());
+        addLocalizedSettingsRow(layoutGrid, 10, "demo.settings.label.action", createPanelInfoMenu());
         if (debugTab != null) {
             Button inspector = new Button();
             inspector.setId("open-debug-view");
@@ -1430,7 +1452,7 @@ public class MainDemo extends Application {
             overlay.setOnAction(event -> setDebugOverlayEnabled(overlay.isSelected()));
             HBox diagnostics = new HBox(8, inspector, overlay);
             diagnostics.setAlignment(Pos.CENTER_LEFT);
-            addLocalizedSettingsRow(layoutGrid, 6, "demo.settings.label.diagnostics", diagnostics);
+            addLocalizedSettingsRow(layoutGrid, 11, "demo.settings.label.diagnostics", diagnostics);
         }
         VBox layoutSection = createLocalizedSettingsSection("demo.settings.section.layout", layoutGrid);
 
@@ -1552,30 +1574,69 @@ public class MainDemo extends Application {
         return settingsScrollPane;
     }
 
-    private MenuButton createFloatableNodesMenu() {
-        MenuButton menu = new MenuButton();
-        demoTextLocalization.bind(menu.textProperty(), "demo.settings.value.chooseNodes");
-        configureSettingsValueNode(menu);
-        menu.setOnShowing(event -> populateFloatableNodesMenu(menu));
+    private MenuButton createPanelInfoMenu() {
+        return createPanelMenu(node -> node.getPanelActions().contains(panelInfo), this::setPanelInfo);
+    }
+
+    private void setPanelInfo(DockNode node, boolean enabled) {
+        node.getPanelActions().remove(panelInfo);
+        if (enabled) {
+            node.getPanelActions().add(panelInfo);
+        }
+    }
+
+    private void showPanelInfo(DockNode node) {
+        Alert info = new Alert(Alert.AlertType.INFORMATION, formatDockNodeListLabel(node));
+        info.setHeaderText(node.getTitle());
+        info.initOwner(primaryStage);
+        info.show();
+    }
+
+    private MenuButton createExpandMenu() {
+        MenuButton menu = createNodeSelector();
+        menu.setOnShowing(event -> populateExpandMenu(menu));
         return menu;
     }
 
-    private void populateFloatableNodesMenu(MenuButton menu) {
-        List<DockNode> nodes = collectAllDockNodes();
-        populateNodeCheckMenu(menu, nodes, DockNode::isFloatable, DockNode::setFloatable);
+    private void populateExpandMenu(MenuButton menu) {
+        menu.getItems().clear();
+        addExpandTargets(menu, snapFX.getDockGraph());
+        for (DockFloatingWindow window : snapFX.getFloatingWindows()) {
+            addExpandTargets(menu, window.getDockGraph());
+        }
+    }
+
+    private void addExpandTargets(MenuButton menu, DockGraph graph) {
+        List<DockNode> nodes = new ArrayList<>();
+        collectDockNodes(graph.getRoot(), nodes);
+        for (DockNode node : nodes) {
+            CheckMenuItem item = new CheckMenuItem(formatDockNodeListLabel(node));
+            item.setDisable(!graph.canToggleMaximize(node));
+            item.setSelected(!item.isDisable() && graph.maximizedElementProperty().get() != null);
+            item.setOnAction(event -> graph.toggleMaximize(node));
+            menu.getItems().add(item);
+        }
+    }
+
+    private MenuButton createPanelMenu(Predicate<DockNode> getter, BiConsumer<DockNode, Boolean> setter) {
+        MenuButton menu = createNodeSelector();
+        menu.setOnShowing(event -> populateNodeCheckMenu(menu, collectAllDockNodes(), getter, setter));
+        return menu;
+    }
+
+    private MenuButton createNodeSelector() {
+        MenuButton menu = new MenuButton();
+        demoTextLocalization.bind(menu.textProperty(), "demo.settings.value.chooseNodes");
+        configureSettingsValueNode(menu);
+        return menu;
+    }
+
+    private MenuButton createFloatableNodesMenu() {
+        return createPanelMenu(DockNode::isFloatable, DockNode::setFloatable);
     }
 
     private MenuButton createAlwaysTabbedNodesMenu() {
-        MenuButton menu = new MenuButton();
-        demoTextLocalization.bind(menu.textProperty(), "demo.settings.value.chooseNodes");
-        configureSettingsValueNode(menu);
-        menu.setOnShowing(event -> populateAlwaysTabbedNodesMenu(menu));
-        return menu;
-    }
-
-    private void populateAlwaysTabbedNodesMenu(MenuButton menu) {
-        List<DockNode> nodes = collectAllDockNodes();
-        populateNodeCheckMenu(menu, nodes, DockNode::isAlwaysTabbed, DockNode::setAlwaysTabbed);
+        return createPanelMenu(DockNode::isAlwaysTabbed, DockNode::setAlwaysTabbed);
     }
 
     private void populateNodeCheckMenu(

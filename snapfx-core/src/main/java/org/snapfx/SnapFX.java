@@ -7,6 +7,7 @@ import org.snapfx.close.DockCloseResult;
 import org.snapfx.close.DockCloseSource;
 import org.snapfx.debug.DockDebugOverlay;
 import org.snapfx.debug.DockGraphDebugView;
+import org.snapfx.view.internal.DockPanelControls;
 import org.snapfx.dnd.DockDragData;
 import org.snapfx.dnd.DockDragService;
 import org.snapfx.dnd.DockDropVisualizationMode;
@@ -33,6 +34,7 @@ import org.snapfx.theme.DockThemeStyleClasses;
 import org.snapfx.theme.DockThemeStylesheetManager;
 import com.google.gson.JsonArray;
 import org.snapfx.view.DockCloseButtonMode;
+import org.snapfx.view.DockMaximizeButtonMode;
 import org.snapfx.view.DockLayoutEngine;
 import org.snapfx.view.DockTitleBarMode;
 import javafx.animation.PauseTransition;
@@ -306,6 +308,9 @@ public class SnapFX {
         this.dragService.setSuppressMainDropAtScreenPoint(
             (screenX, screenY) -> floatingController.isMainDropSuppressedByFloatingWindow(floatingWindows, screenX, screenY)
         );
+
+        DockPanelControls.observeZoom(dockGraph, () -> rootContainer == null ? null : rootContainer.getScene(),
+            this::requestRebuild);
 
         // Auto-rebuild view when revision changes (after D&D, dock/undock operations)
         this.dockGraph.revisionProperty().addListener((obs, o, n) -> {
@@ -919,6 +924,7 @@ public class SnapFX {
             new SeparatorMenuItem(),
             pinPanelItem
         );
+        DockPanelControls.menu(contextMenu, dockNode);
         return contextMenu;
     }
 
@@ -935,8 +941,8 @@ public class SnapFX {
         boolean canMutate = !locked && pinned;
 
         restoreItem.setDisable(!canMutate);
-        moveLeftItem.setDisable(!canMutate || pinnedSide == Side.LEFT);
-        moveRightItem.setDisable(!canMutate || pinnedSide == Side.RIGHT);
+        moveLeftItem.setDisable(!canMutate || !dockNode.isMinimizable() || pinnedSide == Side.LEFT);
+        moveRightItem.setDisable(!canMutate || !dockNode.isMinimizable() || pinnedSide == Side.RIGHT);
 
         boolean pinnedOpen = pinnedSide != null && dockGraph.isSideBarPinnedOpen(pinnedSide);
         pinPanelItem.setText(pinnedOpen ? text("dock.sidebar.menu.unpinPanel") : text("dock.sidebar.menu.pinPanel"));
@@ -1011,6 +1017,7 @@ public class SnapFX {
         restoreButton.setOnAction(e -> onSideBarPanelRestoreRequested(side, dockNode));
 
         header.getChildren().addAll(headerIcon, titleLabel, spacer, pinButton, restoreButton);
+        DockPanelControls.header(header, 3, dockNode);
         installSideBarPanelHeaderContextMenu(header, dockNode);
         installSideBarPanelHeaderDragHandlers(header, dockNode);
 
@@ -1568,11 +1575,29 @@ public class SnapFX {
         }
         return switch (action) {
             case CLOSE_ACTIVE_NODE -> closeActiveDockNode(eventTarget);
+            case TOGGLE_ACTIVE_MAXIMIZED, MINIMIZE_ACTIVE_NODE -> changeActivePanel(action, eventTarget);
             case NEXT_TAB -> shortcutController.selectTabRelative(1, eventTarget, shortcutScene, rootContainer);
             case PREVIOUS_TAB -> shortcutController.selectTabRelative(-1, eventTarget, shortcutScene, rootContainer);
             case CANCEL_DRAG -> cancelActiveDrag();
             case TOGGLE_ACTIVE_FLOATING_ALWAYS_ON_TOP -> toggleActiveFloatingAlwaysOnTop(eventTarget);
         };
+    }
+
+    private boolean changeActivePanel(DockShortcutAction action, Object eventTarget) {
+        DockFloatingWindow window = resolveActiveFloatingWindow(eventTarget);
+        DockGraph graph = window == null ? dockGraph : window.getDockGraph();
+        DockElement expanded = graph.maximizedElementProperty().get();
+        DockNode node = shortcutController.resolveActiveDockNode(eventTarget, shortcutScene,
+            expanded == null ? graph.getRoot() : expanded);
+        if (action == DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED) {
+            return graph.toggleMaximize(node);
+        }
+        if (node == null || !node.isMinimizable() || graph.isLocked() || dockGraph.isLocked()
+            || sideBarController.getSideBarMode() == DockSideBarMode.NEVER || dockGraph.isPinnedToSideBar(node)) {
+            return false;
+        }
+        pinToSideBar(node, Side.LEFT);
+        return dockGraph.isPinnedToSideBar(node);
     }
 
     private boolean closeActiveDockNode(Object eventTarget) {
@@ -1783,7 +1808,7 @@ public class SnapFX {
     }
 
     /**
-     * Pins a dock node into a sidebar on the given side.
+     * Pins a dock node into a sidebar on the given side. A locked layout or a non-minimizable node ignores the request.
      *
      * <p>If the node is currently hidden, it is removed from the hidden list first. If it is inside a floating
      * window, it is detached from that floating host before pinning.</p>
@@ -1795,7 +1820,7 @@ public class SnapFX {
      * @param side target sidebar side
      */
     public void pinToSideBar(DockNode node, Side side) {
-        if (node == null || side == null || dockGraph.isLocked()) {
+        if (node == null || !node.isMinimizable() || side == null || dockGraph.isLocked()) {
             return;
         }
 
@@ -2290,6 +2315,10 @@ public class SnapFX {
         if (scenePoint == null) {
             return false;
         }
+        // A rejected sidebar drop must not fall through to floating-window creation.
+        if (node != null && !node.isMinimizable()) {
+            return resolveSideBarDropTargetAtScenePoint(scenePoint.getX(), scenePoint.getY()) != null;
+        }
         return tryDropIntoSideBarAtScenePoint(node, scenePoint.getX(), scenePoint.getY());
     }
 
@@ -2337,7 +2366,7 @@ public class SnapFX {
     }
 
     private boolean applySideBarDropTarget(DockNode node, SideBarDropTarget dropTarget) {
-        if (node == null || dropTarget == null || dockGraph.isLocked()) {
+        if (node == null || !node.isMinimizable() || dropTarget == null || dockGraph.isLocked()) {
             return false;
         }
 
@@ -2369,7 +2398,7 @@ public class SnapFX {
     }
 
     private void updateSideBarDropPreview(DockNode draggedNode, double screenX, double screenY) {
-        if (draggedNode == null || dockGraph.isLocked()) {
+        if (draggedNode == null || !draggedNode.isMinimizable() || dockGraph.isLocked()) {
             clearSideBarDropPreview();
             return;
         }
@@ -2382,7 +2411,7 @@ public class SnapFX {
     }
 
     private boolean updateSideBarDropPreviewAtScenePoint(DockNode draggedNode, double sceneX, double sceneY) {
-        if (draggedNode == null || dockGraph.isLocked()) {
+        if (draggedNode == null || !draggedNode.isMinimizable() || dockGraph.isLocked()) {
             clearSideBarDropPreview();
             return false;
         }
@@ -2503,6 +2532,7 @@ public class SnapFX {
             return;
         }
         floatingWindow.setTextResolver(this::text);
+        floatingWindow.setMaximizeButtonMode(getMaximizeButtonMode());
         floatingWindow.setOnAttachRequested(() -> attachFloatingWindow(floatingWindow));
         floatingWindow.setOnCloseRequested(() -> handleFloatingWindowCloseRequested(floatingWindow));
         floatingWindow.setOnWindowClosed(this::handleFloatingWindowClosed);
@@ -2820,6 +2850,27 @@ public class SnapFX {
      */
     public DockCloseButtonMode getCloseButtonMode() {
         return layoutEngine.getCloseButtonMode();
+    }
+
+    /**
+     * Configures maximize and restore buttons within the main and floating layouts.
+     * This setting leaves the operating system window controls and other gestures unchanged.
+     * Use {@link DockNode#setMaximizable(boolean)} to restrict expansion itself.
+     * @param mode button placement, or null to leave it unchanged
+     */
+    public void setMaximizeButtonMode(DockMaximizeButtonMode mode) {
+        if (mode != null) {
+            layoutEngine.setMaximizeButtonMode(mode);
+            floatingWindows.forEach(window -> window.setMaximizeButtonMode(mode));
+        }
+    }
+
+    /**
+     * Returns the configured placement of docked maximize and restore buttons.
+     * @return the current mode, initially {@link DockMaximizeButtonMode#AUTO}
+     */
+    public DockMaximizeButtonMode getMaximizeButtonMode() {
+        return layoutEngine.getMaximizeButtonMode();
     }
 
     /**

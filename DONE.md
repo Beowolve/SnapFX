@@ -4,6 +4,8 @@
 
 ## Product Baseline
 
+- ✅ **Panel customization** — shared application actions, per-panel permissions and temporary maximization of docked panels and tab groups are available in the development build.
+
 - ✅ **Core Docking Delivered**: Stable docking model/view architecture with drag-and-drop, hide/restore, per-node title bar overrides, and lock mode
 - ✅ **Floating Workflows Delivered**: Detach/attach, title-bar actions, per-node float gating, per-node always-tabbed panels, always-on-top, drag+resize snapping, and persistence
 - ✅ **Sidebar Interaction Scope Delivered**: Strip DnD baseline, framework/sidebar move/restore/pin actions, resize + persistence, and visibility modes

@@ -31,6 +31,10 @@ import javafx.application.Application;
 import javafx.event.Event;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleStringProperty;
+import org.snapfx.model.DockPanelAction;
+import org.snapfx.view.DockMaximizeButtonMode;
 import javafx.geometry.Bounds;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
@@ -256,6 +260,24 @@ class SnapFXTest {
     }
 
     @Test
+    void panelShortcutsRespectPermissionsAndRestoreTheVisiblePanel() {
+        DockNode editor = snapFX.dock(new Label("Editor"), "Editor");
+        snapFX.dock(new Label("Log"), "Log", editor, DockPosition.BOTTOM);
+        snapFX.buildLayout();
+        editor.setMinimizable(false);
+        editor.setMaximizable(false);
+        assertFalse(snapFX.executeShortcutAction(DockShortcutAction.MINIMIZE_ACTIVE_NODE, editor.getContent()));
+        assertFalse(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
+        editor.setMaximizable(true);
+        assertTrue(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
+        assertSame(editor, snapFX.getDockGraph().maximizedElementProperty().get());
+        assertTrue(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
+        editor.setMinimizable(true);
+        assertTrue(snapFX.executeShortcutAction(DockShortcutAction.MINIMIZE_ACTIVE_NODE, editor.getContent()));
+        assertTrue(snapFX.isPinnedToSideBar(editor));
+    }
+
+    @Test
     void testShortcutActionCloseActiveNodeUsesSelectedTab() {
         DockNode node1 = new DockNode("node1", new Label("Node 1"), "Node 1");
         DockNode node2 = new DockNode("node2", new Label("Node 2"), "Node 2");
@@ -388,6 +410,90 @@ class SnapFXTest {
 
         snapFX.setUserAgentThemeMode(null);
         assertEquals(DockUserAgentThemeMode.AUTO, snapFX.getUserAgentThemeMode());
+    }
+
+    @Test
+    void restoreReturnsFocusToTheOriginalControlAndKeepsTheSavedLayout() {
+        var scene = new AtomicReference<Scene>();
+        var editor = new AtomicReference<DockNode>();
+        var previous = new AtomicReference<Button>();
+        var layout = new AtomicReference<String>();
+        runOnFxThreadAndWait(() -> {
+            previous.set(new Button("Search"));
+            editor.set(snapFX.dock(new Button("Save"), "Editor"));
+            snapFX.dock(previous.get(), "Tools", editor.get(), DockPosition.LEFT);
+            scene.set(new Scene(snapFX.buildLayout(), 800, 600));
+            scene.get().getRoot().applyCss();
+            scene.get().getRoot().layout();
+            previous.get().requestFocus();
+            assertSame(previous.get(), scene.get().getFocusOwner());
+            layout.set(snapFX.saveLayout());
+            assertTrue(snapFX.getDockGraph().toggleMaximize(editor.get()));
+        });
+        runOnFxThreadAndWait(() -> {
+            assertNull(previous.get().getScene());
+            assertEquals(layout.get(), snapFX.saveLayout());
+            assertTrue(snapFX.getDockGraph().toggleMaximize(editor.get()));
+        });
+        runOnFxThreadAndWait(() -> assertSame(previous.get(), scene.get().getFocusOwner()));
+    }
+
+    @Test
+    void maximizePlacementAppliesToNewAndExistingFloatingLayouts() {
+        var host = new AtomicReference<DockFloatingWindow>();
+        var editor = new AtomicReference<DockNode>();
+        runOnFxThreadAndWait(() -> {
+            Stage stage = new Stage();
+            stage.setScene(new Scene(snapFX.buildLayout()));
+            snapFX.initialize(stage);
+            assertEquals(DockMaximizeButtonMode.AUTO, snapFX.getMaximizeButtonMode());
+            snapFX.setMaximizeButtonMode(DockMaximizeButtonMode.NEVER);
+            editor.set(snapFX.dock(new Label("Editor"), "Editor"));
+            host.set(snapFX.floatNode(editor.get()));
+            host.get().dockNode(new DockNode(new Label(), "Log"), editor.get(), DockPosition.BOTTOM, null);
+        });
+        runOnFxThreadAndWait(() -> {
+            try {
+                var header = host.get().getDockNodeView(editor.get()).getHeader();
+                Button button = (Button) header.lookup(".dock-node-maximize-button");
+                assertFalse(button.isManaged());
+                snapFX.setMaximizeButtonMode(DockMaximizeButtonMode.AUTO);
+                assertTrue(button.isVisible());
+                button.fire();
+                assertSame(editor.get(), host.get().getDockGraph().maximizedElementProperty().get());
+                assertNull(snapFX.getDockGraph().maximizedElementProperty().get());
+            } finally {
+                snapFX.closeFloatingWindows(false);
+            }
+        });
+    }
+
+    @Test
+    void panelCommandFollowsToolToSidebarAndFloatingHeader() {
+        runOnFxThreadAndWait(() -> {
+            DockNode tool = snapFX.dock(new Label("Tool"), "Tool");
+            var invoked = new AtomicReference<DockNode>();
+            tool.getPanelActions().add(new DockPanelAction(new SimpleStringProperty("Inspect"),
+                new SimpleBooleanProperty(), DockPanelAction.Placement.BOTH, invoked::set));
+            snapFX.pinToSideBar(tool, Side.LEFT);
+            Scene scene = new Scene(snapFX.buildLayout());
+            Stage stage = new Stage();
+            stage.setScene(scene);
+            snapFX.initialize(stage);
+            Button icon = findSideBarIconButtons(findSideBarStrip(scene.getRoot(), Side.LEFT)).getFirst();
+            icon.getContextMenu().getItems().getLast().fire();
+            assertSame(tool, invoked.get());
+            snapFX.restoreFromSideBar(tool);
+            invoked.set(null);
+            DockFloatingWindow window = snapFX.floatNode(tool);
+            try {
+                Button button = (Button) window.getDockNodeView(tool).getHeader().lookup(".dock-panel-actions .button");
+                button.fire();
+                assertSame(tool, invoked.get());
+            } finally {
+                snapFX.closeFloatingWindows(false);
+            }
+        });
     }
 
     @Test
@@ -2173,6 +2279,10 @@ class SnapFXTest {
         double sceneX = (firstBounds.getMinX() + firstBounds.getMaxX()) / 2.0;
         double sceneY = (firstBounds.getMaxY() + secondBounds.getMinY()) / 2.0;
 
+        main.setMinimizable(false);
+        assertFalse(tryDropIntoSideBarAtScenePoint(snapFX, main, sceneX, sceneY));
+        assertTrue(isInGraph(snapFX, main));
+        main.setMinimizable(true);
         assertTrue(tryDropIntoSideBarAtScenePoint(snapFX, main, sceneX, sceneY));
         assertEquals(List.of(toolA, main, toolB), List.copyOf(snapFX.getSideBarNodes(Side.LEFT)));
         assertTrue(snapFX.isPinnedToSideBar(main));

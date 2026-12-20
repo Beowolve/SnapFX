@@ -18,6 +18,8 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ### Features
 
+- Add application actions to panel headers and context menus with shared labels and disabled state across tabs, sidebars and floating layouts.
+- Maximize a docked panel or tab group within its window and restore the previous layout. Choose where to show the button, configure per-panel permissions and assign optional shortcuts.
 - Keep panels tabbed when docked alone using the per-node `alwaysTabbed` setting in MainDemo and the API. Layouts save this preference and honor factory defaults when older layouts omit it, including in nested splits.
 - Override the global title bar mode for individual dock nodes, with live header updates, explicit inheritance persistence and MainDemo settings.
 

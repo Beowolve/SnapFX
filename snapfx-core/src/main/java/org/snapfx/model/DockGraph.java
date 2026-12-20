@@ -47,6 +47,7 @@ public class DockGraph {
 
     private final BooleanProperty locked;
     private final ReadOnlyLongWrapper revision;
+    private final ReadOnlyObjectWrapper<DockElement> maximized = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyObjectWrapper<DockElement> root;
     private final EnumMap<Side, ObservableList<DockNode>> sideBarNodes;
     private final EnumMap<Side, ObservableList<DockNode>> readOnlySideBarNodes;
@@ -95,7 +96,60 @@ public class DockGraph {
         return revision.get();
     }
 
+    /**
+     * Observes the temporary view root. The full tree remains available for persistence.
+     * Structural operations end maximization to avoid retaining removed panels.
+     * @return the maximized panel or tab group, or null in the normal view
+     */
+    public ReadOnlyObjectProperty<DockElement> maximizedElementProperty() {
+        return maximized.getReadOnlyProperty();
+    }
+
+    /**
+     * Checks whether a panel can expand its entire tab group or restore the current view.
+     * Every member must permit expansion. Restoration remains possible after locking.
+     * @param node panel in this graph
+     * @return true if toggling would change the view
+     */
+    public boolean canToggleMaximize(DockNode node) {
+        if (node == null || !isInMainTree(node)) {
+            return false;
+        }
+        DockElement target = maximizeTarget(node);
+        if (maximized.get() != null) {
+            return maximized.get() == target;
+        }
+        return !isLocked() && target != getRoot() && permitsMaximize(target);
+    }
+
+    private boolean permitsMaximize(DockElement element) {
+        if (element instanceof DockNode node) {
+            return node.isMaximizable();
+        }
+        return element instanceof DockContainer group &&
+            group.getChildren().stream().allMatch(this::permitsMaximize);
+    }
+
+    /**
+     * Expands the panel or its immediate tab group within this graph, or restores it.
+     * The operation changes neither layout IDs nor the structural revision.
+     * @param node panel whose view should be toggled
+     * @return true if the view changed
+     */
+    public boolean toggleMaximize(DockNode node) {
+        if (!canToggleMaximize(node)) {
+            return false;
+        }
+        maximized.set(maximized.get() == null ? maximizeTarget(node) : null);
+        return true;
+    }
+
+    private DockElement maximizeTarget(DockNode node) {
+        return node.getParent() instanceof DockTabPane tabs ? tabs : node;
+    }
+
     private void bumpRevision() {
+        maximized.set(null);
         revision.set(revision.get() + 1);
     }
 
@@ -355,6 +409,7 @@ public class DockGraph {
     /**
      * Pins a node to a sidebar, removing it from the main layout if necessary.
      * The last main-layout placement is captured for deterministic restore behavior.
+     * A non-minimizable node stays in its current location.
      *
      * <p>Pinning preserves the sidebar's current pinned-open/collapsed state. Newly pinned nodes therefore stay
      * collapsed by default unless callers explicitly open the sidebar via {@link #pinOpenSideBar(Side)}.</p>
@@ -368,6 +423,7 @@ public class DockGraph {
 
     /**
      * Pins a node to a sidebar and inserts it at the requested sidebar index.
+     * A non-minimizable node stays in its current location.
      *
      * <p>If the node is already pinned on the same side, this reorders the sidebar entry. The index is clamped
      * into the valid insertion range {@code [0..size]}.</p>
@@ -381,7 +437,7 @@ public class DockGraph {
     }
 
     private void pinToSideBarInternal(DockNode node, Side side, Integer desiredIndex) {
-        if (node == null || side == null || isLocked()) {
+        if (node == null || side == null || isLocked() || !node.isMinimizable()) {
             return;
         }
 

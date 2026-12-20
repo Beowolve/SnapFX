@@ -26,6 +26,10 @@ public class DockThemeStyleClasses {
     public static final String DOCK_NODE_CLOSE_BUTTON = "dock-node-close-button";
     /** Style class for dock-node float buttons. */
     public static final String DOCK_NODE_FLOAT_BUTTON = "dock-node-float-button";
+    /** Style class for maximize and restore controls in panel title bars. */
+    public static final String DOCK_NODE_MAXIMIZE_BUTTON = "dock-node-maximize-button";
+    /** Style class for maximize and restore controls in tab headers. */
+    public static final String DOCK_TAB_MAXIMIZE_BUTTON = "dock-tab-maximize-button";
     /** Style class for tab float buttons. */
     public static final String DOCK_TAB_FLOAT_BUTTON = "dock-tab-float-button";
     /** Style class for generic floating-window control buttons. */

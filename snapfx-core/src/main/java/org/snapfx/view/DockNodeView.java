@@ -414,6 +414,7 @@ public class DockNodeView extends VBox {
         }
         floatButton.setOnAction(null);
 
+        header.setOnMouseClicked(null);
         header.setOnMousePressed(null);
         header.setOnMouseDragged(null);
         header.setOnMouseReleased(null);

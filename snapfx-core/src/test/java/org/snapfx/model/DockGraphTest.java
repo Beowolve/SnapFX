@@ -41,6 +41,51 @@ class DockGraphTest {
     }
 
     @Test
+    void zoomPreservesSplitAndSelectionAndChecksEveryGroupMember() {
+        DockNode editor = new DockNode(new Label(), "Editor");
+        DockNode console = new DockNode(new Label(), "Console");
+        DockNode log = new DockNode(new Label(), "Log");
+        dockGraph.setRoot(editor);
+        assertFalse(dockGraph.toggleMaximize(editor));
+        dockGraph.dock(console, editor, DockPosition.BOTTOM);
+        dockGraph.dock(log, console, DockPosition.CENTER);
+        DockSplitPane root = assertInstanceOf(DockSplitPane.class, dockGraph.getRoot());
+        root.setDividerPosition(0, 0.7);
+        DockTabPane tabs = assertInstanceOf(DockTabPane.class, console.getParent());
+        tabs.setSelectedIndex(1);
+        long revision = dockGraph.getRevision();
+        log.setMaximizable(false);
+        assertFalse(dockGraph.toggleMaximize(console));
+        log.setMaximizable(true);
+        assertTrue(dockGraph.toggleMaximize(console));
+        assertSame(tabs, dockGraph.maximizedElementProperty().get());
+        assertSame(root, dockGraph.getRoot());
+        assertEquals(revision, dockGraph.getRevision());
+        dockGraph.setLocked(true);
+        assertTrue(dockGraph.toggleMaximize(log));
+        assertNull(dockGraph.maximizedElementProperty().get());
+        assertFalse(dockGraph.toggleMaximize(editor));
+        assertEquals(1, tabs.getSelectedIndex());
+        assertEquals(0.7, root.getDividerPositions().getFirst().get(), 0.001);
+        dockGraph.setLocked(false);
+        assertTrue(dockGraph.toggleMaximize(editor));
+        dockGraph.undock(editor);
+        assertNull(dockGraph.maximizedElementProperty().get());
+        assertFalse(dockGraph.toggleMaximize(editor));
+    }
+
+    @Test
+    void minimizationDenialKeepsPanelInPlaceForIndexedAndRegularDrops() {
+        DockNode panel = new DockNode(new Label(), "Tool");
+        dockGraph.setRoot(panel);
+        panel.setMinimizable(false);
+        dockGraph.pinToSideBar(panel, Side.LEFT);
+        dockGraph.pinToSideBar(panel, Side.RIGHT, 0);
+        assertSame(panel, dockGraph.getRoot());
+        assertFalse(dockGraph.isPinnedToSideBar(panel));
+    }
+
+    @Test
     void graphObserversCannotBypassRootAssignmentOrForgeRevisions() {
         var root = dockGraph.rootProperty();
         var revision = dockGraph.revisionProperty();

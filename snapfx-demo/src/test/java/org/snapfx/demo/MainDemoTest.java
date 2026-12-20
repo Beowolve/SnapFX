@@ -14,6 +14,7 @@ import org.snapfx.sidebar.DockSideBarMode;
 import org.snapfx.view.DockTitleBarMode;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
 import javafx.css.CssParser;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
@@ -32,6 +33,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -333,6 +335,55 @@ class MainDemoTest {
 
             sideBarModeComboBox.setValue(DockSideBarMode.NEVER);
             assertEquals(DockSideBarMode.NEVER, framework.getSideBarMode());
+        });
+    }
+
+    @Test
+    void infoActionDoesNotGrowTheHeaderOrFollowLayoutLock() {
+        runOnFxThreadAndWait(() -> {
+            MainDemo demo = new MainDemo();
+            SnapFX framework = new SnapFX();
+            setPrivateField(demo, "snapFX", framework);
+            framework.dock(new Label("Editor"), "Editor");
+            Scene scene = new Scene(framework.buildLayout(), 600, 400);
+            scene.getStylesheets().add(SnapFX.class.getResource(SnapFX.getDefaultThemeStylesheetResourcePath()).toExternalForm());
+            scene.getRoot().applyCss();
+            Region header = (Region) scene.lookup(".dock-node-header");
+            double original = header.prefHeight(-1);
+            MenuButton info = invokePrivateMethodWithResult(demo, "createPanelInfoMenu", MenuButton.class);
+            info.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            CheckMenuItem action = (CheckMenuItem) info.getItems().getFirst();
+            action.setSelected(true);
+            action.fire();
+            scene.getRoot().applyCss();
+            Button button = (Button) header.lookup(".dock-panel-actions .button");
+            assertTrue(button.isVisible());
+            readPrivateField(demo, "lockLayoutProperty", BooleanProperty.class).set(true);
+            assertAll(
+                () -> assertEquals(original, header.prefHeight(-1), 0.01),
+                () -> assertFalse(button.isDisabled())
+            );
+        });
+    }
+
+    @Test
+    void panelSettingsContributeCommandsAndToggleTheVisibleRoot() {
+        runOnFxThreadAndWait(() -> {
+            MainDemo demo = new MainDemo();
+            SnapFX framework = new SnapFX();
+            setPrivateField(demo, "snapFX", framework);
+            DockNode node = framework.dock(new Label("Editor"), "Editor");
+            framework.dock(new Label("Log"), "Log", node, DockPosition.BOTTOM);
+            MenuButton info = invokePrivateMethodWithResult(demo, "createPanelInfoMenu", MenuButton.class);
+            info.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            CheckMenuItem action = assertInstanceOf(CheckMenuItem.class, info.getItems().getFirst());
+            action.setSelected(true);
+            action.fire();
+            assertEquals(1, node.getPanelActions().size());
+            MenuButton zoom = invokePrivateMethodWithResult(demo, "createExpandMenu", MenuButton.class);
+            zoom.getOnShowing().handle(new Event(MenuButton.ON_SHOWING));
+            zoom.getItems().getFirst().fire();
+            assertEquals(node, framework.getDockGraph().maximizedElementProperty().get());
         });
     }
 

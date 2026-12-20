@@ -13,6 +13,8 @@ import org.snapfx.theme.DockThemeStyleClasses;
 import org.snapfx.view.DockDropZone;
 import org.snapfx.view.DockDropZoneType;
 import org.snapfx.view.DockLayoutEngine;
+import org.snapfx.view.DockMaximizeButtonMode;
+import org.snapfx.view.internal.DockPanelControls;
 import org.snapfx.view.DockNodeView;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
@@ -82,6 +84,8 @@ public final class DockFloatingWindow {
         case "dock.layout.menu.moveToLeftSidebar" -> "Move to Left Sidebar";
         case "dock.layout.menu.moveToRightSidebar" -> "Move to Right Sidebar";
         case "dock.layout.menu.close" -> "Close";
+        case "dock.layout.menu.maximize" -> "Maximize";
+        case "dock.layout.menu.restore" -> "Restore";
         case "dock.node.tooltip.floatWindow" -> "Float window";
         case "dock.node.tooltip.closePanel" -> "Close panel";
         case "dock.floating.title.default" -> "Floating Window";
@@ -264,6 +268,7 @@ public final class DockFloatingWindow {
         this.dropZonesOverlay.setManaged(false);
 
         floatingGraph.setRoot(rootElement);
+        DockPanelControls.observeZoom(floatingGraph, this::getScene, this::requestLayoutUpdate);
         floatingGraph.revisionProperty().addListener((obs, oldValue, newValue) -> requestLayoutUpdate());
         floatingGraph.rootProperty().addListener((obs, oldValue, newValue) -> requestLayoutUpdate());
         floatingGraph.lockedProperty().addListener((obs, oldValue, newValue) -> updatePinButtonVisibility());
@@ -614,6 +619,15 @@ public final class DockFloatingWindow {
     public void setTextResolver(BiFunction<String, Object[], String> textResolver) {
         this.textResolver = textResolver == null ? DEFAULT_TEXT_RESOLVER : textResolver;
         floatingLayoutEngine.setTextResolver(this.textResolver);
+    }
+
+    /**
+     * Places maximize and restore buttons inside this window's dock layout.
+     * The stage title bar retains its independent window controls.
+     * @param mode button placement, or null to leave it unchanged
+     */
+    public void setMaximizeButtonMode(DockMaximizeButtonMode mode) {
+        floatingLayoutEngine.setMaximizeButtonMode(mode);
     }
 
     /**
@@ -2490,7 +2504,7 @@ public final class DockFloatingWindow {
     }
 
     private void handleInnerNodePinToSideBarRequest(DockNode node, Side side) {
-        if (node == null || side == null || floatingGraph.isLocked()) {
+        if (node == null || !node.isMinimizable() || side == null || floatingGraph.isLocked()) {
             return;
         }
         if (onNodePinToSideBarRequest != null) {

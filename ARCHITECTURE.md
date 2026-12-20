@@ -760,6 +760,14 @@ SplitPane(H) { SplitPane(H) { A, B }, C }
 
 ## 9. Extension Points
 
+### Panel commands and maximization
+
+The workspace propagates `DockMaximizeButtonMode` to existing and future floating layouts. Placement updates live. Each tab group shares a permission binding across its controls. An unavailable button takes no layout space. The floating stage retains separate maximize and restore controls.
+
+Each `DockNode` owns its ordered command list. Headers and menus create separate controls bound to each command's observable label and disabled state. Weak list listeners keep discarded views collectible. Applications recreate commands and permissions in their node factory.
+
+Each `DockGraph` exposes an optional maximized element. The layout engine uses that element for rendering and drop zones while serialization traverses the actual root. The host tracks focus across view rebuilds. Structural revisions clear the temporary selection. Sidebar permission checks precede detachment so a denied move cannot discard a floating tool. See [ADR 0022](docs/adr/0022-panel-actions-and-maximization.md).
+
 ### New container types
 ```java
 class DockGridPane implements DockContainer {

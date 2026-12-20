@@ -2,6 +2,8 @@ package org.snapfx.model;
 
 import org.snapfx.view.DockTitleBarMode;
 import javafx.beans.property.*;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.image.Image;
 
@@ -36,6 +38,9 @@ public class DockNode implements DockElement {
     private final ObjectProperty<Image> icon;
     private final BooleanProperty closeable;
     private final BooleanProperty floatable;
+    private final BooleanProperty minimizable = new SimpleBooleanProperty(true);
+    private final BooleanProperty maximizable = new SimpleBooleanProperty(true);
+    private final ObservableList<DockPanelAction> panelActions = FXCollections.observableArrayList();
     private final BooleanProperty alwaysTabbed;
     private final ObjectProperty<DockTitleBarMode> titleBarMode;
     private DockContainer parent;
@@ -225,6 +230,63 @@ public class DockNode implements DockElement {
      */
     public void setFloatable(boolean floatable) {
         this.floatable.set(floatable);
+    }
+
+    /**
+     * Application commands in display order. Modify on the FX thread. Commands and
+     * permissions are supplied by the application each time it creates a panel.
+     * @return live list of non-null commands
+     */
+    public ObservableList<DockPanelAction> getPanelActions() {
+        return panelActions;
+    }
+
+    /**
+     * Checks permission for moving this panel to a sidebar.
+     * @return true by default
+     */
+    public boolean isMinimizable() {
+        return minimizable.get();
+    }
+
+    /**
+     * Controls moving this panel to a sidebar. Existing placements remain valid.
+     * @param allowed whether to allow the operation
+     */
+    public void setMinimizable(boolean allowed) {
+        minimizable.set(allowed);
+    }
+
+    /**
+     * Exposes the permission for moving this panel to a sidebar.
+     * @return writable permission property
+     */
+    public BooleanProperty minimizableProperty() {
+        return minimizable;
+    }
+
+    /**
+     * Checks permission for expanding this panel or its tab group within the dock layout.
+     * @return true by default
+     */
+    public boolean isMaximizable() {
+        return maximizable.get();
+    }
+
+    /**
+     * Controls expanding this panel or its tab group within the dock layout. Existing placements remain valid.
+     * @param allowed whether to allow the operation
+     */
+    public void setMaximizable(boolean allowed) {
+        maximizable.set(allowed);
+    }
+
+    /**
+     * Exposes the permission for expanding this panel or its tab group within the dock layout.
+     * @return writable permission property
+     */
+    public BooleanProperty maximizableProperty() {
+        return maximizable;
     }
 
     /**

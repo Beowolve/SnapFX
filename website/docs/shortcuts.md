@@ -9,6 +9,10 @@ Use JavaFX's platform shortcut modifier (Ctrl on Windows and Linux, Command on m
 | PREVIOUS_TAB | Shortcut + Shift + Tab |
 | CANCEL_DRAG | Escape |
 | TOGGLE_ACTIVE_FLOATING_ALWAYS_ON_TOP | Shortcut + Shift + P |
+| TOGGLE_ACTIVE_MAXIMIZED | Unbound in development (F9 in MainDemo) |
+| MINIMIZE_ACTIVE_NODE | Unbound in development (F8 in MainDemo, moves to the left sidebar) |
+
+The two development actions honor [panel permissions](/configuration#panel-actions-and-permissions). Maximizing a docked group leaves the operating system window size unchanged.
 
 ## Avoid a conflict with the host application
 

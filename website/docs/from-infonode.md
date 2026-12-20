@@ -27,7 +27,7 @@ Find the `ViewMap`, `StringViewMap` or custom `ViewSerializer` supplied to `Root
 
 Run the [three-panel editor](/tutorial-first-layout). For an original horizontal split with Project on the left at 25%, call `workspace.setRootSplitRatios(0.25, 0.75)` after docking Project and check the return value. The right branch now contains Editor above Console. For a minimized Project tool, try `workspace.pinToSideBar(project, Side.LEFT)` with `javafx.geometry.Side`.
 
-Restore maximized views in InfoNode before comparing layouts. SnapFX 1.0 does not provide equivalent in-place maximization of a docked group. Check top and bottom bars, group minimization and focus order separately.
+Restore maximized views in InfoNode before comparing layouts. SnapFX 1.0 does not provide in-place maximization of a docked group. In the [development build](/configuration#panel-actions-and-permissions), double-click a tab to expand the group and double-click again to restore it. Check top and bottom bars, group minimization and focus order separately.
 
 ## Start a new workspace file
 

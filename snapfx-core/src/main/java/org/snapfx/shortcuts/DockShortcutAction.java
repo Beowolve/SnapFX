@@ -28,5 +28,9 @@ public enum DockShortcutAction {
     /**
      * Toggle always-on-top for the active floating window.
      */
-    TOGGLE_ACTIVE_FLOATING_ALWAYS_ON_TOP
+    TOGGLE_ACTIVE_FLOATING_ALWAYS_ON_TOP,
+    /** Expand or restore the active panel or tab group. Unbound by default. */
+    TOGGLE_ACTIVE_MAXIMIZED,
+    /** Move the active panel to the left sidebar. Unbound by default. */
+    MINIMIZE_ACTIVE_NODE
 }

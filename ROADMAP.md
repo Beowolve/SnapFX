@@ -10,11 +10,9 @@ SnapFX 1.0.0 defines the compatibility baseline. Future work focuses on reliabil
 
 These minor releases are planning targets. Production feedback and compatibility checks may change their scope.
 
-### 1.1.0 — Panel customization
+### 1.1.0 — Release validation
 
-- 📋 **Panel actions** — let applications contribute context-menu and header actions with shared enabled state and accessible labels across tabs, sidebars and floating windows.
-- 📋 **Maximize and restore** — expand a docked panel or tab group within its workspace, then restore the previous splits, selection and keyboard focus.
-- 📋 **Per-panel permissions** — extend close and float controls to minimization and maximization. Apply restrictions consistently to gestures, menus and shortcuts.
+- 📋 **Panel customization** — verify the [implemented workflows](docs/adr/0022-panel-actions-and-maximization.md#manual-verification) across platforms and check existing 1.0 applications before release.
 
 ### 1.2.0 — Workspace management
 

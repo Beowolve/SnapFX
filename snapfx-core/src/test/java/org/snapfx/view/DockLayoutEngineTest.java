@@ -5,6 +5,8 @@ import org.snapfx.dnd.DockDragService;
 import org.snapfx.model.*;
 import org.snapfx.theme.DockThemeStyleClasses;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.event.Event;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -26,6 +28,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.HBox;
+import javafx.stage.WindowEvent;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -69,6 +72,87 @@ class DockLayoutEngineTest extends ApplicationTest {
         dockGraph = new DockGraph();
         dragService = new DockDragService(dockGraph);
         layoutEngine = new DockLayoutEngine(dockGraph, dragService);
+    }
+
+    @Test
+    void panelCommandsUpdateLiveAndRemainIndependentAcrossTabAndHeader() {
+        DockNode editor = new DockNode(new Label(), "Editor");
+        DockNode log = new DockNode(new Label(), "Log");
+        dockGraph.setRoot(editor);
+        dockGraph.dock(log, editor, DockPosition.CENTER);
+        TabPane tabs = assertInstanceOf(TabPane.class, layoutEngine.buildSceneGraph());
+        Tab tab = tabs.getTabs().getFirst();
+        DockNodeView view = layoutEngine.getDockNodeView(editor);
+        var label = new SimpleStringProperty("Run");
+        var disabled = new SimpleBooleanProperty(false);
+        var invoked = new AtomicReference<DockNode>();
+        var action = new DockPanelAction(label, disabled, DockPanelAction.Placement.BOTH, invoked::set);
+        editor.getPanelActions().add(action);
+        Button button = (Button) tab.getGraphic().lookup(".dock-panel-actions .button");
+        MenuItem item = tab.getContextMenu().getItems().getLast();
+        assertNotNull(button);
+        assertNotSame(button, view.getHeader().lookup(".dock-panel-actions .button"));
+        label.set("Start");
+        assertEquals("Start", button.getAccessibleText());
+        assertEquals("Start", item.getText());
+        disabled.set(true);
+        assertTrue(button.isDisabled());
+        assertTrue(item.isDisable());
+        item.fire();
+        assertNull(invoked.get());
+        disabled.set(false);
+        button.fire();
+        assertSame(editor, invoked.get());
+        editor.getPanelActions().clear();
+        assertNull(tab.getGraphic().lookup(".dock-panel-actions .button"));
+        assertFalse(tab.getContextMenu().getItems().contains(item));
+    }
+
+    @Test
+    void maximizeMenuProjectsOnlyTheChosenPanelAndRestoresTheSplit() {
+        DockNode editor = new DockNode(new Label(), "Editor");
+        DockNode log = new DockNode(new Label(), "Log");
+        dockGraph.setRoot(editor);
+        dockGraph.dock(log, editor, DockPosition.BOTTOM);
+        assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
+        var menu = layoutEngine.getDockNodeView(editor).getHeaderContextMenu();
+        editor.setMaximizable(false);
+        Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
+        assertTrue(menu.getItems().getLast().isDisable());
+        editor.setMaximizable(true);
+        Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
+        assertFalse(menu.getItems().getLast().isDisable());
+        menu.getItems().getLast().fire();
+        var view = assertInstanceOf(DockNodeView.class, layoutEngine.buildSceneGraph());
+        assertNull(layoutEngine.getDockNodeView(log));
+        var restore = view.getHeaderContextMenu().getItems().getLast();
+        assertEquals("Restore", restore.getText());
+        restore.fire();
+        assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
+    }
+
+    @Test
+    void doubleClickRespectsPanelPermissionAndIgnoresCommandButtons() {
+        DockNode editor = new DockNode(new Label(), "Editor");
+        dockGraph.setRoot(editor);
+        dockGraph.dock(new DockNode(new Label(), "Log"), editor, DockPosition.RIGHT);
+        layoutEngine.buildSceneGraph();
+        HBox header = layoutEngine.getDockNodeView(editor).getHeader();
+        editor.setMaximizable(false);
+        doubleClickHeader(header, header);
+        assertNull(dockGraph.maximizedElementProperty().get());
+        editor.setMaximizable(true);
+        doubleClickHeader(header, header.lookup(".button"));
+        assertNull(dockGraph.maximizedElementProperty().get());
+        doubleClickHeader(header, header);
+        assertSame(editor, dockGraph.maximizedElementProperty().get());
+    }
+
+    private void doubleClickHeader(HBox header, Node target) {
+        assertNotNull(target);
+        header.getOnMouseClicked().handle(new MouseEvent(header, target, MouseEvent.MOUSE_CLICKED,
+            0, 0, 0, 0, MouseButton.PRIMARY, 2, false, false, false, false, false, false, false,
+            true, false, true, new PickResult(target, 0, 0)));
     }
 
     @Test
@@ -136,6 +220,62 @@ class DockLayoutEngineTest extends ApplicationTest {
         assertNotNull(zone.getBounds());
         assertTrue(zone.getBounds().getWidth() > 0);
         assertTrue(zone.getBounds().getHeight() > 0);
+    }
+
+    @Test
+    void maximizeButtonsFollowPlacementAndSharedTabPermissionWithoutRebuilding() {
+        DockNode editor = new DockNode(new Label(), "Editor");
+        DockNode log = new DockNode(new Label(), "Log");
+        DockNode tasks = new DockNode(new Label(), "Tasks");
+        dockGraph.setRoot(editor);
+        dockGraph.dock(log, editor, DockPosition.BOTTOM);
+        dockGraph.dock(tasks, log, DockPosition.CENTER);
+        layoutEngine.setTitleBarMode(DockTitleBarMode.ALWAYS);
+        layoutEngine.buildSceneGraph();
+        var group = (TabPane) layoutEngine.getViewForElement(log.getParent());
+        Button tab = (Button) group.getTabs().getFirst().getGraphic().lookup(".dock-tab-maximize-button");
+        Button title = (Button) layoutEngine.getDockNodeView(log).getHeader().lookup(".dock-node-maximize-button");
+        Button single = (Button) layoutEngine.getDockNodeView(editor).getHeader().lookup(".dock-node-maximize-button");
+        assertEquals(DockMaximizeButtonMode.AUTO, layoutEngine.getMaximizeButtonMode());
+        assertTrue(single.isVisible());
+        assertTrue(tab.isVisible());
+        assertFalse(title.isManaged());
+        assertEquals("Maximize", tab.getAccessibleText());
+        assertTrue(tab.getGraphic().getStyleClass().contains(DockThemeStyleClasses.DOCK_CONTROL_ICON_MAXIMIZE));
+
+        layoutEngine.setMaximizeButtonMode(DockMaximizeButtonMode.TITLE_ONLY);
+        assertTrue(title.isVisible());
+        assertFalse(tab.isManaged());
+        layoutEngine.setMaximizeButtonMode(DockMaximizeButtonMode.TAB_ONLY);
+        assertFalse(single.isManaged());
+        assertFalse(title.isVisible());
+        assertTrue(tab.isVisible());
+        layoutEngine.setMaximizeButtonMode(DockMaximizeButtonMode.NEVER);
+        assertFalse(tab.isVisible());
+        assertFalse(single.isVisible());
+        assertTrue(dockGraph.canToggleMaximize(log));
+        layoutEngine.setMaximizeButtonMode(DockMaximizeButtonMode.BOTH);
+        assertTrue(title.isManaged());
+        assertTrue(tab.isManaged());
+        tasks.setMaximizable(false);
+        assertFalse(tab.isVisible());
+        assertFalse(title.isManaged());
+        assertTrue(single.isVisible());
+        tasks.setMaximizable(true);
+        dockGraph.setLocked(true);
+        assertFalse(single.isVisible());
+        assertFalse(tab.isManaged());
+        dockGraph.setLocked(false);
+        tab.fire();
+        assertSame(log.getParent(), dockGraph.maximizedElementProperty().get());
+        var expanded = (TabPane) layoutEngine.buildSceneGraph();
+        Button restore = (Button) expanded.getTabs().getFirst().getGraphic().lookup(".dock-tab-maximize-button");
+        assertEquals("Restore", restore.getAccessibleText());
+        assertTrue(restore.getGraphic().getStyleClass().contains(DockThemeStyleClasses.DOCK_CONTROL_ICON_RESTORE));
+        dockGraph.setLocked(true);
+        assertTrue(restore.isVisible());
+        restore.fire();
+        assertNull(dockGraph.maximizedElementProperty().get());
     }
 
     @Test

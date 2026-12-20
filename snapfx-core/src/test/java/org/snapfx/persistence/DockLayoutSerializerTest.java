@@ -696,6 +696,23 @@ class DockLayoutSerializerTest {
     }
 
     @Test
+    void restoredToolWithNewMinimizeRestrictionRemainsAccessible() throws DockLayoutLoadException {
+        DockNode tool = new DockNode("tool", new Label(), "Tool");
+        dockGraph.setRoot(tool);
+        dockGraph.pinToSideBar(tool, Side.RIGHT);
+        String snapshot = serializer.serialize();
+        serializer.setNodeFactory(id -> {
+            DockNode panel = new DockNode(id, new Label(), "Tool");
+            panel.setMinimizable(false);
+            return panel;
+        });
+        serializer.deserialize(snapshot);
+        DockNode restored = assertInstanceOf(DockNode.class, dockGraph.getRoot());
+        assertFalse(restored.isMinimizable());
+        assertTrue(dockGraph.getSideBarNodes(Side.RIGHT).isEmpty());
+    }
+
+    @Test
     void testSerializeAndDeserializePinnedSideBarNodesWithVisibility() throws DockLayoutLoadException {
         DockNode editor = new DockNode("editor", new Label("Editor"), "Editor");
         DockNode console = new DockNode("console", new Label("Console"), "Console");
