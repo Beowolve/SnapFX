@@ -42,6 +42,7 @@ import org.snapfx.model.DockPosition;
 import org.snapfx.persistence.DockLayoutLoadException;
 import org.snapfx.sidebar.DockSideBarMode;
 import org.snapfx.view.DockCloseButtonMode;
+import org.snapfx.view.DockFloatButtonMode;
 import org.snapfx.view.DockMaximizeButtonMode;
 import org.snapfx.view.DockTitleBarMode;
 import javafx.application.Application;
@@ -83,6 +84,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -940,10 +942,13 @@ public class MainDemo extends Application {
         }
     }
 
-    private void onCloseButtonModeChanged(DockCloseButtonMode mode) {
-        if (mode != null) {
-            snapFX.setCloseButtonMode(mode);
-        }
+    private <T extends Enum<T>> ComboBox<T> createButtonModeSelector(List<T> modes, T selected, Consumer<T> setter) {
+        ComboBox<T> selector = new ComboBox<>();
+        selector.getItems().setAll(modes);
+        configureSettingsValueNode(selector);
+        selector.setValue(selected);
+        selector.valueProperty().addListener((obs, previous, mode) -> setter.accept(mode));
+        return selector;
     }
 
     private void onSideBarModeChanged(DockSideBarMode mode) {
@@ -1407,40 +1412,37 @@ public class MainDemo extends Application {
         titleBarMode.valueProperty().addListener((obs, oldVal, newVal) -> onTitleBarModeChanged(newVal));
         addLocalizedSettingsRow(layoutGrid, 0, "demo.settings.label.titleBarMode", titleBarMode);
 
-        ComboBox<DockCloseButtonMode> closeButtonMode = new ComboBox<>();
-        closeButtonMode.getItems().setAll(DockCloseButtonMode.values());
-        configureSettingsValueNode(closeButtonMode);
-        closeButtonMode.setValue(snapFX.getCloseButtonMode());
-        closeButtonMode.valueProperty().addListener((obs, oldVal, newVal) -> onCloseButtonModeChanged(newVal));
-        addLocalizedSettingsRow(layoutGrid, 1, "demo.settings.label.closeButtonMode", closeButtonMode);
-
-        ComboBox<DockMaximizeButtonMode> maximizeMode = new ComboBox<>();
-        maximizeMode.getItems().setAll(DockMaximizeButtonMode.values());
-        configureSettingsValueNode(maximizeMode);
-        maximizeMode.setValue(snapFX.getMaximizeButtonMode());
-        maximizeMode.valueProperty().addListener((obs, oldMode, mode) -> snapFX.setMaximizeButtonMode(mode));
-        addLocalizedSettingsRow(layoutGrid, 2, "demo.settings.label.maximizeButtonMode", maximizeMode);
+        addLocalizedSettingsRow(layoutGrid, 1, "demo.settings.label.closeButtonMode",
+            createButtonModeSelector(List.of(DockCloseButtonMode.AUTO, DockCloseButtonMode.TAB_ONLY,
+                DockCloseButtonMode.TITLE_ONLY, DockCloseButtonMode.BOTH, DockCloseButtonMode.NEVER),
+                snapFX.getCloseButtonMode(), snapFX::setCloseButtonMode));
+        addLocalizedSettingsRow(layoutGrid, 2, "demo.settings.label.floatButtonMode",
+            createButtonModeSelector(List.of(DockFloatButtonMode.values()),
+                snapFX.getFloatButtonMode(), snapFX::setFloatButtonMode));
+        addLocalizedSettingsRow(layoutGrid, 3, "demo.settings.label.maximizeButtonMode",
+            createButtonModeSelector(List.of(DockMaximizeButtonMode.values()),
+                snapFX.getMaximizeButtonMode(), snapFX::setMaximizeButtonMode));
 
         ComboBox<DockDropVisualizationMode> dropMode = new ComboBox<>();
         dropMode.getItems().setAll(DockDropVisualizationMode.values());
         configureSettingsValueNode(dropMode);
         dropMode.setValue(snapFX.getDropVisualizationMode());
         dropMode.valueProperty().addListener((obs, oldVal, newVal) -> onDropVisualizationModeChanged(newVal));
-        addLocalizedSettingsRow(layoutGrid, 3, "demo.settings.label.dropVisualization", dropMode);
+        addLocalizedSettingsRow(layoutGrid, 4, "demo.settings.label.dropVisualization", dropMode);
 
         CheckBox lockCheckBox = new CheckBox();
         demoTextLocalization.bind(lockCheckBox, "demo.settings.value.locked");
         configureSettingsValueNode(lockCheckBox);
         lockCheckBox.selectedProperty().bindBidirectional(lockLayoutProperty);
-        addLocalizedSettingsRow(layoutGrid, 4, "demo.settings.label.layoutLock", lockCheckBox);
-        addLocalizedSettingsRow(layoutGrid, 5, "demo.settings.label.titleBarModeNodes", createTitleBarNodesMenu());
-        addLocalizedSettingsRow(layoutGrid, 6, "demo.settings.label.alwaysTabbedNodes", createAlwaysTabbedNodesMenu());
-        addLocalizedSettingsRow(layoutGrid, 7, "demo.settings.label.minimizable",
+        addLocalizedSettingsRow(layoutGrid, 5, "demo.settings.label.layoutLock", lockCheckBox);
+        addLocalizedSettingsRow(layoutGrid, 6, "demo.settings.label.titleBarModeNodes", createTitleBarNodesMenu());
+        addLocalizedSettingsRow(layoutGrid, 7, "demo.settings.label.alwaysTabbedNodes", createAlwaysTabbedNodesMenu());
+        addLocalizedSettingsRow(layoutGrid, 8, "demo.settings.label.minimizable",
             createPanelMenu(DockNode::isMinimizable, DockNode::setMinimizable));
-        addLocalizedSettingsRow(layoutGrid, 8, "demo.settings.label.maximizable",
+        addLocalizedSettingsRow(layoutGrid, 9, "demo.settings.label.maximizable",
             createPanelMenu(DockNode::isMaximizable, DockNode::setMaximizable));
-        addLocalizedSettingsRow(layoutGrid, 9, "demo.settings.label.expand", createExpandMenu());
-        addLocalizedSettingsRow(layoutGrid, 10, "demo.settings.label.action", createPanelInfoMenu());
+        addLocalizedSettingsRow(layoutGrid, 10, "demo.settings.label.expand", createExpandMenu());
+        addLocalizedSettingsRow(layoutGrid, 11, "demo.settings.label.action", createPanelInfoMenu());
         if (debugTab != null) {
             Button inspector = new Button();
             inspector.setId("open-debug-view");
@@ -1452,7 +1454,7 @@ public class MainDemo extends Application {
             overlay.setOnAction(event -> setDebugOverlayEnabled(overlay.isSelected()));
             HBox diagnostics = new HBox(8, inspector, overlay);
             diagnostics.setAlignment(Pos.CENTER_LEFT);
-            addLocalizedSettingsRow(layoutGrid, 11, "demo.settings.label.diagnostics", diagnostics);
+            addLocalizedSettingsRow(layoutGrid, 12, "demo.settings.label.diagnostics", diagnostics);
         }
         VBox layoutSection = createLocalizedSettingsSection("demo.settings.section.layout", layoutGrid);
 

@@ -7,6 +7,7 @@ These are starting values for a fresh workspace. Set application defaults before
 | Layout lock | off | `setLocked` |
 | Title bars | AUTO | `setTitleBarMode` |
 | Close buttons | BOTH | `setCloseButtonMode` |
+| Float buttons (development) | BOTH | `setFloatButtonMode` |
 | Maximize buttons (development) | AUTO | `setMaximizeButtonMode` |
 | Close policy | HIDE | `setDefaultCloseBehavior` |
 | Drop overlay | DEFAULT | `setDropVisualizationMode` |
@@ -26,7 +27,7 @@ These are starting values for a fresh workspace. Set application defaults before
 
 ## Coordinate titles and close actions
 
-Title bar choices are ALWAYS, NEVER and AUTO. Close buttons can be TAB_ONLY, TITLE_ONLY or BOTH. A hidden header removes the place where a title button would appear. Retain a keyboard action or a menu command when hiding controls. A button's visibility is separate from the [close policy](/closing).
+Title bar choices are ALWAYS, NEVER and AUTO. A hidden header removes the place where a title button would appear. Retain a keyboard action or a menu command when hiding controls. A button's visibility is separate from the [close policy](/closing).
 
 ## Panel actions and permissions
 
@@ -46,11 +47,11 @@ console.setMaximizable(true);
 
 Use `HEADER` or `MENU` to limit the command to one surface. Updating the caption also updates the button's accessible name. Configure actions and permissions in your [panel factory](/persistence) so restored instances receive them too. When minimization is disabled, a saved sidebar tool returns to the corresponding edge of the main layout.
 
-### Choose where to show the maximize button
+### Choose where to show panel buttons
 
-In **Settings → Layout → Maximize Button Mode**, choose a placement for all docked panels, including those inside floating windows. The button next to Float switches to Restore when expanded. A panel that already fills its window needs no button.
+In **Settings → Layout**, choose independent placements for Close, Float and Maximize. Changes apply immediately to the main layout and panels inside floating windows. The floating window's own controls stay separate.
 
-| `DockMaximizeButtonMode` | Placement |
+| Mode | Placement |
 | --- | --- |
 | `AUTO` | Title bar for standalone panels and tab header for grouped panels |
 | `TAB_ONLY` | Tab headers only |
@@ -58,7 +59,15 @@ In **Settings → Layout → Maximize Button Mode**, choose a placement for all 
 | `BOTH` | Both locations when present |
 | `NEVER` | No button |
 
-For example, call `workspace.setMaximizeButtonMode(DockMaximizeButtonMode.NEVER)` to keep the menu, double-click and keyboard actions without the button. Use `editor.setMaximizable(false)` to prevent expansion through every entry point.
+For example, show Close once per panel, hide Float and put Maximize only on tab headers. The three mode types are in `org.snapfx.view`.
+
+```java
+workspace.setCloseButtonMode(DockCloseButtonMode.AUTO);
+workspace.setFloatButtonMode(DockFloatButtonMode.NEVER);
+workspace.setMaximizeButtonMode(DockMaximizeButtonMode.TAB_ONLY);
+```
+
+Hiding a button leaves other entry points available. To restrict user actions, set `setCloseable(false)`, `setFloatable(false)` or `setMaximizable(false)` on the panel. Maximize switches to Restore when expanded. A panel that already fills its window needs no maximize button.
 
 Double-click a panel header or tab to expand it within its window. Use the same gesture or **Restore** to return. A tab group expands together and every member must allow it. Locking prevents expansion but still lets users restore. Moving or removing a panel ends the expanded view. A saved layout always contains the full tree.
 

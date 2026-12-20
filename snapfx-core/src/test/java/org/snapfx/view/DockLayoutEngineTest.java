@@ -480,6 +480,57 @@ class DockLayoutEngineTest extends ApplicationTest {
     }
 
     @Test
+    void closeAndFloatModesUpdateBothSurfacesAndPreservePermissions() {
+        DockNode editor = new DockNode(new Label(), "Editor");
+        DockNode log = new DockNode(new Label(), "Log");
+        DockNode tasks = new DockNode(new Label(), "Tasks");
+        dockGraph.setRoot(editor);
+        dockGraph.dock(log, editor, DockPosition.BOTTOM);
+        dockGraph.dock(tasks, log, DockPosition.CENTER);
+        layoutEngine.setTitleBarMode(DockTitleBarMode.ALWAYS);
+        layoutEngine.buildSceneGraph();
+        var group = (TabPane) layoutEngine.getViewForElement(log.getParent());
+        Tab tab = group.getTabs().getFirst();
+        Button detach = (Button) tab.getGraphic().lookup(".dock-tab-float-button");
+        DockNodeView title = layoutEngine.getDockNodeView(log);
+        DockNodeView single = layoutEngine.getDockNodeView(editor);
+        assertEquals(DockCloseButtonMode.BOTH, layoutEngine.getCloseButtonMode());
+        assertEquals(DockFloatButtonMode.BOTH, layoutEngine.getFloatButtonMode());
+
+        for (DockMaximizeButtonMode mode : DockMaximizeButtonMode.values()) {
+            layoutEngine.setCloseButtonMode(DockCloseButtonMode.valueOf(mode.name()));
+            layoutEngine.setFloatButtonMode(DockFloatButtonMode.valueOf(mode.name()));
+            boolean onTab = switch (mode) {
+                case AUTO, TAB_ONLY, BOTH -> true;
+                default -> false;
+            };
+            boolean onTitle = mode == DockMaximizeButtonMode.TITLE_ONLY || mode == DockMaximizeButtonMode.BOTH;
+            boolean standalone = onTitle || mode == DockMaximizeButtonMode.AUTO;
+            assertEquals(onTab, tab.isClosable(), mode.name());
+            assertEquals(onTab, detach.isManaged(), mode.name());
+            assertEquals(onTitle, title.isFloatButtonVisible(), mode.name());
+            assertEquals(onTitle, title.isCloseButtonVisible(), mode.name());
+            assertEquals(standalone, single.isFloatButtonVisible(), mode.name());
+            assertEquals(standalone, single.isCloseButtonVisible(), mode.name());
+        }
+
+        layoutEngine.setCloseButtonMode(DockCloseButtonMode.BOTH);
+        assertTrue(tab.isClosable());
+        assertFalse(detach.isVisible());
+        layoutEngine.setFloatButtonMode(DockFloatButtonMode.BOTH);
+        log.setFloatable(false);
+        log.setCloseable(false);
+        assertFalse(tab.isClosable());
+        assertFalse(detach.isVisible());
+        assertFalse(title.isCloseButtonVisible());
+        assertFalse(title.isFloatButtonVisible());
+        assertTrue(single.isCloseButtonVisible());
+        dockGraph.setLocked(true);
+        assertFalse(single.isCloseButtonVisible());
+        assertFalse(single.isFloatButtonVisible());
+    }
+
+    @Test
     void testCloseButtonModeTitleOnlyHidesTabClose() {
         DockNode node1 = new DockNode(new Label("Test1"), "Node 1");
         DockNode node2 = new DockNode(new Label("Test2"), "Node 2");

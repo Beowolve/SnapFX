@@ -82,7 +82,10 @@ public class DockLayoutEngine {
     private static final double LEAF_DROP_ZONE_MAX_RATIO = 0.30;
     private static final double LEAF_DROP_ZONE_INSET_PX = 12.0;
 
-    private DockCloseButtonMode closeButtonMode = DockCloseButtonMode.BOTH;
+    private final SimpleObjectProperty<DockCloseButtonMode> closeMode =
+        new SimpleObjectProperty<>(DockCloseButtonMode.BOTH);
+    private final SimpleObjectProperty<DockFloatButtonMode> floatMode =
+        new SimpleObjectProperty<>(DockFloatButtonMode.BOTH);
     private final SimpleObjectProperty<DockMaximizeButtonMode> maximizeMode =
         new SimpleObjectProperty<>(DockMaximizeButtonMode.AUTO);
     private final Map<DockTabPane, BooleanBinding> groupZoomPermissions = new HashMap<>();
@@ -191,7 +194,8 @@ public class DockLayoutEngine {
         dockNode.titleBarModeProperty().addListener(titleBarModeListener);
         registerCleanupTask(nodeView, () -> dockNode.titleBarModeProperty().removeListener(titleBarModeListener));
         applyTitleBarVisibility(nodeView, dockNode);
-        applyTitleCloseVisibility(nodeView, dockNode);
+        nodeView.bindCloseButtonVisible(closeVisible(dockNode, false));
+        nodeView.bindFloatButtonVisible(floatVisible(dockNode, false));
 
         return nodeView;
     }
@@ -379,7 +383,7 @@ public class DockLayoutEngine {
             tab.textProperty().bind(dockNode.titleProperty());
             tab.getStyleClass().add(DockThemeStyleClasses.DOCK_TAB_GRAPHIC);
             setupTabDragHandlers(tab, dockNode);
-            bindTabCloseable(tab, dockNode);
+            tab.closableProperty().bind(closeVisible(dockNode, true));
             tab.setContextMenu(createTabContextMenu(ownerTabPane, dockNode));
             tab.setOnCloseRequest(event -> {
                 handleCloseRequest(dockNode, DockCloseSource.TAB);
@@ -390,11 +394,8 @@ public class DockLayoutEngine {
             tab.setGraphic(tabHeader.node());
             tab.getProperties().put(TAB_CLEANUP_KEY, tabHeader.cleanup());
             tab.getStyleClass().add(DockThemeStyleClasses.DOCK_TAB_GRAPHIC);
-            if (!shouldShowTabCloseButton()) {
-                tab.setClosable(false);
-            } else {
-                tab.closableProperty().bind(dockGraph.lockedProperty().not());
-            }
+            tab.closableProperty().bind(Bindings.createBooleanBinding(
+                () -> closeMode.get().showTabClose() && !dockGraph.isLocked(), closeMode, dockGraph.lockedProperty()));
             tab.setOnClosed(event -> {
                 if (element.getParent() != null) {
                     element.removeFromParent();
@@ -558,7 +559,7 @@ public class DockLayoutEngine {
         BooleanBinding allowed = tabs == null ? zoomPermission(panel, panel)
             : groupZoomPermissions.computeIfAbsent(tabs, group -> zoomPermission(panel, group));
         button.visibleProperty().bind(Bindings.createBooleanBinding(
-            () -> allowed.get() && maximizeMode.get().shows(tabHeader, tabs != null), allowed, maximizeMode));
+            () -> allowed.get() && maximizeMode.get().placement.shows(tabHeader, tabs != null), allowed, maximizeMode));
         button.managedProperty().bind(button.visibleProperty());
         int index = tabHeader ? header.getChildren().size() : header.getChildren().size() - 1;
         header.getChildren().add(index, button);
@@ -823,10 +824,7 @@ public class DockLayoutEngine {
         floatButton.setGraphic(createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_FLOAT));
         floatButton.setTooltip(new Tooltip(text("dock.layout.tooltip.floatWindow")));
         floatButton.accessibleTextProperty().bind(floatButton.tooltipProperty().flatMap(Tooltip::textProperty));
-        floatButton.visibleProperty().bind(
-            dockNode.floatableProperty()
-                .and(dockGraph.lockedProperty().not())
-        );
+        floatButton.visibleProperty().bind(floatVisible(dockNode, true));
         floatButton.managedProperty().bind(floatButton.visibleProperty());
         floatButton.setOnAction(e -> {
             handleFloatRequest(dockNode);
@@ -913,41 +911,22 @@ public class DockLayoutEngine {
         return false;
     }
 
-    /**
-     * Binds the closeable property of a tab to the DockNode and DockGraph locked state.
-     * @param tab The Tab
-     * @param dockNode The DockNode
-     */
-    private void bindTabCloseable(Tab tab, DockNode dockNode) {
-        if (!shouldShowTabCloseButton()) {
-            tab.setClosable(false);
-            return;
-        }
-        tab.closableProperty().bind(
-            dockNode.closeableProperty().and(dockGraph.lockedProperty().not())
-        );
+    private BooleanBinding closeVisible(DockNode panel, boolean tabHeader) {
+        return Bindings.createBooleanBinding(
+            () -> panel.isCloseable() && !dockGraph.isLocked()
+                && closeMode.get().placement.shows(tabHeader, panel.getParent() instanceof DockTabPane),
+            closeMode, panel.closeableProperty(), dockGraph.lockedProperty());
+    }
+
+    private BooleanBinding floatVisible(DockNode panel, boolean tabHeader) {
+        return Bindings.createBooleanBinding(
+            () -> panel.isFloatable() && !dockGraph.isLocked()
+                && floatMode.get().placement.shows(tabHeader, panel.getParent() instanceof DockTabPane),
+            floatMode, panel.floatableProperty(), dockGraph.lockedProperty());
     }
 
     private void applyTitleBarVisibility(DockNodeView nodeView, DockNode dockNode) {
         nodeView.setHeaderVisible(shouldShowTitleBar(dockNode));
-    }
-
-    private void applyTitleCloseVisibility(DockNodeView nodeView, DockNode dockNode) {
-        if (shouldShowTitleCloseButton()) {
-            nodeView.bindCloseButtonVisible(
-                dockNode.closeableProperty().and(dockGraph.lockedProperty().not())
-            );
-        } else {
-            nodeView.setCloseButtonVisible(false);
-        }
-    }
-
-    private boolean shouldShowTabCloseButton() {
-        return closeButtonMode.showTabClose();
-    }
-
-    private boolean shouldShowTitleCloseButton() {
-        return closeButtonMode.showTitleClose();
     }
 
     private boolean shouldShowTitleBar(DockNode dockNode) {
@@ -1531,7 +1510,7 @@ public class DockLayoutEngine {
      * @return close-button mode
      */
     public DockCloseButtonMode getCloseButtonMode() {
-        return closeButtonMode;
+        return closeMode.get();
     }
 
     /**
@@ -1541,8 +1520,26 @@ public class DockLayoutEngine {
      */
     public void setCloseButtonMode(DockCloseButtonMode closeButtonMode) {
         if (closeButtonMode != null) {
-            this.closeButtonMode = closeButtonMode;
+            closeMode.set(closeButtonMode);
         }
+    }
+
+    /**
+     * Changes the placement of float buttons on existing and future panels.
+     * @param mode placement to apply, or null to leave it unchanged
+     */
+    public void setFloatButtonMode(DockFloatButtonMode mode) {
+        if (mode != null) {
+            floatMode.set(mode);
+        }
+    }
+
+    /**
+     * Returns the current placement of float buttons.
+     * @return the configured mode, initially {@link DockFloatButtonMode#BOTH}
+     */
+    public DockFloatButtonMode getFloatButtonMode() {
+        return floatMode.get();
     }
 
     /**

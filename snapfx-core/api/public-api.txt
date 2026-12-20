@@ -103,6 +103,8 @@ public class org.snapfx.SnapFX {
   public org.snapfx.dnd.DockDropVisualizationMode getDropVisualizationMode();
   public void setCloseButtonMode(org.snapfx.view.DockCloseButtonMode);
   public org.snapfx.view.DockCloseButtonMode getCloseButtonMode();
+  public void setFloatButtonMode(org.snapfx.view.DockFloatButtonMode);
+  public org.snapfx.view.DockFloatButtonMode getFloatButtonMode();
   public void setMaximizeButtonMode(org.snapfx.view.DockMaximizeButtonMode);
   public org.snapfx.view.DockMaximizeButtonMode getMaximizeButtonMode();
   public void setTitleBarMode(org.snapfx.view.DockTitleBarMode);
@@ -349,6 +351,8 @@ public final class org.snapfx.floating.DockFloatingWindow {
   public void setOnNodeFloatRequest(java.util.function.Consumer<org.snapfx.model.DockNode>);
   public void setOnNodePinToSideBarRequest(java.util.function.BiConsumer<org.snapfx.model.DockNode, javafx.geometry.Side>);
   public void setTextResolver(java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
+  public void setCloseButtonMode(org.snapfx.view.DockCloseButtonMode);
+  public void setFloatButtonMode(org.snapfx.view.DockFloatButtonMode);
   public void setMaximizeButtonMode(org.snapfx.view.DockMaximizeButtonMode);
   public void refreshLocalization();
   public void setSnappingEnabled(boolean);
@@ -649,6 +653,8 @@ public final class org.snapfx.view.DockCloseButtonMode extends java.lang.Enum<or
   public static final org.snapfx.view.DockCloseButtonMode TAB_ONLY;
   public static final org.snapfx.view.DockCloseButtonMode TITLE_ONLY;
   public static final org.snapfx.view.DockCloseButtonMode BOTH;
+  public static final org.snapfx.view.DockCloseButtonMode AUTO;
+  public static final org.snapfx.view.DockCloseButtonMode NEVER;
   public static org.snapfx.view.DockCloseButtonMode[] values();
   public static org.snapfx.view.DockCloseButtonMode valueOf(java.lang.String);
   public boolean showTabClose();
@@ -677,6 +683,16 @@ public final class org.snapfx.view.DockDropZoneType extends java.lang.Enum<org.s
   public static org.snapfx.view.DockDropZoneType valueOf(java.lang.String);
 }
 
+public final class org.snapfx.view.DockFloatButtonMode extends java.lang.Enum<org.snapfx.view.DockFloatButtonMode> {
+  public static final org.snapfx.view.DockFloatButtonMode AUTO;
+  public static final org.snapfx.view.DockFloatButtonMode TAB_ONLY;
+  public static final org.snapfx.view.DockFloatButtonMode TITLE_ONLY;
+  public static final org.snapfx.view.DockFloatButtonMode BOTH;
+  public static final org.snapfx.view.DockFloatButtonMode NEVER;
+  public static org.snapfx.view.DockFloatButtonMode[] values();
+  public static org.snapfx.view.DockFloatButtonMode valueOf(java.lang.String);
+}
+
 public class org.snapfx.view.DockLayoutEngine {
   public static final java.lang.String TAB_DOCK_NODE_KEY = "snapfx.tabDockNode";
   public org.snapfx.view.DockLayoutEngine(org.snapfx.model.DockGraph, org.snapfx.dnd.DockDragService);
@@ -692,6 +708,8 @@ public class org.snapfx.view.DockLayoutEngine {
   public void setTextResolver(java.util.function.BiFunction<java.lang.String, java.lang.Object[], java.lang.String>);
   public org.snapfx.view.DockCloseButtonMode getCloseButtonMode();
   public void setCloseButtonMode(org.snapfx.view.DockCloseButtonMode);
+  public void setFloatButtonMode(org.snapfx.view.DockFloatButtonMode);
+  public org.snapfx.view.DockFloatButtonMode getFloatButtonMode();
   public void setMaximizeButtonMode(org.snapfx.view.DockMaximizeButtonMode);
   public org.snapfx.view.DockMaximizeButtonMode getMaximizeButtonMode();
   public org.snapfx.view.DockTitleBarMode getTitleBarMode();

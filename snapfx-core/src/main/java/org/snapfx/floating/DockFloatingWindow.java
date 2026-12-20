@@ -12,6 +12,8 @@ import org.snapfx.model.DockTabPane;
 import org.snapfx.theme.DockThemeStyleClasses;
 import org.snapfx.view.DockDropZone;
 import org.snapfx.view.DockDropZoneType;
+import org.snapfx.view.DockCloseButtonMode;
+import org.snapfx.view.DockFloatButtonMode;
 import org.snapfx.view.DockLayoutEngine;
 import org.snapfx.view.DockMaximizeButtonMode;
 import org.snapfx.view.internal.DockPanelControls;
@@ -619,6 +621,22 @@ public final class DockFloatingWindow {
     public void setTextResolver(BiFunction<String, Object[], String> textResolver) {
         this.textResolver = textResolver == null ? DEFAULT_TEXT_RESOLVER : textResolver;
         floatingLayoutEngine.setTextResolver(this.textResolver);
+    }
+
+    /**
+     * Places panel close buttons without changing the floating stage close control.
+     * @param mode placement to apply, or null to leave it unchanged
+     */
+    public void setCloseButtonMode(DockCloseButtonMode mode) {
+        floatingLayoutEngine.setCloseButtonMode(mode);
+    }
+
+    /**
+     * Places float buttons in this window's dock layout.
+     * @param mode placement to apply, or null to leave it unchanged
+     */
+    public void setFloatButtonMode(DockFloatButtonMode mode) {
+        floatingLayoutEngine.setFloatButtonMode(mode);
     }
 
     /**
@@ -2513,20 +2531,14 @@ public final class DockFloatingWindow {
     }
 
     private void updateInnerNodeActionVisibility() {
-        boolean showNodeActions = getDockNodes().size() > 1;
         List<DockNode> nodes = getDockNodes();
-        for (DockNode node : nodes) {
-            DockNodeView nodeView = floatingLayoutEngine.getDockNodeView(node);
-            if (nodeView == null) {
-                continue;
-            }
-            if (showNodeActions) {
-                nodeView.bindFloatButtonVisible(floatingGraph.lockedProperty().not());
-                nodeView.bindCloseButtonVisible(node.closeableProperty().and(floatingGraph.lockedProperty().not()));
-            } else {
-                nodeView.setFloatButtonVisible(false);
-                nodeView.setCloseButtonVisible(false);
-            }
+        if (nodes.size() != 1) {
+            return;
+        }
+        DockNodeView view = floatingLayoutEngine.getDockNodeView(nodes.getFirst());
+        if (view != null) {
+            view.setFloatButtonVisible(false);
+            view.setCloseButtonVisible(false);
         }
     }
 

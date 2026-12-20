@@ -34,6 +34,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import org.snapfx.model.DockPanelAction;
+import org.snapfx.view.DockCloseButtonMode;
+import org.snapfx.view.DockFloatButtonMode;
 import org.snapfx.view.DockMaximizeButtonMode;
 import javafx.geometry.Bounds;
 import javafx.css.PseudoClass;
@@ -441,7 +443,7 @@ class SnapFXTest {
     }
 
     @Test
-    void maximizePlacementAppliesToNewAndExistingFloatingLayouts() {
+    void buttonPlacementAppliesToNewAndExistingFloatingLayouts() {
         var host = new AtomicReference<DockFloatingWindow>();
         var editor = new AtomicReference<DockNode>();
         runOnFxThreadAndWait(() -> {
@@ -450,13 +452,24 @@ class SnapFXTest {
             snapFX.initialize(stage);
             assertEquals(DockMaximizeButtonMode.AUTO, snapFX.getMaximizeButtonMode());
             snapFX.setMaximizeButtonMode(DockMaximizeButtonMode.NEVER);
+            snapFX.setCloseButtonMode(DockCloseButtonMode.NEVER);
+            snapFX.setFloatButtonMode(DockFloatButtonMode.TAB_ONLY);
             editor.set(snapFX.dock(new Label("Editor"), "Editor"));
             host.set(snapFX.floatNode(editor.get()));
             host.get().dockNode(new DockNode(new Label(), "Log"), editor.get(), DockPosition.BOTTOM, null);
         });
         runOnFxThreadAndWait(() -> {
             try {
-                var header = host.get().getDockNodeView(editor.get()).getHeader();
+                var view = host.get().getDockNodeView(editor.get());
+                assertFalse(view.isCloseButtonVisible());
+                assertFalse(view.isFloatButtonVisible());
+                snapFX.setCloseButtonMode(DockCloseButtonMode.AUTO);
+                snapFX.setFloatButtonMode(DockFloatButtonMode.AUTO);
+                assertTrue(view.isCloseButtonVisible());
+                assertTrue(view.isFloatButtonVisible());
+                editor.get().setFloatable(false);
+                assertFalse(view.isFloatButtonVisible());
+                var header = view.getHeader();
                 Button button = (Button) header.lookup(".dock-node-maximize-button");
                 assertFalse(button.isManaged());
                 snapFX.setMaximizeButtonMode(DockMaximizeButtonMode.AUTO);

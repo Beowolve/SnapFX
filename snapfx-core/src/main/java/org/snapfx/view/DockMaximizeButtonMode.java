@@ -6,23 +6,19 @@ package org.snapfx.view;
  */
 public enum DockMaximizeButtonMode {
     /** Use the tab header for grouped panels and the title bar for standalone panels. */
-    AUTO,
+    AUTO(DockButtonPlacement.AUTO),
     /** Show the button only in tab headers. */
-    TAB_ONLY,
+    TAB_ONLY(DockButtonPlacement.TAB_ONLY),
     /** Show the button only in visible panel title bars. */
-    TITLE_ONLY,
+    TITLE_ONLY(DockButtonPlacement.TITLE_ONLY),
     /** Show the button in both locations when present. */
-    BOTH,
+    BOTH(DockButtonPlacement.BOTH),
     /** Hide the button while retaining menu, double-click and shortcut actions. */
-    NEVER;
+    NEVER(DockButtonPlacement.NEVER);
 
-    boolean shows(boolean tabHeader, boolean tabbed) {
-        return switch (this) {
-            case AUTO -> tabHeader == tabbed;
-            case TAB_ONLY -> tabHeader;
-            case TITLE_ONLY -> !tabHeader;
-            case BOTH -> true;
-            case NEVER -> false;
-        };
+    final DockButtonPlacement placement;
+
+    DockMaximizeButtonMode(DockButtonPlacement placement) {
+        this.placement = placement;
     }
 }

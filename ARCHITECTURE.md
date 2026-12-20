@@ -327,7 +327,7 @@ DockNodeView extends VBox {
 ```
 
 **Behavior**:
-- Header with title, float button, and close button
+- Header with title, application actions and configurable float, maximize and close buttons
 - Float button reacts to `floatable` and `locked`
 - Close button reacts to `closeable` and `locked`
 - Content is bound from DockNode
@@ -762,7 +762,7 @@ SplitPane(H) { SplitPane(H) { A, B }, C }
 
 ### Panel commands and maximization
 
-The workspace propagates `DockMaximizeButtonMode` to existing and future floating layouts. Placement updates live. Each tab group shares a permission binding across its controls. An unavailable button takes no layout space. The floating stage retains separate maximize and restore controls.
+The workspace propagates independent close, float and maximize modes to existing and future floating layouts. Each mode delegates to the same placement rules. Visibility bindings update existing controls without rebuilding the layout. Each tab group shares a maximization permission binding. An unavailable button takes no layout space. The floating stage retains separate window controls.
 
 Each `DockNode` owns its ordered command list. Headers and menus create separate controls bound to each command's observable label and disabled state. Weak list listeners keep discarded views collectible. Applications recreate commands and permissions in their node factory.
 

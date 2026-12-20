@@ -34,6 +34,7 @@ import org.snapfx.theme.DockThemeStyleClasses;
 import org.snapfx.theme.DockThemeStylesheetManager;
 import com.google.gson.JsonArray;
 import org.snapfx.view.DockCloseButtonMode;
+import org.snapfx.view.DockFloatButtonMode;
 import org.snapfx.view.DockMaximizeButtonMode;
 import org.snapfx.view.DockLayoutEngine;
 import org.snapfx.view.DockTitleBarMode;
@@ -2532,6 +2533,8 @@ public class SnapFX {
             return;
         }
         floatingWindow.setTextResolver(this::text);
+        floatingWindow.setCloseButtonMode(getCloseButtonMode());
+        floatingWindow.setFloatButtonMode(getFloatButtonMode());
         floatingWindow.setMaximizeButtonMode(getMaximizeButtonMode());
         floatingWindow.setOnAttachRequested(() -> attachFloatingWindow(floatingWindow));
         floatingWindow.setOnCloseRequested(() -> handleFloatingWindowCloseRequested(floatingWindow));
@@ -2834,13 +2837,15 @@ public class SnapFX {
     }
 
     /**
-     * Sets the close-button mode used by layout views.
-     *
-     * @param mode close-button mode
+     * Places panel close buttons in the main and floating layouts without changing
+     * the close policy or the floating stage controls.
+     * @param mode placement to apply, or null to leave it unchanged
      */
     public void setCloseButtonMode(DockCloseButtonMode mode) {
-        layoutEngine.setCloseButtonMode(mode);
-        requestRebuild();
+        if (mode != null) {
+            layoutEngine.setCloseButtonMode(mode);
+            floatingWindows.forEach(window -> window.setCloseButtonMode(mode));
+        }
     }
 
     /**
@@ -2850,6 +2855,26 @@ public class SnapFX {
      */
     public DockCloseButtonMode getCloseButtonMode() {
         return layoutEngine.getCloseButtonMode();
+    }
+
+    /**
+     * Places float buttons in the main and floating layouts. To prevent interactive
+     * detaching, use {@link DockNode#setFloatable(boolean)}.
+     * @param mode placement to apply, or null to leave it unchanged
+     */
+    public void setFloatButtonMode(DockFloatButtonMode mode) {
+        if (mode != null) {
+            layoutEngine.setFloatButtonMode(mode);
+            floatingWindows.forEach(window -> window.setFloatButtonMode(mode));
+        }
+    }
+
+    /**
+     * Returns the placement of panel float buttons.
+     * @return the configured mode, initially {@link DockFloatButtonMode#BOTH}
+     */
+    public DockFloatButtonMode getFloatButtonMode() {
+        return layoutEngine.getFloatButtonMode();
     }
 
     /**

@@ -31,6 +31,9 @@ import org.snapfx.model.DockPosition;
 import org.snapfx.persistence.DockLayoutLoadException;
 import org.snapfx.shortcuts.DockShortcutAction;
 import org.snapfx.sidebar.DockSideBarMode;
+import org.snapfx.view.DockCloseButtonMode;
+import org.snapfx.view.DockFloatButtonMode;
+import org.snapfx.view.DockMaximizeButtonMode;
 
 import java.util.EnumSet;
 import java.util.List;
