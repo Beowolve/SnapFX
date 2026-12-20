@@ -261,20 +261,22 @@ class SnapFXTest {
 
     @Test
     void panelShortcutsRespectPermissionsAndRestoreTheVisiblePanel() {
-        DockNode editor = snapFX.dock(new Label("Editor"), "Editor");
-        snapFX.dock(new Label("Log"), "Log", editor, DockPosition.BOTTOM);
-        snapFX.buildLayout();
-        editor.setMinimizable(false);
-        editor.setMaximizable(false);
-        assertFalse(snapFX.executeShortcutAction(DockShortcutAction.MINIMIZE_ACTIVE_NODE, editor.getContent()));
-        assertFalse(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
-        editor.setMaximizable(true);
-        assertTrue(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
-        assertSame(editor, snapFX.getDockGraph().maximizedElementProperty().get());
-        assertTrue(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
-        editor.setMinimizable(true);
-        assertTrue(snapFX.executeShortcutAction(DockShortcutAction.MINIMIZE_ACTIVE_NODE, editor.getContent()));
-        assertTrue(snapFX.isPinnedToSideBar(editor));
+        runOnFxThreadAndWait(() -> {
+            DockNode editor = snapFX.dock(new Label("Editor"), "Editor");
+            snapFX.dock(new Label("Log"), "Log", editor, DockPosition.BOTTOM);
+            snapFX.buildLayout();
+            editor.setMinimizable(false);
+            editor.setMaximizable(false);
+            assertFalse(snapFX.executeShortcutAction(DockShortcutAction.MINIMIZE_ACTIVE_NODE, editor.getContent()));
+            assertFalse(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
+            editor.setMaximizable(true);
+            assertTrue(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
+            assertSame(editor, snapFX.getDockGraph().maximizedElementProperty().get());
+            assertTrue(snapFX.executeShortcutAction(DockShortcutAction.TOGGLE_ACTIVE_MAXIMIZED, editor.getContent()));
+            editor.setMinimizable(true);
+            assertTrue(snapFX.executeShortcutAction(DockShortcutAction.MINIMIZE_ACTIVE_NODE, editor.getContent()));
+            assertTrue(snapFX.isPinnedToSideBar(editor));
+        });
     }
 
     @Test

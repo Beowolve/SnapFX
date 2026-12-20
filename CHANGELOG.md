@@ -25,6 +25,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ### Fixes
 
+- Prevent panel shortcuts from overflowing the stack or targeting unrelated panels when focus is in an application tab outside the workspace.
 - Mark the latest stable guide as maintained and distinguish it from development documentation in the version menu.
 
 ### Documentation

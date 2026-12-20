@@ -359,7 +359,9 @@ public final class DockShortcutController {
     }
 
     /**
-     * Resolves the active {@link DockNode} for shortcut actions from event/focus context with root fallback.
+     * Resolves the active {@link DockNode} from the event or focus owner.
+     * Only use the model fallback when neither supplies a node. A focused host control
+     * outside the workspace must not redirect a command to an unrelated panel.
      *
      * @param eventTarget event target object ({@link Node}, {@link Scene}, or other)
      * @param fallbackScene fallback scene used for focus lookup
@@ -374,11 +376,9 @@ public final class DockShortcutController {
         }
 
         Node focusedNode = resolveFocusedNode(eventTarget, fallbackScene);
-        DockNode nodeFromFocus = resolveDockNodeFromHierarchy(focusedNode);
-        if (nodeFromFocus != null) {
-            return nodeFromFocus;
+        if (focusedNode != null || targetNode != null) {
+            return focusedNode == targetNode ? null : resolveDockNodeFromHierarchy(focusedNode);
         }
-
         return resolveSelectedDockNode(fallbackRoot);
     }
 
@@ -411,10 +411,8 @@ public final class DockShortcutController {
         if (tabNode instanceof DockNode dockNode) {
             return dockNode;
         }
-        if (selectedTab.getContent() != null) {
-            return resolveDockNodeFromHierarchy(selectedTab.getContent());
-        }
-        return null;
+        // Walking up from arbitrary tab content would revisit this same TabPane.
+        return selectedTab.getContent() instanceof DockNodeView view ? view.getDockNode() : null;
     }
 
     private DockNode resolveSelectedDockNode(DockElement element) {

@@ -14,6 +14,8 @@ Use JavaFX's platform shortcut modifier (Ctrl on Windows and Linux, Command on m
 
 The two development actions honor [panel permissions](/configuration#panel-actions-and-permissions). Maximizing a docked group leaves the operating system window size unchanged.
 
+When focus is inside a regular JavaFX tab, panel shortcuts look for an enclosing dock panel. If the tab belongs to the host application outside the workspace, close, minimize and maximize leave the workspace untouched.
+
 ## Avoid a conflict with the host application
 
 ```java

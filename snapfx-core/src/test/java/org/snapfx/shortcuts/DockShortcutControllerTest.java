@@ -221,6 +221,41 @@ class DockShortcutControllerTest {
     }
 
     @Test
+    void focusInAnOrdinaryTabDoesNotReenterItsTabPaneOrTargetAnotherPanel() {
+        runOnFxThreadAndWait(() -> {
+            DockShortcutController controller = new DockShortcutController();
+            Label settings = new Label("Settings");
+            TabPane tabs = new TabPane(new Tab("Application", new VBox(settings)));
+            Scene scene = new Scene(tabs, 400, 300);
+            tabs.applyCss();
+            tabs.layout();
+            settings.requestFocus();
+            assertEquals(settings, scene.getFocusOwner());
+            DockNode unrelated = new DockNode(new Label(), "Editor");
+            assertNull(controller.resolveActiveDockNode(scene, scene, unrelated));
+            assertNull(controller.resolveActiveDockNode(settings, scene, unrelated));
+        });
+    }
+
+    @Test
+    void focusInNestedApplicationTabsResolvesTheEnclosingDockTab() {
+        runOnFxThreadAndWait(() -> {
+            DockShortcutController controller = new DockShortcutController();
+            Label content = new Label("Content");
+            TabPane inner = new TabPane(new Tab("Application", content));
+            Tab outer = new Tab("Editor", inner);
+            DockNode editor = new DockNode(inner, "Editor");
+            outer.getProperties().put(DockLayoutEngine.TAB_DOCK_NODE_KEY, editor);
+            TabPane tabs = new TabPane(outer);
+            Scene scene = new Scene(tabs, 400, 300);
+            tabs.applyCss();
+            tabs.layout();
+            content.requestFocus();
+            assertEquals(editor, controller.resolveActiveDockNode(scene, scene, null));
+        });
+    }
+
+    @Test
     void resolveActiveDockNodeUsesTabMappingThenFallbackRoot() {
         runOnFxThreadAndWait(() -> {
             DockShortcutController controller = new DockShortcutController();
