@@ -2,7 +2,7 @@
 
 **Last updated** 2026-12-20
 
-**SnapFX 1.1.0** is in release validation. [1.0.0](https://snapfx.org/1.0.0/intro) remains the published baseline. The current [installation examples](README.md#installation) target 1.1.0.
+**SnapFX 1.1.0** is in feature freeze. Only release validation, compatibility fixes and stability work remain in scope. [1.0.0](https://snapfx.org/1.0.0/intro) remains the published baseline. The current [installation examples](README.md#installation) target 1.1.0.
 
 [Roadmap](ROADMAP.md) · [Release guide](RELEASING.md) · [Completed milestones](DONE.md) · [Changelog](CHANGELOG.md)
 

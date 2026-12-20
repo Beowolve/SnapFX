@@ -16,7 +16,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
-## v1.1.0
+## v1.1.0 - 2026-12-20
 
 ### Features
 
