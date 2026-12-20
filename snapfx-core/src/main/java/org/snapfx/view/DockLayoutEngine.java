@@ -186,7 +186,7 @@ public class DockLayoutEngine {
         // Set close button action
         nodeView.setOnCloseRequest(() -> handleCloseRequest(dockNode, DockCloseSource.TITLE_BAR));
         nodeView.setOnFloatRequest(() -> handleFloatRequest(dockNode));
-        nodeView.setHeaderContextMenu(createHeaderContextMenu(dockNode));
+        nodeView.setHeaderContextMenu(createPanelContextMenu(dockNode, null));
         installPanelHeader(nodeView.getHeader(), 3, dockNode);
         installMaximizeButton(nodeView.getHeader(), dockNode, false);
         ChangeListener<DockTitleBarMode> titleBarModeListener =
@@ -384,7 +384,7 @@ public class DockLayoutEngine {
             tab.getStyleClass().add(DockThemeStyleClasses.DOCK_TAB_GRAPHIC);
             setupTabDragHandlers(tab, dockNode);
             tab.closableProperty().bind(closeVisible(dockNode, true));
-            tab.setContextMenu(createTabContextMenu(ownerTabPane, dockNode));
+            tab.setContextMenu(createPanelContextMenu(dockNode, ownerTabPane));
             tab.setOnCloseRequest(event -> {
                 handleCloseRequest(dockNode, DockCloseSource.TAB);
                 event.consume();
@@ -549,9 +549,7 @@ public class DockLayoutEngine {
         Button button = new Button();
         button.getStyleClass().addAll(DockThemeStyleClasses.DOCK_NODE_CLOSE_BUTTON, tabHeader
             ? DockThemeStyleClasses.DOCK_TAB_MAXIMIZE_BUTTON : DockThemeStyleClasses.DOCK_NODE_MAXIMIZE_BUTTON);
-        boolean restoring = dockGraph.maximizedElementProperty().get() != null;
-        button.setGraphic(createControlIcon(restoring ? DockThemeStyleClasses.DOCK_CONTROL_ICON_RESTORE
-            : DockThemeStyleClasses.DOCK_CONTROL_ICON_MAXIMIZE));
+        button.setGraphic(createControlIcon(zoomIconStyle()));
         button.setTooltip(new Tooltip(zoomLabel()));
         button.accessibleTextProperty().bind(button.getTooltip().textProperty());
         button.setOnAction(event -> dockGraph.toggleMaximize(panel));
@@ -589,148 +587,78 @@ public class DockLayoutEngine {
         }
     }
 
-    private void installPanelMenu(ContextMenu menu, DockNode panel) {
-        MenuItem zoom = new MenuItem();
-        zoom.setOnAction(event -> dockGraph.toggleMaximize(panel));
-        menu.getItems().add(zoom);
-        menu.addEventHandler(WindowEvent.WINDOW_SHOWING, event -> updateZoomItem(zoom, panel));
-        zoom.setText(zoomLabel());
-        DockPanelControls.menu(menu, panel);
-    }
-
     private String zoomLabel() {
         return text(dockGraph.maximizedElementProperty().get() == null
             ? "dock.layout.menu.maximize" : "dock.layout.menu.restore");
     }
 
-    private void updateZoomItem(MenuItem item, DockNode panel) {
-        item.setText(zoomLabel());
-        item.setDisable(!dockGraph.canToggleMaximize(panel));
+    private String zoomIconStyle() {
+        return dockGraph.maximizedElementProperty().get() == null
+            ? DockThemeStyleClasses.DOCK_CONTROL_ICON_MAXIMIZE : DockThemeStyleClasses.DOCK_CONTROL_ICON_RESTORE;
     }
 
-    private ContextMenu createHeaderContextMenu(DockNode dockNode) {
-        ContextMenu contextMenu = new ContextMenu();
-
+    private ContextMenu createPanelContextMenu(DockNode panel, DockTabPane tabs) {
         MenuItem floatItem = new MenuItem(text("dock.layout.menu.float"));
         floatItem.setGraphic(createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_FLOAT));
-        floatItem.setOnAction(e -> handleFloatRequest(dockNode));
+        floatItem.setOnAction(event -> handleFloatRequest(panel));
 
-        MenuItem moveLeftSideBarItem = new MenuItem(text("dock.layout.menu.moveToLeftSidebar"));
-        moveLeftSideBarItem.setOnAction(e -> handlePinToSideBarRequest(dockNode, Side.LEFT));
+        MenuItem zoom = new MenuItem(zoomLabel(), createControlIcon(zoomIconStyle()));
+        zoom.setOnAction(event -> dockGraph.toggleMaximize(panel));
 
-        MenuItem moveRightSideBarItem = new MenuItem(text("dock.layout.menu.moveToRightSidebar"));
-        moveRightSideBarItem.setOnAction(e -> handlePinToSideBarRequest(dockNode, Side.RIGHT));
+        MenuItem left = new MenuItem(text("dock.layout.menu.moveToLeftSidebar"),
+            createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_SIDEBAR_LEFT));
+        left.setOnAction(event -> handlePinToSideBarRequest(panel, Side.LEFT));
+        MenuItem right = new MenuItem(text("dock.layout.menu.moveToRightSidebar"),
+            createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_SIDEBAR_RIGHT));
+        right.setOnAction(event -> handlePinToSideBarRequest(panel, Side.RIGHT));
 
-        MenuItem closeItem = new MenuItem(text("dock.layout.menu.close"));
-        closeItem.setGraphic(createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_CLOSE));
-        closeItem.setOnAction(e -> handleCloseRequest(dockNode, DockCloseSource.TITLE_BAR));
-
-        contextMenu.setOnShowing(e -> updateHeaderContextMenuState(
-            floatItem,
-            moveLeftSideBarItem,
-            moveRightSideBarItem,
-            closeItem,
-            dockNode
-        ));
-        contextMenu.getItems().addAll(floatItem, moveLeftSideBarItem, moveRightSideBarItem, closeItem);
-        installPanelMenu(contextMenu, dockNode);
-        return contextMenu;
+        ContextMenu menu = new ContextMenu(floatItem, zoom, left, right);
+        if (tabs != null) {
+            addTabCloseActions(menu, tabs, panel, floatItem);
+        }
+        DockCloseSource source = tabs == null ? DockCloseSource.TITLE_BAR : DockCloseSource.TAB;
+        MenuItem close = new MenuItem(text("dock.layout.menu.close"),
+            createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_CLOSE));
+        close.setOnAction(event -> handleCloseRequest(panel, source));
+        menu.getItems().add(close);
+        DockPanelControls.menu(menu, panel);
+        menu.setOnShowing(event -> updatePanelMenu(panel, floatItem, zoom, left, right, close));
+        return menu;
     }
 
-    private void updateHeaderContextMenuState(
-        MenuItem floatItem,
-        MenuItem moveLeftSideBarItem,
-        MenuItem moveRightSideBarItem,
-        MenuItem closeItem,
-        DockNode dockNode
-    ) {
+    private void updatePanelMenu(DockNode panel, MenuItem floatItem, MenuItem zoom,
+                                 MenuItem left, MenuItem right, MenuItem close) {
         boolean locked = dockGraph.isLocked();
-        boolean canFloat = !locked && canFloatNode(dockNode);
-        boolean sideBarMoveAvailable = canPinNodeToSideBar(dockNode);
-        boolean canPinToSideBar = !locked && sideBarMoveAvailable;
+        boolean canFloat = !locked && canFloatNode(panel);
         floatItem.setVisible(canFloat);
         floatItem.setDisable(!canFloat);
-        moveLeftSideBarItem.setVisible(sideBarMoveAvailable);
-        moveRightSideBarItem.setVisible(sideBarMoveAvailable);
-        moveLeftSideBarItem.setDisable(!canPinToSideBar);
-        moveRightSideBarItem.setDisable(!canPinToSideBar);
-        closeItem.setDisable(locked || dockNode == null || !dockNode.isCloseable());
+        zoom.setText(zoomLabel());
+        if (!zoom.getGraphic().getStyleClass().contains(zoomIconStyle())) {
+            zoom.setGraphic(createControlIcon(zoomIconStyle()));
+        }
+        zoom.setDisable(!dockGraph.canToggleMaximize(panel));
+        boolean canMove = canPinNodeToSideBar(panel);
+        left.setVisible(canMove);
+        right.setVisible(canMove);
+        left.setDisable(locked || !canMove);
+        right.setDisable(locked || !canMove);
+        close.setDisable(locked || !panel.isCloseable());
     }
 
-    private ContextMenu createTabContextMenu(DockTabPane ownerTabPane, DockNode dockNode) {
-        ContextMenu contextMenu = new ContextMenu();
-
-        MenuItem closeItem = new MenuItem(text("dock.layout.menu.close"));
-        closeItem.setGraphic(createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_CLOSE));
-        closeItem.setOnAction(e -> handleCloseRequest(dockNode, DockCloseSource.TAB));
-
-        MenuItem closeOthersItem = new MenuItem(text("dock.layout.menu.closeOthers"));
-        closeOthersItem.setOnAction(e -> closeTabNodes(collectSiblingClosableNodes(ownerTabPane, dockNode)));
-
-        MenuItem closeAllItem = new MenuItem(text("dock.layout.menu.closeAll"));
-        closeAllItem.setOnAction(e -> closeTabNodes(collectClosableNodes(ownerTabPane)));
-
-        MenuItem floatItem = new MenuItem(text("dock.layout.menu.float"));
-        floatItem.setGraphic(createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_FLOAT));
-        floatItem.setOnAction(e -> handleFloatRequest(dockNode));
-
-        MenuItem moveLeftSideBarItem = new MenuItem(text("dock.layout.menu.moveToLeftSidebar"));
-        moveLeftSideBarItem.setOnAction(e -> handlePinToSideBarRequest(dockNode, Side.LEFT));
-
-        MenuItem moveRightSideBarItem = new MenuItem(text("dock.layout.menu.moveToRightSidebar"));
-        moveRightSideBarItem.setOnAction(e -> handlePinToSideBarRequest(dockNode, Side.RIGHT));
-
+    private void addTabCloseActions(ContextMenu menu, DockTabPane tabs, DockNode panel, MenuItem floatItem) {
         SeparatorMenuItem separator = new SeparatorMenuItem();
-        contextMenu.setOnShowing(e -> updateTabContextMenuState(
-            closeItem,
-            closeOthersItem,
-            closeAllItem,
-            floatItem,
-            moveLeftSideBarItem,
-            moveRightSideBarItem,
-            separator,
-            ownerTabPane,
-            dockNode
-        ));
-        contextMenu.getItems().addAll(
-            closeItem,
-            closeOthersItem,
-            closeAllItem,
-            separator,
-            floatItem,
-            moveLeftSideBarItem,
-            moveRightSideBarItem
-        );
-        installPanelMenu(contextMenu, dockNode);
-        return contextMenu;
+        separator.visibleProperty().bind(floatItem.visibleProperty());
+        MenuItem others = new MenuItem(text("dock.layout.menu.closeOthers"));
+        others.setOnAction(event -> closeTabNodes(collectSiblingClosableNodes(tabs, panel)));
+        MenuItem all = new MenuItem(text("dock.layout.menu.closeAll"));
+        all.setOnAction(event -> closeTabNodes(collectClosableNodes(tabs)));
+        menu.getItems().addAll(separator, others, all);
+        menu.addEventHandler(WindowEvent.WINDOW_SHOWING, event -> updateTabCloseActions(tabs, panel, others, all));
     }
 
-    private void updateTabContextMenuState(
-        MenuItem closeItem,
-        MenuItem closeOthersItem,
-        MenuItem closeAllItem,
-        MenuItem floatItem,
-        MenuItem moveLeftSideBarItem,
-        MenuItem moveRightSideBarItem,
-        SeparatorMenuItem separator,
-        DockTabPane ownerTabPane,
-        DockNode dockNode
-    ) {
-        boolean locked = dockGraph.isLocked();
-        boolean canFloat = !locked && canFloatNode(dockNode);
-        boolean sideBarMoveAvailable = canPinNodeToSideBar(dockNode);
-        boolean canPinToSideBar = !locked && sideBarMoveAvailable;
-        closeItem.setDisable(locked || dockNode == null || !dockNode.isCloseable());
-        closeOthersItem.setDisable(locked || collectSiblingClosableNodes(ownerTabPane, dockNode).isEmpty());
-        closeAllItem.setDisable(locked || collectClosableNodes(ownerTabPane).isEmpty());
-        floatItem.setVisible(canFloat);
-        floatItem.setDisable(!canFloat);
-        moveLeftSideBarItem.setVisible(sideBarMoveAvailable);
-        moveRightSideBarItem.setVisible(sideBarMoveAvailable);
-        moveLeftSideBarItem.setDisable(!canPinToSideBar);
-        moveRightSideBarItem.setDisable(!canPinToSideBar);
-        separator.setVisible(canFloat);
-        separator.setDisable(!canFloat);
+    private void updateTabCloseActions(DockTabPane tabs, DockNode panel, MenuItem others, MenuItem all) {
+        others.setDisable(dockGraph.isLocked() || collectSiblingClosableNodes(tabs, panel).isEmpty());
+        all.setDisable(dockGraph.isLocked() || collectClosableNodes(tabs).isEmpty());
     }
 
     private void closeTabNodes(List<DockNode> nodes) {

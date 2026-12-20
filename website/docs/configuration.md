@@ -29,6 +29,12 @@ These are starting values for a fresh workspace. Set application defaults before
 
 Title bar choices are ALWAYS, NEVER and AUTO. A hidden header removes the place where a title button would appear. Retain a keyboard action or a menu command when hiding controls. A button's visibility is separate from the [close policy](/closing).
 
+### Keep a single panel in a tab
+
+In the development build, open **Settings → Layout → Always Tabbed Panels → Choose Panels** and select a panel. For example, select **Project Explorer** to see a single tab immediately. The setting is saved with the layout.
+
+Leave **Title Bar Mode** on **AUTO** to show just the tab. If you still see a second header, check **Panel Title Bars** for an **ALWAYS** override on that panel. In code, use `editor.setAlwaysTabbed(true)` to keep the tab even after the last neighboring tab closes.
+
 ## Panel actions and permissions
 
 Available in the development build for 1.1. In MainDemo, open **Settings → Layout → Info action** and choose Console. The compact Info button and its menu item remain available when the layout is locked. The application controls each command's disabled state.

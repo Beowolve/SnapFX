@@ -64,6 +64,14 @@
     -fx-shape: "M7 9l4-4 1 1V3H9l1 1L6 8M7 5V6H5v4H9V8h1v3H4V5z";
 }
 
+.dock-control-icon-sidebar-left {
+    -fx-shape: "M1 2H13V12H1ZM5 3V11H12V3ZM6 7L9 4V6H11V8H9V10Z";
+}
+
+.dock-control-icon-sidebar-right {
+    -fx-shape: "M1 2H13V12H1ZM2 3V11H9V3ZM8 7L5 10V8H3V6H5V4Z";
+}
+
 .dock-control-icon-attach {
     -fx-shape: "m8 4-4 4-1-1v3h3L5 9l4-4M8 8V7h2V3H6v2H5V2h6v6z";
 }

@@ -11,6 +11,10 @@ public class DockThemeStyleClasses {
     public static final String DOCK_CONTROL_ICON_FLOAT = "dock-control-icon-float";
     /** Style class for close control icon. */
     public static final String DOCK_CONTROL_ICON_CLOSE = "dock-control-icon-close";
+    /** Style class for moving a panel to the left sidebar. */
+    public static final String DOCK_CONTROL_ICON_SIDEBAR_LEFT = "dock-control-icon-sidebar-left";
+    /** Style class for moving a panel to the right sidebar. */
+    public static final String DOCK_CONTROL_ICON_SIDEBAR_RIGHT = "dock-control-icon-sidebar-right";
     /** Style class for attach control icon. */
     public static final String DOCK_CONTROL_ICON_ATTACH = "dock-control-icon-attach";
     /** Style class for pin-on control icon. */

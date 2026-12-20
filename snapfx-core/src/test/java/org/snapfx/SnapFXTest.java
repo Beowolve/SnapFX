@@ -2370,6 +2370,8 @@ class SnapFXTest {
         MenuItem moveRightItem = findMenuItem(contextMenu, "Move to Right Sidebar");
         assertNotNull(moveLeftItem);
         assertNotNull(moveRightItem);
+        assertTrue(moveLeftItem.getGraphic().getStyleClass().contains("dock-control-icon-sidebar-left"));
+        assertTrue(moveRightItem.getGraphic().getStyleClass().contains("dock-control-icon-sidebar-right"));
         assertTrue(moveLeftItem.isDisable());
         assertFalse(moveRightItem.isDisable());
 

@@ -29,6 +29,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 - Prevent panel shortcuts from overflowing the stack or targeting unrelated panels when focus is in an application tab outside the workspace.
 - Mark the latest stable guide as maintained and distinguish it from development documentation in the version menu.
 
+### UI and Interaction
+
+- Panel and tab menus show Maximize or Restore next to Float and identify both sidebar targets with icons. Close ends the built-in section, followed by application commands.
+
 ### Documentation
 
 - Compare SnapFX features and trade-offs with DockFX, AnchorFX and InfoNode, then follow the migration guides to rebuild a workspace.

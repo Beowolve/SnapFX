@@ -90,6 +90,12 @@ class DockLayoutEngineTest extends ApplicationTest {
         editor.getPanelActions().add(action);
         Button button = (Button) tab.getGraphic().lookup(".dock-panel-actions .button");
         MenuItem item = tab.getContextMenu().getItems().getLast();
+        for (ContextMenu menu : List.of(tab.getContextMenu(), view.getHeaderContextMenu())) {
+            var items = menu.getItems();
+            assertEquals("Close", items.get(items.size() - 3).getText());
+            assertInstanceOf(SeparatorMenuItem.class, items.get(items.size() - 2));
+            assertEquals("Run", items.getLast().getText());
+        }
         assertNotNull(button);
         assertNotSame(button, view.getHeader().lookup(".dock-panel-actions .button"));
         label.set("Start");
@@ -106,6 +112,7 @@ class DockLayoutEngineTest extends ApplicationTest {
         editor.getPanelActions().clear();
         assertNull(tab.getGraphic().lookup(".dock-panel-actions .button"));
         assertFalse(tab.getContextMenu().getItems().contains(item));
+        assertEquals("Close", tab.getContextMenu().getItems().getLast().getText());
     }
 
     @Test
@@ -116,16 +123,21 @@ class DockLayoutEngineTest extends ApplicationTest {
         dockGraph.dock(log, editor, DockPosition.BOTTOM);
         assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
         var menu = layoutEngine.getDockNodeView(editor).getHeaderContextMenu();
+        assertEquals(List.of("Float", "Maximize", "Move to Left Sidebar", "Move to Right Sidebar", "Close"),
+            menu.getItems().stream().map(MenuItem::getText).toList());
+        assertPanelMenuIcons(menu);
+        MenuItem maximize = menu.getItems().get(1);
         editor.setMaximizable(false);
         Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
-        assertTrue(menu.getItems().getLast().isDisable());
+        assertTrue(maximize.isDisable());
         editor.setMaximizable(true);
         Event.fireEvent(menu, new WindowEvent(menu, WindowEvent.WINDOW_SHOWING));
-        assertFalse(menu.getItems().getLast().isDisable());
-        menu.getItems().getLast().fire();
+        assertFalse(maximize.isDisable());
+        maximize.fire();
         var view = assertInstanceOf(DockNodeView.class, layoutEngine.buildSceneGraph());
         assertNull(layoutEngine.getDockNodeView(log));
-        var restore = view.getHeaderContextMenu().getItems().getLast();
+        var restore = view.getHeaderContextMenu().getItems().get(1);
+        assertMenuItemHasIcon(view.getHeaderContextMenu(), "Restore", DockThemeStyleClasses.DOCK_CONTROL_ICON_RESTORE);
         assertEquals("Restore", restore.getText());
         restore.fire();
         assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
@@ -439,7 +451,9 @@ class DockLayoutEngineTest extends ApplicationTest {
         assertNotNull(contextMenu);
 
         List<String> itemLabels = contextMenu.getItems().stream().map(MenuItem::getText).toList();
-        assertTrue(itemLabels.contains("Close"));
+        assertEquals("Maximize", itemLabels.get(1));
+        assertEquals("Close", itemLabels.getLast());
+        assertPanelMenuIcons(contextMenu);
         assertTrue(itemLabels.contains("Close Others"));
         assertTrue(itemLabels.contains("Close All"));
         assertTrue(itemLabels.contains("Float"));
@@ -1523,6 +1537,12 @@ class DockLayoutEngineTest extends ApplicationTest {
         if (contextMenu.getOnShowing() != null) {
             contextMenu.getOnShowing().handle(null);
         }
+    }
+
+    private void assertPanelMenuIcons(ContextMenu menu) {
+        assertMenuItemHasIcon(menu, "Maximize", DockThemeStyleClasses.DOCK_CONTROL_ICON_MAXIMIZE);
+        assertMenuItemHasIcon(menu, "Move to Left Sidebar", "dock-control-icon-sidebar-left");
+        assertMenuItemHasIcon(menu, "Move to Right Sidebar", "dock-control-icon-sidebar-right");
     }
 
     private void assertMenuItemHasIcon(ContextMenu contextMenu, String itemText, String iconClass) {

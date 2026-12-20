@@ -902,10 +902,12 @@ public class SnapFX {
         MenuItem restoreItem = new MenuItem(text("dock.sidebar.menu.restoreFromSidebar"));
         restoreItem.setOnAction(e -> onSideBarNodeContextRestoreRequested(dockNode));
 
-        MenuItem moveLeftItem = new MenuItem(text("dock.sidebar.menu.moveToLeftSidebar"));
+        MenuItem moveLeftItem = new MenuItem(text("dock.sidebar.menu.moveToLeftSidebar"),
+            createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_SIDEBAR_LEFT));
         moveLeftItem.setOnAction(e -> onSideBarNodeContextMoveRequested(dockNode, Side.LEFT));
 
-        MenuItem moveRightItem = new MenuItem(text("dock.sidebar.menu.moveToRightSidebar"));
+        MenuItem moveRightItem = new MenuItem(text("dock.sidebar.menu.moveToRightSidebar"),
+            createControlIcon(DockThemeStyleClasses.DOCK_CONTROL_ICON_SIDEBAR_RIGHT));
         moveRightItem.setOnAction(e -> onSideBarNodeContextMoveRequested(dockNode, Side.RIGHT));
 
         MenuItem pinPanelItem = new MenuItem(text("dock.sidebar.menu.pinPanel"));
