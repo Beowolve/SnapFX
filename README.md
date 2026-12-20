@@ -24,7 +24,7 @@ See animated feature previews: [docs/ANIMATED_GIFS.md](docs/ANIMATED_GIFS.md)
 
 ## Switching docking frameworks
 
-[Compare the workflows](https://snapfx.org/release-status#switching-docking-libraries) or start with your current library.
+[Compare docking features side by side](https://snapfx.org/1.1.0/comparison) or start with your current library.
 
 | Guide | Try in SnapFX 1.1.0 | Check before switching |
 | --- | --- | --- |

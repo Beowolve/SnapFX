@@ -4,6 +4,8 @@
 
 ## Switching docking libraries
 
+[Compare docking features](/comparison) across SnapFX, DockFX, AnchorFX and InfoNode.
+
 These guides walk through rebuilding a workspace in SnapFX 1.1.0. Save a separate JSON file and keep the original layout for rollback.
 
 ### DockFX

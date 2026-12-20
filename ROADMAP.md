@@ -10,7 +10,7 @@ SnapFX 1.0.0 defines the compatibility baseline. Future work focuses on reliabil
 
 These minor releases are planning targets. Production feedback and compatibility checks may change their scope.
 
-[SnapFX 1.1.0](CHANGELOG.md#v110---2026-12-20) covers panel actions, header controls and temporary maximization. The [framework comparison](website/docs/release-status.md#switching-docking-libraries) explains current limits for applications moving from DockFX, AnchorFX or InfoNode.
+[SnapFX 1.1.0](CHANGELOG.md#v110---2026-12-20) covers panel actions, header controls and temporary maximization. The [framework comparison](website/docs/comparison.md) explains current limits for applications moving from DockFX, AnchorFX or InfoNode.
 
 ### 1.2.0 — Workspace management
 
