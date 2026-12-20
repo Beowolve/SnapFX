@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet("Docking", "Overview", "Tabs", "Floating", "Snapping", "Sidebars",
-        "Lock", "Themes", "AtlantaFX", "Splitters", "Closing", "Debug", "Persistence")]
+        "Maximize", "Actions", "Lock", "Themes", "AtlantaFX", "Splitters", "Closing", "Debug", "Persistence")]
     [string[]]$Scenario,
     [switch]$Screenshots,
     [switch]$Videos,

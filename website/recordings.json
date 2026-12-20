@@ -11,6 +11,18 @@
     "title": "Dock Console below the editor",
     "caption": "Watch the lower drop zone turn blue before the vertical split replaces the side-by-side layout."
   },
+  "Maximize": {
+    "slug": "maximize",
+    "detail": "step-1",
+    "title": "Maximize a tab group",
+    "caption": "Expand Console and Tasks together, then restore the editor and its original split."
+  },
+  "Actions": {
+    "slug": "actions",
+    "detail": "step-2",
+    "title": "Run a command while locked",
+    "caption": "Lock the layout and clear the console. Clear disables itself when the log is empty. Unlock to bring back the layout controls."
+  },
   "Tabs": {
     "slug": "tabs",
     "detail": "preview",

@@ -2,6 +2,7 @@ package org.snapfx.demo.tools;
 
 import atlantafx.base.theme.PrimerDark;
 import javafx.application.Application;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
@@ -32,6 +33,7 @@ import org.snapfx.demo.MainDemo;
 import org.snapfx.demo.factory.DemoNodeFactory;
 import org.snapfx.floating.DockFloatingWindow;
 import org.snapfx.model.DockNode;
+import org.snapfx.model.DockPanelAction;
 import org.snapfx.model.DockPosition;
 import org.snapfx.model.DockSplitPane;
 import org.snapfx.model.DockTabPane;
@@ -101,6 +103,8 @@ final class MediaScene {
         switch (name) {
             case "Docking", "Debug" -> dragConsole();
             case "Tabs" -> tabs();
+            case "Maximize" -> maximize();
+            case "Actions" -> panelActions();
             case "Floating" -> floating(false);
             case "Snapping" -> floating(true);
             case "Sidebars" -> sidebars();
@@ -137,6 +141,26 @@ final class MediaScene {
         SplitPane split = new SplitPane(new StackPane(root, overlay), inspector);
         split.setDividerPositions(0.65);
         return split;
+    }
+
+    private void maximize() {
+        workspace.dock(factory.createTasksNode(), console, DockPosition.CENTER);
+        var graph = workspace.getDockGraph();
+        Supplier<Point2D> zoom = () -> center(tab("Console").lookup(".dock-tab-maximize-button"));
+        click("Maximize tab group", zoom, () -> graph.maximizedElementProperty().get() == console.getParent());
+        click("Restore split", zoom, () -> graph.maximizedElementProperty().get() == null
+            && graph.getRoot() instanceof DockSplitPane);
+    }
+
+    private void panelActions() {
+        TextArea log = (TextArea) console.getContent();
+        console.getPanelActions().add(new DockPanelAction(new SimpleStringProperty("Clear"),
+            log.textProperty().isEmpty(), DockPanelAction.Placement.BOTH, panel -> log.clear()));
+        command("Lock layout", () -> workspace.setLocked(true), workspace::isLocked);
+        click("Clear locked console", () -> center(view(console).getHeader().lookupAll(".button").stream()
+            .filter(node -> node instanceof Button button && "Clear".equals(button.getText()))
+            .findFirst().orElseThrow()), () -> workspace.isLocked() && log.getText().isEmpty());
+        command("Unlock", () -> workspace.setLocked(false), () -> !workspace.isLocked());
     }
 
     private void tabs() {

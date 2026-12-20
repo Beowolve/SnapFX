@@ -9,6 +9,12 @@ const {stories, model} = require("./src/components/flow-model");
 const errors = new Set();
 const documents = new Map();
 
+const showcase = require("./showcase.json");
+const home = documentAt("/").replaceAll("<!-- -->", "");
+if (!home.includes(`v${showcase.version} · Migration guide`) || !home.includes(`SnapFX in ${showcase.seconds} seconds.`)) {
+  errors.add("Homepage release or duration differs from the showcase");
+}
+
 function documentAt(url) {
   if (!documents.has(url)) {
     const file = path.join(root, url === "/" ? "index.html" : url + ".html");

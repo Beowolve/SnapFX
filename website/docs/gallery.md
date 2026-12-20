@@ -8,9 +8,17 @@ Some recordings predate the 1.1.0 header controls. See [settings and defaults](/
 
 ## Showcase
 
-Watch the console move between panels, windows and the sidebar, then see theme switching and layout restoration. The 36-second video includes music and on-screen text.
+Follow a console from a split to a floating window and a pinned sidebar. Reorder tabs, expand a group, clear a locked console, change themes, inspect the layout tree and restore the workspace. The Full HD edition includes music and on-screen text.
 
 <video controls playsInline preload="none" poster="/img/snapfx-showcase.png" aria-label="SnapFX showcase in Full HD with music" src={require('@site/../docs/images/snapfx-showcase.mp4').default} />
+
+## Panel controls in 1.1.0
+
+<Walkthrough name="Maximize" />
+
+<Walkthrough name="Actions" />
+
+[Configure button placement and panel commands](/configuration#panel-actions-and-permissions) · [Assign shortcuts](/shortcuts)
 
 ## Explore MainDemo
 

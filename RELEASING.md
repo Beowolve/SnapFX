@@ -34,6 +34,7 @@ Inspect the resolved version:
 - Run full test suite:
   - `./gradlew test`
   - `python -B scripts/test_release_version.py` (matching and mismatched tags)
+- After updating the example coordinates, [render the showcase](docs/ANIMATED_GIFS.md#render-the-showcase) with `.\scripts\update-showcase.ps1` and review both videos and the poster.
 - Complete the [documentation release gate](#documentation-release-gate) for user-visible changes and stable releases.
 - Review [CHANGELOG.md](CHANGELOG.md) and move the relevant `Unreleased` entries into the release section before tagging.
 

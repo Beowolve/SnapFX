@@ -39,7 +39,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 - Compare SnapFX features and trade-offs with DockFX, AnchorFX and InfoNode, then follow the migration guides to rebuild a workspace.
 - Follow the 1.0.0 upgrade checklist for layout defaults, panel permissions and shortcut bindings.
-- Watch the 36-second SnapFX showcase on the homepage or play it in Full HD with music in the demo gallery.
+- Watch the expanded SnapFX showcase with tab reordering, group maximization, commands under layout lock and live layout inspection. The Full HD edition features the 58-second track “Window Seat”. Replay the new panel workflows separately in the gallery.
 - Select SnapFX 1.0.0 on the documentation site to browse and search its guides, examples and JavaDoc alongside the latest documentation.
 
 ### Build and Tooling

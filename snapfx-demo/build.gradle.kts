@@ -79,6 +79,19 @@ tasks.register<JavaExec>("captureMainDemoGif") {
     args(rootProject.layout.projectDirectory.file(outputPath).asFile.absolutePath)
 }
 
+tasks.register<JavaExec>("renderShowcase") {
+    group = "documentation"
+    description = "Render both showcase editions and their shared poster from recorded clips."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("org.snapfx.demo.tools.ShowcaseFilm")
+    workingDir = rootProject.projectDir
+    systemProperty("java.awt.headless", "true")
+    args(providers.gradleProperty("showcaseEncoder").getOrElse("ffmpeg"),
+        providers.gradleProperty("showcaseVersion").getOrElse(""),
+        rootProject.layout.buildDirectory.dir("showcase-render").get().asFile.absolutePath,
+        providers.gradleProperty("showcaseMusic").getOrElse("window-seat"))
+}
+
 tasks.register<JavaExec>("captureDockingPreview") {
     group = "documentation"
     description = "Moves the real pointer to record a documentation scenario. Press Escape to cancel."

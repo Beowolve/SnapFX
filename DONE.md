@@ -28,6 +28,7 @@
 - ✅ **Versioned documentation** — the version selector, guide search, standalone downloads and JavaDoc support a stable snapshot alongside the current guides.
 - ✅ **Migration guides** — workflow comparisons and manual workspace reconstruction for DockFX, AnchorFX and InfoNode.
 - ✅ **Executable documentation**: Task guides, interactive diagrams, recordings and standalone Gradle, Maven and FXML projects are backed by compile, JavaFX and release checks.
+- ✅ **Reproducible showcase** — [render both video editions](docs/ANIMATED_GIFS.md#render-the-showcase), the poster and release metadata from verified walkthroughs without a live desktop.
 
 - ✅ **Documentation Split Delivered**: `STATUS` (current), `ROADMAP` (planned), `DONE` (milestones), `CHANGELOG` (history), `TESTING_POLICY` (rules)
 - ✅ **Public Documentation Delivered**: Docusaurus docs and bundled API JavaDoc at `https://snapfx.org/` and `/api`

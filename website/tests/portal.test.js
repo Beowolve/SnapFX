@@ -5,11 +5,37 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
+test("the script, Gradle and music guide agree on the default track", () => {
+  const defaultTrack = read("../scripts/update-showcase.ps1").match(/\$Music = "([a-z-]+)"/)[1];
+  assert.ok(read("../snapfx-demo/build.gradle.kts").includes(`gradleProperty("showcaseMusic").getOrElse("${defaultTrack}")`));
+  assert.ok(read("../docs/music/README.md").includes(`\`-Music ${defaultTrack}\` (default)`));
+});
+
+test("all showcase music masters contain 58 seconds of stereo audio", () => {
+  for (const track of ["afterglow", "window-seat", "a-paper-sky"]) {
+    const flac = fs.readFileSync(path.join(root, "../docs/music", track + ".flac"));
+    assert.equal(flac.toString("ascii", 0, 4), "fLaC", track);
+    // FLAC STREAMINFO packs sample rate, channel count, bit depth and sample count together.
+    const info = flac.readBigUInt64BE(18);
+    assert.equal((info >> 41n) & 7n, 1n, track);
+    assert.equal(info & ((1n << 36n) - 1n), 58n * (info >> 44n), track);
+  }
+});
+
 test("the showcase ships both MP4 editions and a widescreen poster", () => {
+  const {version, seconds} = require("../showcase.json");
+  assert.ok(read("../examples/editor/pom.xml").includes(`<snapfx.version>${version}</snapfx.version>`));
+  assert.ok(Number.isInteger(seconds) && seconds > 0);
   for (const file of ["static/img/snapfx-showcase.mp4", "../docs/images/snapfx-showcase.mp4"]) {
     const video = fs.readFileSync(path.join(root, file));
     assert.equal(video.toString("ascii", 4, 8), "ftyp", file);
     assert.ok(video.indexOf("moov") > 0 && video.indexOf("moov") < video.indexOf("mdat"), file);
+    const header = video.subarray(0, video.indexOf("mdat"));
+    assert.ok(header.includes("SnapFX " + version), file);
+    assert.equal(header.includes("soun"), file.startsWith("../docs/"), file);
+    const movie = header.indexOf("mvhd");
+    assert.ok(movie > 0);
+    assert.equal(header.readUInt32BE(movie + 20) / header.readUInt32BE(movie + 16), seconds, file);
   }
   const poster = fs.readFileSync(path.join(root, "static/img/snapfx-showcase.png"));
   assert.equal(poster.readUInt32BE(16) * 9, poster.readUInt32BE(20) * 16);
@@ -58,7 +84,7 @@ test("onboarding uses the same stable coordinates as the tested README", () => {
     assert.match(content, /Maven Central/, file);
     assert.doesNotMatch(content, /publishToMavenLocal|mavenLocal\s*\{|until .*available|once available|before publication|locally installed build/i, file);
   }
-  assert.ok(read("src/pages/index.js").includes("v" + coordinates[1]));
+  assert.equal(require("../showcase.json").version, coordinates[1]);
   assert.ok(read("docs/release-status.md").includes(coordinates[1]));
 });
 

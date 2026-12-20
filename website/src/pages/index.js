@@ -5,6 +5,7 @@ import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import CodeBlock from "@theme/CodeBlock";
 import Docking from "../components/Docking";
 import samples from "../../.generated/samples.json";
+import showcase from "../../showcase.json";
 
 export default function Home() {
   useBrokenLinks().collectAnchor("showcase");
@@ -13,11 +14,11 @@ export default function Home() {
       <header className="mast">
         <div className="spread">
           <div>
-            <Link to="/release-status" className="edition">v1.1.0 · Migration guide</Link>
+            <Link to="/release-status" className="edition">v{showcase.version} · Migration guide</Link>
             <h1>Docking for<br/><em>JavaFX.</em></h1>
             <p>Give users control of their workspace. Split editors, group tabs, float tools and restore the layout on the next launch.</p>
             <div className="actions"><Link className="primary" to="/getting-started">Get started →</Link>
-              <Link to="#showcase">Watch the showcase · 36s</Link></div>
+              <Link to="#showcase">Watch the showcase · {showcase.seconds}s</Link></div>
             <small>JDK 21　 /　 JavaFX 21　 /　 Gradle &amp; Maven</small>
           </div>
           <div><Docking/><small className="caption">Try a position to move Console relative to Editor.</small></div>
@@ -30,11 +31,11 @@ export default function Home() {
         <CodeBlock language="java">{samples.quickStart}</CodeBlock>
       </div>
       <div className="spread feature">
-        <div><span className="edition">02　 /　 Explore</span><h2 id="showcase">SnapFX in 36 seconds.</h2>
-          <p>This recording shows SnapFX 1.0.0. Follow the console as it docks below the editor, floats and slides into the sidebar.</p>
+        <div><span className="edition">02　 /　 Explore</span><h2 id="showcase">SnapFX in {showcase.seconds} seconds.</h2>
+          <p>Watch SnapFX {showcase.version} reorder tabs, expand a group and run a custom command while the layout stays locked.</p>
           <p><Link to="/gallery#showcase">Watch in Full HD with music and explore the demo gallery →</Link></p>
           <a href="https://github.com/Beowolve/SnapFX/releases/latest">Download a desktop demo ↗</a></div>
-        <video controls playsInline preload="none" poster="/img/snapfx-showcase.png" aria-label="SnapFX showcase, 36 seconds without sound" src="/img/snapfx-showcase.mp4"/>
+        <video controls playsInline preload="none" poster="/img/snapfx-showcase.png" aria-label="SnapFX showcase without sound" src="/img/snapfx-showcase.mp4"/>
       </div>
       <nav className="pathways" aria-label="Explore the documentation">
         <Link to="/user-guide">Understand the model →</Link>
