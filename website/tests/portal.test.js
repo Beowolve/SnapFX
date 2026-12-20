@@ -73,6 +73,9 @@ test("search ranks the right guide section for tasks, identifiers and typos", ()
   const guides = JSON.parse(read(".generated/index.json"));
   for (const [query, expected] of Object.entries({
     "FXML": "/fxml",
+    "DockFX": "/from-dockfx",
+    "AnchorFX": "/from-anchorfx",
+    "InfoNode": "/from-infonode",
     "save layout": "/persistence#try-two-sessions",
     "restore workspace": "/persistence",
     "reorder tabs": "/docking#reorder-tabs",

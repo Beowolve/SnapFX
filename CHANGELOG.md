@@ -27,6 +27,7 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ### Documentation
 
+- Compare SnapFX features and trade-offs with DockFX, AnchorFX and InfoNode, then follow the migration guides to rebuild a workspace.
 - Watch the 36-second SnapFX showcase on the homepage or play it in Full HD with music in the demo gallery.
 - Select SnapFX 1.0.0 on the documentation site to browse and search its guides, examples and JavaDoc alongside the latest documentation.
 

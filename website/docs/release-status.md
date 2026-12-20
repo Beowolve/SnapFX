@@ -2,6 +2,16 @@
 
 [Latest release and downloads](https://github.com/Beowolve/SnapFX/releases/latest) · [Changelog](https://github.com/Beowolve/SnapFX/blob/main/CHANGELOG.md)
 
+## Switching docking libraries
+
+| Coming from | What SnapFX handles for you | What to check before switching |
+| --- | --- | --- |
+| [DockFX](/from-dockfx) | Align floating tools to selected window edges and restore multi-panel windows from one snapshot. | Decide where floating toolbars belong. |
+| [AnchorFX](/from-anchorfx) | Apply one close policy to a group of editors and restore hidden tools with their state intact. | Check whether your tools depend on substation boundaries. |
+| [InfoNode](/from-infonode) | Inspect saved layouts as JSON and locate invalid fields when a layout fails to load. | Plan JavaFX replacements for Swing views and check top and bottom window bars. |
+
+These guides cover rebuilding a workspace with SnapFX 1.0. They assume you keep the original layout files for the previous application.
+
 ## SnapFX 1.0.0
 
 [Install `org.snapfx:snapfx-core:1.0.0` from Maven Central](/getting-started). Select **1.0.0 (stable)** in the version menu for the [release guides](https://snapfx.org/1.0.0/intro) and [matching JavaDoc](https://snapfx.org/api-versions/1.0.0/). **Development** follows the development branch.

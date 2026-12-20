@@ -1,6 +1,6 @@
 # SnapFX Project Status
 
-**Last updated** 2026-12-16
+**Last updated** 2026-12-19
 
 **SnapFX 1.0.0** is the stable baseline for Java 21 and JavaFX 21. Use `org.snapfx:snapfx-core:1.0.0` from Maven Central.
 
@@ -18,4 +18,4 @@
 ## Open items
 
 - ⚠️ **Quality monitoring** — [performance and accessibility measurements](docs/QUALITY.md) are available. Automated trend tracking and CI heap profiling remain [planned work](ROADMAP.md#reliability-and-compatibility).
-- ⚠️ **UI extensions** — custom context-menu actions and global interaction animations remain [proposals](ROADMAP.md#ideas-for-evaluation).
+- 📋 **Panel customization** — custom actions, docked maximization and additional panel permissions are [planned](ROADMAP.md#planned-work). Interaction animations remain a [proposal](ROADMAP.md#ideas-for-evaluation).

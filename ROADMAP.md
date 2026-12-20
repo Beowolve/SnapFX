@@ -1,6 +1,6 @@
 # SnapFX Development Roadmap
 
-**Last updated** 2026-12-16
+**Last updated** 2026-12-19
 
 SnapFX 1.0.0 defines the compatibility baseline. Future work focuses on reliability in production, accessible workflows and improvements that preserve existing applications.
 
@@ -8,7 +8,21 @@ SnapFX 1.0.0 defines the compatibility baseline. Future work focuses on reliabil
 
 ## Planned work
 
-Production feedback guides priorities. The items below are not assigned to specific releases.
+These minor releases are planning targets. Production feedback and compatibility checks may change their scope.
+
+### 1.1.0 — Panel customization
+
+- 📋 **Panel actions** — let applications contribute context-menu and header actions with shared enabled state and accessible labels across tabs, sidebars and floating windows.
+- 📋 **Maximize and restore** — expand a docked panel or tab group within its workspace, then restore the previous splits, selection and keyboard focus.
+- 📋 **Per-panel permissions** — extend close and float controls to minimization and maximization. Apply restrictions consistently to gestures, menus and shortcuts.
+
+### 1.2.0 — Workspace management
+
+- 📋 **Perspectives** — switch between named application defaults and user layouts while preserving application-owned documents. Keep the current workspace usable if a switch fails.
+- 📋 **Four-sided sidebars** — add top and bottom strips with resizing, pinning and drag targets for tools such as consoles.
+- 📋 **Panel sizing** — define how minimum, preferred and maximum sizes interact with splitter limits and proportional resizing.
+- 📋 **Layout events** — describe moves and state changes to applications and evaluate cancellable requests beyond the existing close policy.
+- 📋 **Workspace persistence** — restore new sidebar and maximization states while continuing to read 1.0 layouts.
 
 ### Reliability and compatibility
 
@@ -22,18 +36,17 @@ Production feedback guides priorities. The items below are not assigned to speci
 
 - 📋 **Native distribution** — evaluate signed installers alongside the existing platform-specific demo archives.
 
-### Workspace and API
+### Further workspace and API work
 
-- 📋 **Perspectives** — build on layout persistence to save, restore and switch between named workspaces, including application defaults and user layouts.
-- 📋 **Panel sizing** — define how minimum, preferred and maximum sizes interact with splitter limits and proportional resizing.
-- 📋 **Layout APIs** — evaluate fluent construction, validation, structured change events and richer queries against concrete use cases. Existing applications can observe `DockGraph.revisionProperty()` and use `findElementByLayoutId(...)`.
+- 📋 **Layout APIs** — evaluate fluent construction, validation and richer queries against concrete use cases. Existing applications can observe `DockGraph.revisionProperty()` and use `findElementByLayoutId(...)`.
 - 📋 **Maintainability** — isolate sidebar rendering, drag handling and floating-window policies where duplication or defects justify the change. Preserve the supported API and improve diagnostics for failure paths.
 
 ## Ideas for evaluation
 
 These proposals have no scheduled release. Promote an idea to planned work once a use case and a way to verify it are clear.
 
-- 💡 **Interaction** — custom context-menu actions, configurable animations, touch gestures and visual snapping guides.
+- 💡 **Interaction** — configurable animations, touch gestures and visual snapping guides.
+- 💡 **Docking groups** — evaluate restricted drop regions, nested tab groups and minimizing an entire group while retaining its internal layout.
 - 💡 **Sidebars** — broader drop targets and clearer insertion previews while preserving lock behavior and deterministic targeting.
 - 💡 **Appearance** — additional icon, tab and panel header customization.
 - 💡 **Layouts** — nested grids with spanning cells, undo and redo, layout comparison, merging, history and shareable templates.

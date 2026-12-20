@@ -6,6 +6,7 @@ SnapFX turns JavaFX controls into movable panels. Users can rearrange a workspac
 | --- | --- |
 | Try docking before writing code | [Demo gallery](/gallery) |
 | Use SnapFX in my own project | [Installation](/getting-started) |
+| Compare SnapFX with my current docking library | [Benefits and trade-offs](/release-status#switching-docking-libraries) |
 | Run a complete example from source | [First layout](/tutorial-first-layout) |
 | Understand what owns each panel | [Core concepts](/user-guide) |
 | Add one specific behavior | [Cookbook](/examples) |

@@ -9,6 +9,7 @@ const sidebars = {
       "docking", "floating", "sidebars", "closing", "shortcuts", "themes", "splitters", "localization"
     ]},
     {type: "category", label: "Tutorials & recipes", items: ["dashboard", "persistence", "fxml", "examples"]},
+    {type: "category", label: "Switching to SnapFX", items: ["from-dockfx", "from-anchorfx", "from-infonode"]},
     {type: "category", label: "Reference", items: ["api-reference", "configuration", "css", "format"]},
     {type: "category", label: "Help", items: ["faq", "troubleshooting", "release-status"]}
   ]
