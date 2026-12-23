@@ -1,0 +1,9 @@
+# Exclude documentation, including archived JavaDoc and example downloads.
+docs/** linguist-documentation
+website/** linguist-documentation
+
+# Exclude project scripts and Gradle tooling from GitHub language statistics.
+scripts/** -linguist-detectable
+*.gradle.kts -linguist-detectable
+/gradlew -linguist-detectable
+/gradlew.bat -linguist-detectable
