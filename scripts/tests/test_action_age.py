@@ -12,9 +12,14 @@ class ActionAgeTest(TestCase):
                 policy.check_actions("  - uses: " + ref)
 
     @patch.object(policy, "metadata")
-    def test_release_age_and_tag_identity(self, metadata):
-        now = datetime(2026, 12, 16, tzinfo=timezone.utc)
-        release = {"draft": False, "prerelease": False, "published_at": "2026-12-09T00:00:00Z"}
+    def test_seven_days_since_publication_and_tag_identity(self, metadata):
+        now = datetime(2026, 12, 24, 6, 33, 19, tzinfo=timezone.utc)
+        release = {
+            "draft": False,
+            "prerelease": False,
+            "created_at": "2026-12-16T05:32:18Z",
+            "published_at": "2026-12-17T06:33:19Z",
+        }
         metadata.side_effect = [release, {"sha": "abc"}, release, release, {"sha": "wrong"}]
         policy.check_release("a/b", "v1.0.0", "abc", now)
         with self.assertRaises(ValueError):

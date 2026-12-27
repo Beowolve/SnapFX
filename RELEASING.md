@@ -65,7 +65,7 @@ Optional push using helper:
 
 ## CI/CD Release Automation
 
-The shared `action-policy` job runs before external Actions. Pin each action to the full release commit with a trailing version comment such as `# v1.2.3`. Run `python -B -m scripts.verify_action_age` to verify the tag, publication date and Node runtime, including nested Actions. Releases must be at least seven full days old. Dependabot checks for Action updates weekly.
+The shared `action-policy` job runs before external Actions. Pin each action to the full release commit with a trailing version comment such as `# v1.2.3`. Run `python -B -m scripts.verify_action_age` to verify the tag, publication date and Node runtime, including nested Actions. CI requires seven full days since publication. Dependabot checks for GitHub Actions version updates weekly with a nine-day cooldown because a Git tag can predate the published release.
 
 Pages and release builds use the Node 24 version in `website/.node-version`. Keep the git-cliff binary version explicit in the release workflow and review it alongside the action. The Gradle setup uses the standard GitHub Actions cache.
 
