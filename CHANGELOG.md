@@ -16,6 +16,8 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+## v1.1.1 - 2026-12-27
+
 ### Fixes
 
 - Apply divider positions and split ratios to visible panels without rebuilding the layout, including repeated requests during window resizing. ([#17](https://github.com/Beowolve/SnapFX/issues/17))

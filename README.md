@@ -24,9 +24,9 @@ See animated feature previews: [docs/ANIMATED_GIFS.md](docs/ANIMATED_GIFS.md)
 
 ## Switching docking frameworks
 
-[Compare docking features side by side](https://snapfx.org/1.1.0/comparison) or start with your current library.
+[Compare docking features side by side](https://snapfx.org/1.1.1/comparison) or start with your current library.
 
-| Guide | Try in SnapFX 1.1.0 | Check before switching |
+| Guide | Try in SnapFX 1.1.1 | Check before switching |
 | --- | --- | --- |
 | [DockFX](https://snapfx.org/from-dockfx) | Snap floating tools to selected edges and restore multi-panel windows from one JSON snapshot. | Decide how to host floating toolbars. |
 | [AnchorFX](https://snapfx.org/from-anchorfx) | Review unsaved documents in a single group close request and control sidebar moves per tool. | A split does not enforce substation boundaries. |
@@ -42,7 +42,7 @@ From the SnapFX source checkout, run `./gradlew :snapfx-core:runDocsExample -Pex
 
 ### Installation
 
-Use JDK 21 and JavaFX 21. Add `org.snapfx:snapfx-core:1.1.0` from Maven Central. [Review the upgrade checklist](https://snapfx.org/release-status) for existing layouts, new enum values and earlier API changes.
+Use JDK 21 and JavaFX 21. Add `org.snapfx:snapfx-core:1.1.1` from Maven Central. [Review the upgrade checklist](https://snapfx.org/release-status) for existing layouts, new enum values and earlier API changes.
 
 **Gradle Kotlin DSL** — configure OpenJFX to select the platform-specific JavaFX libraries.
 
@@ -59,7 +59,7 @@ javafx {
     modules("javafx.controls")
 }
 dependencies {
-    implementation("org.snapfx:snapfx-core:1.1.0")
+    implementation("org.snapfx:snapfx-core:1.1.1")
 }
 ```
 
@@ -69,7 +69,7 @@ dependencies {
 <dependency>
     <groupId>org.snapfx</groupId>
     <artifactId>snapfx-core</artifactId>
-    <version>1.1.0</version>
+    <version>1.1.1</version>
 </dependency>
 ```
 

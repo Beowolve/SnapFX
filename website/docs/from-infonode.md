@@ -29,7 +29,7 @@ Find the `ViewMap`, `StringViewMap` or custom `ViewSerializer` supplied to `Root
 
 Run the [three-panel editor](/tutorial-first-layout). For an original horizontal split with Project on the left at 25%, call `workspace.setRootSplitRatios(0.25, 0.75)` after docking Project and check the return value. The right branch now contains Editor above Console. For a minimized Project tool, try `workspace.pinToSideBar(project, Side.LEFT)` with `javafx.geometry.Side`.
 
-Compare the normal layouts first. InfoNode can save the maximized view. SnapFX 1.1.0 saves the full tree and treats expansion as temporary. To reopen a particular tool expanded, find the recreated panel after loading and call `toggleMaximize(panel)` on its owning graph if allowed. Check group minimization and focus order separately.
+Compare the normal layouts first. InfoNode can save the maximized view. SnapFX 1.1.1 saves the full tree and treats expansion as temporary. To reopen a particular tool expanded, find the recreated panel after loading and call `toggleMaximize(panel)` on its owning graph if allowed. Check group minimization and focus order separately.
 
 ## Start a new workspace file
 

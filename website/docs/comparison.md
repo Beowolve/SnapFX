@@ -1,10 +1,10 @@
 # Docking framework comparison
 
-Compare SnapFX 1.1.0 with DockFX, AnchorFX and InfoNode Docking Windows 1.6.1. **Unverified** means the sources below do not establish equivalent behavior. Check your fork or release before relying on it.
+Compare SnapFX 1.1.1 with DockFX, AnchorFX and InfoNode Docking Windows 1.6.1. **Unverified** means the sources below do not establish equivalent behavior. Check your fork or release before relying on it.
 
 ## Workspace features
 
-| Feature | SnapFX 1.1.0 | DockFX | AnchorFX | InfoNode 1.6.1 |
+| Feature | SnapFX 1.1.1 | DockFX | AnchorFX | InfoNode 1.6.1 |
 | --- | --- | --- | --- | --- |
 | UI toolkit | JavaFX | JavaFX | JavaFX | Swing |
 | Layout | Splits and tab groups | Splits, tab stacking planned | Splits and tabs | Splits and tabs |
