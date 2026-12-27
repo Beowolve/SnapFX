@@ -20,7 +20,7 @@ public class DockSplitPane implements DockContainer {
     private final String id;
     private final Orientation orientation;
     private final ObservableList<DockElement> children;
-    private final List<DoubleProperty> dividerPositions;
+    private final ObservableList<DoubleProperty> dividerPositions;
     private DockContainer parent;
     private DockElement flattenedChild; // Temporary: child after flattening
 
@@ -33,7 +33,7 @@ public class DockSplitPane implements DockContainer {
         this.id = UUID.randomUUID().toString();
         this.orientation = orientation;
         this.children = FXCollections.observableArrayList();
-        this.dividerPositions = new ArrayList<>();
+        this.dividerPositions = FXCollections.observableArrayList();
     }
 
     @Override
@@ -155,8 +155,9 @@ public class DockSplitPane implements DockContainer {
     }
 
     /**
-     * Returns the list of divider positions.
-     * Each position is a value between 0.0 and 1.0 representing the relative position of the divider.
+     * Returns the live divider positions in child order. Each property holds a relative
+     * position between 0.0 and 1.0 and reflects changes made in the corresponding view.
+     * Adding or removing children can change the index of a property.
      *
      * @return mutable divider-position properties
      */
@@ -165,14 +166,34 @@ public class DockSplitPane implements DockContainer {
     }
 
     /**
-     * Sets the position of a specific divider.
+     * Moves a divider in this split, including when its view is already displayed.
+     * Repeating the current position requests it again for the next layout pass.
+     * JavaFX may adjust the position during layout to satisfy child size constraints.
+     * An index outside the current divider range is ignored.
      *
      * @param index    The index of the divider to set (0-based).
      * @param position The new position for the divider (between 0.0 and 1.0).
      */
     public void setDividerPosition(int index, double position) {
-        if (index >= 0 && index < dividerPositions.size()) {
-            dividerPositions.get(index).set(position);
+        if (index < 0 || index >= dividerPositions.size()) {
+            return;
+        }
+        DoubleProperty property = dividerPositions.get(index);
+        if (property instanceof DockDividerPosition divider && divider.get() == position && !divider.isBound()) {
+            divider.requestLayout();
+        } else {
+            property.set(position);
+        }
+    }
+
+    private static final class DockDividerPosition extends SimpleDoubleProperty {
+        private DockDividerPosition(double position) {
+            super(position);
+        }
+
+        // A resize handler can request the same ratio before JavaFX redistributes the space.
+        private void requestLayout() {
+            fireValueChangedEvent();
         }
     }
 
@@ -204,12 +225,12 @@ public class DockSplitPane implements DockContainer {
             if (currentDividers == 0 && requiredDividers > 0) {
                 if (requiredDividers == 1) {
                     // For a two-pane split, derive an initial divider from preferred sizes.
-                    dividerPositions.add(new SimpleDoubleProperty(calculateInitialSingleDividerPosition()));
+                    dividerPositions.add(new DockDividerPosition(calculateInitialSingleDividerPosition()));
                 } else {
                     // No existing dividers: distribute evenly
                     for (int i = 0; i < requiredDividers; i++) {
                         double position = (i + 1.0) / (requiredDividers + 1.0);
-                        dividerPositions.add(new SimpleDoubleProperty(position));
+                        dividerPositions.add(new DockDividerPosition(position));
                     }
                 }
             } else {
@@ -264,7 +285,7 @@ public class DockSplitPane implements DockContainer {
                         newPosition = prevPos + (nextPos - prevPos) / 2.0;
                     }
 
-                    dividerPositions.add(insertIndex, new SimpleDoubleProperty(newPosition));
+                    dividerPositions.add(insertIndex, new DockDividerPosition(newPosition));
                 }
             }
         }

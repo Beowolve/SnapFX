@@ -16,6 +16,10 @@ Changelog categories for `Unreleased` and new release sections (in order, includ
 
 ## Unreleased
 
+### Fixes
+
+- Apply divider positions and split ratios to visible panels without rebuilding the layout, including repeated requests during window resizing. ([#17](https://github.com/Beowolve/SnapFX/issues/17))
+
 ### Build and Tooling
 
 - Verify the documentation archive before stable releases and keep the previous site live until the new stable guides, JavaDoc and example downloads are ready.

@@ -3196,7 +3196,7 @@ public class SnapFX {
     }
 
     /**
-     * Sets the pane ratios of the root split pane.
+     * Sets the pane ratios of the root split pane without rebuilding the layout.
      * <p>
      * Ratios are normalized automatically, so both {@code (0.25, 0.5, 0.25)}
      * and {@code (25, 50, 25)} are valid inputs.
@@ -3215,9 +3215,10 @@ public class SnapFX {
     }
 
     /**
-     * Sets the pane ratios of a specific split pane.
+     * Sets the pane ratios of a specific split pane without rebuilding the layout.
      * <p>
-     * The number of ratios must match the number of split children.
+     * The number of ratios must match the number of split children. JavaFX may
+     * adjust the resulting divider positions to satisfy child size constraints.
      * </p>
      *
      * @param splitPane Split pane to configure
@@ -3252,7 +3253,6 @@ public class SnapFX {
             splitPane.setDividerPosition(i, cumulative);
         }
 
-        requestRebuild();
         return true;
     }
 

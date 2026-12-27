@@ -219,12 +219,14 @@ DockNode {
 DockSplitPane {
     - orientation: Orientation
     - children: ObservableList<DockElement>
-    - dividerPositions: List<DoubleProperty>
+    - dividerPositions: ObservableList<DoubleProperty>
 
     + addChild(element)  // Smart flattening!
     + removeChild(element)
 }
 ```
+
+`DockSplitPaneView` synchronizes each divider with the corresponding model property in both directions. A ratio change updates the existing view. Inserting or removing a panel replaces the JavaFX dividers, so the view reconnects them when both lists have matching lengths. Disposing the view disconnects the listeners. See [ADR 0023](docs/adr/0023-live-divider-positions.md).
 
 **Smart flattening**:
 ```java

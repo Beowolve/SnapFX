@@ -83,7 +83,9 @@ Use `workspace.getDockGraph().toggleMaximize(editor)` for a main panel or the ow
 
 ## Set proportions
 
-Once a root split has two children, try `workspace.setRootSplitRatios(0.25, 0.75)`. Supply one ratio per child. Check the boolean result. For a nested split use `setSplitRatios(split, ...)`. Minimum sizes of child controls can constrain the rendered result.
+For a root split with two children, use `workspace.setRootSplitRatios(0.25, 0.75)`. Supply one ratio per child and check the boolean result. To move one divider in an existing split, use `split.setDividerPosition(0, 0.25)`. Both calls update the visible layout. Child size constraints can limit how far the divider moves.
+
+Choose the split that directly separates the panels. For example, if two panels sit side by side above a full-width console, the root split controls the console's height. Call `workspace.setSplitRatios(topSplit, 1, 3)` on the horizontal split above it to give the left panel a quarter of the width. Setting a maximum width on the content alone can leave empty space inside its panel.
 
 Compare [shortcut defaults](/shortcuts), [sidebar state](/sidebars), [theme integration](/themes) and [SnapFX](https://snapfx.org/api/org.snapfx/org/snapfx/SnapFX.html).
 

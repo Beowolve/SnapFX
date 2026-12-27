@@ -872,6 +872,100 @@ class DockLayoutEngineTest extends ApplicationTest {
         SplitPane splitPane = (SplitPane) view;
         assertEquals(2, splitPane.getItems().size());
     }
+
+    @Test
+    void modelDividerPositionResizesAnAlreadyLaidOutPanel() {
+        interact(() -> {
+            DockSplitPane root = new DockSplitPane(Orientation.HORIZONTAL);
+            root.addChild(new DockNode(new StackPane(), "Left"));
+            root.addChild(new DockNode(new StackPane(), "Right"));
+            dockGraph.setRoot(root);
+            SplitPane splitPane = assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
+            Scene scene = createStyledScene(splitPane, 900, 600);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            Node left = splitPane.getItems().getFirst();
+            scene.getRoot().layoutBoundsProperty().addListener((obs, oldBounds, newBounds) ->
+                root.setDividerPosition(0, 0.25));
+            for (double width : new double[]{1200, 1000, 1100}) {
+                scene.getRoot().resize(width, 600);
+                scene.getRoot().layout();
+
+                assertEquals(width, splitPane.getWidth(), 0.001);
+                assertEquals(0.25, splitPane.getDividerPositions()[0], 0.002);
+                assertEquals(width * 0.25, left.getLayoutBounds().getWidth(), 6.0);
+            }
+            splitPane.setDividerPosition(0, 0.6);
+            assertEquals(0.6, root.getDividerPositions().getFirst().get(), 0.0001);
+        });
+    }
+
+    @Test
+    void constrainedDividerWritesBackTheRenderedPositionAndRemainsMovable() {
+        interact(() -> {
+            StackPane content = new StackPane();
+            content.setMinWidth(300);
+            DockSplitPane root = new DockSplitPane(Orientation.HORIZONTAL);
+            root.addChild(new DockNode(content, "Left"));
+            root.addChild(new DockNode(new StackPane(), "Right"));
+            dockGraph.setRoot(root);
+            SplitPane splitPane = assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
+            Scene scene = createStyledScene(splitPane, 900, 600);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+
+            var position = root.getDividerPositions().getFirst();
+            position.set(0.25);
+            root.setDividerPosition(0, 0.25);
+            scene.getRoot().layout();
+
+            assertTrue(position.get() >= 300.0 / splitPane.getWidth());
+            assertEquals(splitPane.getDividerPositions()[0], position.get(), 0.0001);
+            root.setDividerPosition(0, position.get());
+            splitPane.setDividerPosition(0, 0.6);
+            scene.getRoot().layout();
+            assertEquals(0.6, position.get(), 0.002);
+        });
+    }
+
+    @Test
+    void dividerBindingsFollowInsertedAndRemovedPanels() {
+        DockSplitPane root = new DockSplitPane(Orientation.VERTICAL);
+        DockNode top = new DockNode(new StackPane(), "Top");
+        root.addChild(top);
+        root.addChild(new DockNode(new StackPane(), "Middle"));
+        root.setDividerPosition(0, 0.7);
+        dockGraph.setRoot(root);
+        SplitPane splitPane = assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
+        SplitPane.Divider original = splitPane.getDividers().getFirst();
+
+        root.addChild(new DockNode(new StackPane(), "Bottom"));
+        root.setDividerPosition(1, 0.8);
+        assertArrayEquals(new double[]{0.35, 0.8}, splitPane.getDividerPositions(), 0.0001);
+        original.setPosition(0.1);
+        assertEquals(0.35, root.getDividerPositions().getFirst().get(), 0.0001);
+
+        root.removeChild(top);
+        assertArrayEquals(new double[]{0.8}, splitPane.getDividerPositions(), 0.0001);
+        splitPane.setDividerPosition(0, 0.6);
+        assertEquals(0.6, root.getDividerPositions().getFirst().get(), 0.0001);
+    }
+
+    @Test
+    void discardedSplitPaneCannotOverwriteTheCurrentDividerPosition() {
+        DockSplitPane root = new DockSplitPane(Orientation.HORIZONTAL);
+        root.addChild(new DockNode(new StackPane(), "Left"));
+        root.addChild(new DockNode(new StackPane(), "Right"));
+        dockGraph.setRoot(root);
+        SplitPane discarded = assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
+        SplitPane current = assertInstanceOf(SplitPane.class, layoutEngine.buildSceneGraph());
+
+        current.setDividerPosition(0, 0.25);
+        assertEquals(0.5, discarded.getDividerPositions()[0], 0.0001);
+        discarded.setDividerPosition(0, 0.75);
+        assertEquals(0.25, root.getDividerPositions().getFirst().get(), 0.0001);
+    }
+
     @Test
     void testHorizontalSplitPaneHasDockStyleAndDividerNode() {
         DockSplitPane root = new DockSplitPane(Orientation.HORIZONTAL);

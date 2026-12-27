@@ -1938,6 +1938,34 @@ class SnapFXTest {
     }
 
     @Test
+    void nestedSplitRatiosUpdateTheVisiblePanelsWithoutRebuildingTheLayout() {
+        var scene = new AtomicReference<Scene>();
+        var split = new AtomicReference<SplitPane>();
+        runOnFxThreadAndWait(() -> {
+            var database = snapFX.dock(new Pane(), "Database");
+            snapFX.dock(new Pane(), "System", database, DockPosition.BOTTOM);
+            snapFX.dock(new Pane(), "Search", database, DockPosition.RIGHT);
+            var root = assertInstanceOf(DockSplitPane.class, snapFX.getDockGraph().getRoot());
+            var top = assertInstanceOf(DockSplitPane.class, root.getChildren().getFirst());
+            var layout = snapFX.buildLayout();
+            scene.set(new Scene(layout, 900, 600));
+            layout.applyCss();
+            layout.layout();
+            var outer = assertInstanceOf(SplitPane.class, layout.lookup(".dock-split-pane"));
+            var inner = assertInstanceOf(SplitPane.class, outer.getItems().getFirst());
+            split.set(inner);
+            double heightRatio = outer.getDividerPositions()[0];
+
+            assertTrue(snapFX.setSplitRatios(top, 1, 3));
+            layout.layout();
+
+            assertEquals(0.25, inner.getDividerPositions()[0], 0.002);
+            assertEquals(heightRatio, outer.getDividerPositions()[0], 0.002);
+        });
+        runOnFxThreadAndWait(() -> assertSame(scene.get(), split.get().getScene()));
+    }
+
+    @Test
     void testSetRootSplitRatiosAppliesNormalizedValues() {
         DockNode left = new DockNode("left", new Label("Left"), "Left");
         DockNode center = new DockNode("center", new Label("Center"), "Center");

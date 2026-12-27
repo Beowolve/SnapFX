@@ -201,18 +201,9 @@ public class DockLayoutEngine {
     }
 
     private Node createSplitPaneView(DockSplitPane model) {
-        SplitPane splitPane = new SplitPane();
-        splitPane.setOrientation(model.getOrientation());
-        splitPane.getStyleClass().add(DockThemeStyleClasses.DOCK_SPLIT_PANE);
-
-        // Add children
-        for (DockElement child : model.getChildren()) {
-            Node childView = createView(child);
-            splitPane.getItems().add(childView);
-        }
-
-        // Bind divider positions
-        bindDividerPositions(splitPane, model);
+        DockSplitPaneView splitPane = new DockSplitPaneView(model);
+        registerCleanupTask(splitPane, splitPane::dispose);
+        rebuildSplitPane(splitPane, model);
 
         // Listener for changes to children
         ListChangeListener<DockElement> childrenListener = change -> {
@@ -225,47 +216,14 @@ public class DockLayoutEngine {
         };
         model.getChildren().addListener(childrenListener);
         registerCleanupTask(splitPane, () -> model.getChildren().removeListener(childrenListener));
-        splitPane.setContextMenu(createSplitPaneContextMenu(splitPane, model));
+        splitPane.setContextMenu(createSplitPaneContextMenu(model));
         registerCleanupTask(splitPane, () -> splitPane.setContextMenu(null));
 
         return splitPane;
     }
 
     private void rebuildSplitPane(SplitPane splitPane, DockSplitPane model) {
-        // Store divider positions
-        double[] positions = splitPane.getDividerPositions();
-
-        splitPane.getItems().clear();
-        for (DockElement child : model.getChildren()) {
-            Node childView = createView(child);
-            splitPane.getItems().add(childView);
-        }
-
-        // Restore divider positions
-        if (positions.length > 0 && !splitPane.getDividers().isEmpty()) {
-            splitPane.setDividerPositions(positions);
-        }
-
-        bindDividerPositions(splitPane, model);
-    }
-
-    private void bindDividerPositions(SplitPane splitPane, DockSplitPane model) {
-        for (int i = 0; i < model.getDividerPositions().size() && i < splitPane.getDividers().size(); i++) {
-            final int index = i;
-            SplitPane.Divider divider = splitPane.getDividers().get(i);
-
-            // Bidirectional binding (divider -> model)
-            divider.positionProperty().addListener((obs, old, newVal) -> {
-                if (index < model.getDividerPositions().size()) {
-                    model.setDividerPosition(index, newVal.doubleValue());
-                }
-            });
-
-            // Set initial position
-            if (index < model.getDividerPositions().size()) {
-                divider.setPosition(model.getDividerPositions().get(index).get());
-            }
-        }
+        splitPane.getItems().setAll(model.getChildren().stream().map(this::createView).toList());
     }
 
     private Node createTabPaneView(DockTabPane model) {
@@ -689,31 +647,19 @@ public class DockLayoutEngine {
         return nodes;
     }
 
-    private ContextMenu createSplitPaneContextMenu(SplitPane splitPane, DockSplitPane model) {
+    private ContextMenu createSplitPaneContextMenu(DockSplitPane model) {
         ContextMenu contextMenu = new ContextMenu();
         MenuItem resetItem = new MenuItem(text("dock.layout.menu.resetSplitterRatios"));
-        resetItem.setOnAction(e -> resetSplitPaneRatios(splitPane, model));
-        contextMenu.setOnShowing(e -> updateSplitPaneContextMenuState(resetItem, splitPane));
+        resetItem.setOnAction(e -> resetSplitPaneRatios(model));
+        contextMenu.setOnShowing(e -> resetItem.setDisable(model.getDividerPositions().isEmpty()));
         contextMenu.getItems().add(resetItem);
         return contextMenu;
     }
 
-    private void updateSplitPaneContextMenuState(MenuItem resetItem, SplitPane splitPane) {
-        resetItem.setDisable(splitPane == null || splitPane.getDividers().isEmpty());
-    }
-
-    private void resetSplitPaneRatios(SplitPane splitPane, DockSplitPane model) {
-        if (splitPane == null || model == null || splitPane.getDividers().isEmpty()) {
-            return;
-        }
-        int dividerCount = splitPane.getDividers().size();
-        double[] positions = new double[dividerCount];
+    private void resetSplitPaneRatios(DockSplitPane model) {
+        int dividerCount = model.getDividerPositions().size();
         for (int i = 0; i < dividerCount; i++) {
-            positions[i] = (i + 1.0) / (dividerCount + 1.0);
-        }
-        splitPane.setDividerPositions(positions);
-        for (int i = 0; i < positions.length && i < model.getDividerPositions().size(); i++) {
-            model.setDividerPosition(i, positions[i]);
+            model.setDividerPosition(i, (i + 1.0) / (dividerCount + 1.0));
         }
     }
 
