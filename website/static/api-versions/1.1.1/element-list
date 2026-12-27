@@ -1,0 +1,12 @@
+module:org.snapfx
+org.snapfx
+org.snapfx.close
+org.snapfx.debug
+org.snapfx.dnd
+org.snapfx.floating
+org.snapfx.localization
+org.snapfx.model
+org.snapfx.persistence
+org.snapfx.shortcuts
+org.snapfx.sidebar
+org.snapfx.view
